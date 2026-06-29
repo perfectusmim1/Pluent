@@ -1,6 +1,6 @@
-local Fluent = loadstring(game:HttpGet("http://localhost:8642/dist/main.lua"))()
-local SaveManager = loadstring(game:HttpGet("http://localhost:8642/Addons/SaveManager.lua"))()
-local InterfaceManager = loadstring(game:HttpGet("http://localhost:8642/Addons/InterfaceManager.lua"))()
+local Fluent = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/dist/main.lua"))()
+local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/Addons/SaveManager.lua"))()
+local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/Addons/InterfaceManager.lua"))()
 
 local Window = Fluent:CreateWindow({
     Title = "Tluent Library",

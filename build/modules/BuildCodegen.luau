@@ -2,7 +2,7 @@
 
 local roblox = require("@lune/roblox")
 
-local LuaEncode = require("LuaEncode")
+local LuaEncode = loadstring(require("@lune/fs").readFile("build/modules/LuaEncode.luau"))()
 
 -- Init script template for codegen (in this, we'll maintain 5.1 *syntax* compat)
 local InitScriptTemplate = [[
