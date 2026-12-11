@@ -50,12 +50,17 @@ function Element:New(Idx, Config)
 	})
 
 	local SliderDot = New("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, -10, 0.5, 0),
-		Size = UDim2.fromOffset(20, 20),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 	}, {
 		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		New("UIStroke", {
+			Thickness = 2,
+			Transparency = 0.55,
+			ThemeTag = { Color = "ContentBackground" },
+		}),
 		SoccerBallLabel,
 	})
 
@@ -64,7 +69,7 @@ function Element:New(Idx, Config)
 			local isBrasil = (Library.Theme == "Brasil")
 			SoccerBallLabel.Visible = isBrasil
 			SliderDot.BackgroundTransparency = isBrasil and 1 or 0
-			SliderDot.Size = isBrasil and UDim2.fromOffset(24, 24) or UDim2.fromOffset(20, 20)
+			SliderDot.Size = isBrasil and UDim2.fromOffset(22, 22) or UDim2.fromOffset(14, 14)
 			SliderDot.BackgroundColor3 = GetTheme("Accent")
 		end,
 	})
@@ -115,9 +120,9 @@ function Element:New(Idx, Config)
 	})
 
 	local SliderInner = New("Frame", {
-		Size = UDim2.new(1, 0, 0, 6),
+		Size = UDim2.new(1, 0, 0, 4),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		BackgroundTransparency = 0,
 		Parent = SliderFrame.Frame,
 		ThemeTag = {
@@ -141,6 +146,9 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
+			if Library.Theme ~= "Brasil" then
+				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
+			end
 			local SizeScale =
 				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
 			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
@@ -153,6 +161,9 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
+			if Library.Theme ~= "Brasil" then
+				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
+			end
 		end
 	end)
 
@@ -161,7 +172,12 @@ function Element:New(Idx, Config)
 			Input.UserInputType == Enum.UserInputType.MouseButton1
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
-			Dragging = false
+			if Dragging then
+				Dragging = false
+				if Library.Theme ~= "Brasil" then
+					Creator.Tween(SliderDot, { Size = UDim2.fromOffset(14, 14) }, Creator.Motion.Smooth)
+				end
+			end
 		end
 	end)
 
@@ -196,11 +212,9 @@ function Element:New(Idx, Config)
 	function Slider:SetValue(Value)
 		self.Value = Library:Round(math.clamp(Value, Slider.Min, Slider.Max), Slider.Rounding)
 		
-		local isBrasil = (Library.Theme == "Brasil")
-		local offset = isBrasil and -12 or -10
 		local percent = (Slider.Max ~= Slider.Min) and ((self.Value - Slider.Min) / (Slider.Max - Slider.Min)) or 0
 		Creator.Tween(SliderDot, {
-			Position = UDim2.new(percent, offset, 0.5, 0),
+			Position = UDim2.new(percent, 0, 0.5, 0),
 		}, Creator.Motion.Fast)
 		Creator.Tween(SliderFill, {
 			Size = UDim2.fromScale(percent, 1),

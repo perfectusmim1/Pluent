@@ -72,16 +72,10 @@ function Dialog:Create()
 		},
 	})
 
-	NewDialog.Scale = New("UIScale", {
-		Scale = 1,
-	})
-
-	local ScaleMotor, Scale = Creator.SpringMotor(0.95, NewDialog.Scale, "Scale", true, false, { frequency = 9, dampingRatio = 0.85 })
-
 	NewDialog.Root = New("CanvasGroup", {
 		Size = UDim2.fromOffset(300, 165),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 14),
 		GroupTransparency = 1,
 		Parent = NewDialog.TintFrame,
 		ThemeTag = {
@@ -97,30 +91,30 @@ function Dialog:Create()
 				Color = "DialogBorder",
 			},
 		}),
-		NewDialog.Scale,
 		NewDialog.Title,
 		NewDialog.ButtonHolderFrame,
 	})
 
-	local RootMotor, RootTransparency = Creator.SpringMotor(1, NewDialog.Root, "GroupTransparency")
+	local RootMotor, RootTransparency = Creator.SpringMotor(1, NewDialog.Root, "GroupTransparency", true)
 
+	-- Zero-jitter reveal: drift card up + fade in, no UIScale on text!
 	function NewDialog:Open()
 		require(Root).DialogOpen = true
-		NewDialog.Scale.Scale = 0.94
-		TintTransparency(0.62)
+		NewDialog.Root.Position = UDim2.new(0.5, 0, 0.5, 14)
+		TintTransparency(0.58)
 		RootTransparency(0)
-		Scale(1)
+		Creator.Tween(NewDialog.Root, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Creator.Motion.Entrance)
 	end
 
 	function NewDialog:Close()
 		require(Root).DialogOpen = false
 		TintTransparency(1)
 		RootTransparency(1)
-		Scale(0.95)
+		Creator.Tween(NewDialog.Root, { Position = UDim2.new(0.5, 0, 0.5, 10) }, Creator.Motion.Exit)
 		if NewDialog.Root:FindFirstChild("UIStroke") then
 			NewDialog.Root.UIStroke:Destroy()
 		end
-		task.wait(0.16)
+		task.wait(0.18)
 		NewDialog.TintFrame:Destroy()
 	end
 

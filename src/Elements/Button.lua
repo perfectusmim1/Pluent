@@ -17,7 +17,8 @@ function Element:New(Config)
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
-		PressScale = 0.975,
+		BaseStrokeTransparency = (Config.Variant or Config.Color) and 0.60 or 0.45,
+		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.28 or 0.18,
 	})
 
 	-- Softer pill-inspired surface & corner radius for buttons
@@ -31,25 +32,25 @@ function Element:New(Config)
 	local CustomBg = Creator.ResolveColor(Config.Color)
 	if Variant == "Primary" or Variant == "Accent" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.84
+		ButtonFrame.Frame.BackgroundTransparency = 0.87
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
-		ButtonFrame.Border.Transparency = 0.45
+		ButtonFrame.Border.Transparency = 0.60
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
 		end
 	elseif Variant == "Success" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
+		ButtonFrame.Frame.BackgroundTransparency = 0.88
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
-		ButtonFrame.Border.Transparency = 0.5
+		ButtonFrame.Border.Transparency = 0.60
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
 		end
 	elseif Variant == "Danger" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
+		ButtonFrame.Frame.BackgroundTransparency = 0.88
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
-		ButtonFrame.Border.Transparency = 0.5
+		ButtonFrame.Border.Transparency = 0.60
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
 		end
@@ -58,12 +59,12 @@ function Element:New(Config)
 			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 		end
 		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.82
+		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.85
 		if Creator.Registry[ButtonFrame.Border] then
 			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
 		end
 		ButtonFrame.Border.Color = CustomBg
-		ButtonFrame.Border.Transparency = 0.45
+		ButtonFrame.Border.Transparency = 0.58
 	end
 
 	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press
@@ -117,17 +118,12 @@ function Element:New(Config)
 
 		IconPill.Parent = ButtonFrame.Frame
 
-		local IconScale = Instance.new("UIScale")
-		IconScale.Scale = 1
-		IconScale.Parent = IconFrame
-
 		Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
 			local shiftX = Config.IconPosition == "start" and 0 or 2
 			Creator.Tween(IconPill, {
 				Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
-				BackgroundTransparency = 0.84,
+				BackgroundTransparency = 0.82,
 			}, Creator.Motion.Smooth)
-			Creator.Tween(IconScale, { Scale = 1.08 }, Creator.Motion.Spring)
 			if not Creator.ResolveColor(Config.IconColor) and not Variant then
 				Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
 			end
@@ -138,18 +134,17 @@ function Element:New(Config)
 				Position = BaseIconPos,
 				BackgroundTransparency = 0.92,
 			}, Creator.Motion.Smooth)
-			Creator.Tween(IconScale, { Scale = 1 }, Creator.Motion.Smooth)
 			if not Creator.ResolveColor(Config.IconColor) and not Variant then
 				Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
 			end
 		end)
 
 		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Down, function()
-			Creator.Tween(IconScale, { Scale = 0.88 }, Creator.Motion.Fast)
+			Creator.Tween(IconPill, { BackgroundTransparency = 0.74 }, Creator.Motion.Fast)
 		end)
 
 		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Up, function()
-			Creator.Tween(IconScale, { Scale = 1.08 }, Creator.Motion.Spring)
+			Creator.Tween(IconPill, { BackgroundTransparency = 0.82 }, Creator.Motion.Smooth)
 		end)
 	end
 

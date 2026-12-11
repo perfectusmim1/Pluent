@@ -199,7 +199,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	Tab.Motor, Tab.SetTransparency = Creator.SpringMotor(1, Tab.Frame, "BackgroundTransparency")
 
 	Creator.CreateRipple(Tab.Frame)
-	Creator.AttachPressable(Tab.Frame, { PressScale = 0.97 })
 
 	Creator.AddSignal(Tab.Frame.MouseEnter, function()
 		Tab.Hovered = true
@@ -564,8 +563,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 				BackgroundColor3 = "Hover",
 			},
 		}, ButtonChildren)
-
-		Creator.AttachPressable(SubButton, { PressScale = 0.96 })
 
 		local SubLayout = New("UIListLayout", {
 			Padding = UDim.new(0, 6),

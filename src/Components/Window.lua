@@ -217,17 +217,12 @@ return function(Config)
 	})
 	Window.ContentBackground = ContentBackground
 
-	Window.RootScale = New("UIScale", {
-		Scale = 0.94,
-	})
-
 	Window.Root = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = Window.Size,
-		Position = Window.Position,
+		Position = UDim2.fromOffset(Window.Position.X.Offset, Window.Position.Y.Offset + 14),
 		Parent = Config.Parent,
 	}, {
-		Window.RootScale,
 		Window.AcrylicPaint.Frame,
 		SidebarBackground,
 		ContentBackground,
@@ -238,9 +233,6 @@ return function(Config)
 		TabFrame,
 		ResizeStartFrame,
 	})
-
-	-- Smooth web-style entrance animation
-	Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
 
 	Window.TitleBar = require(script.Parent.TitleBar)({
 		Title = Config.Title,
@@ -263,7 +255,7 @@ return function(Config)
 
 	local PosMotor = Flipper.GroupMotor.new({
 		X = Window.Position.X.Offset,
-		Y = Window.Position.Y.Offset,
+		Y = Window.Position.Y.Offset + 14,
 	})
 
 	SizeMotor:onStep(function(values)
@@ -273,6 +265,12 @@ return function(Config)
 	PosMotor:onStep(function(values)
 		Window.Root.Position = UDim2.new(0, values.X, 0, values.Y)
 	end)
+
+	-- Zero-jitter smooth drift-up entrance (no UIScale!)
+	PosMotor:setGoal({
+		X = Spring(Window.Position.X.Offset, { frequency = 7, dampingRatio = 0.92 }),
+		Y = Spring(Window.Position.Y.Offset, { frequency = 7, dampingRatio = 0.92 }),
+	})
 
 	local OldSizeX
 	local OldSizeY
@@ -412,27 +410,44 @@ return function(Config)
 		MinimizeToken = MinimizeToken + 1
 		local myToken = MinimizeToken
 
+		local targetX = Window.Maximized and 0 or Window.Position.X.Offset
+		local targetY = Window.Maximized and 0 or Window.Position.Y.Offset
+
 		if Window.Minimized then
 			-- Close any open dropdown overlays cleanly when minimizing
+			for _, drop in next, Library._OpenDropdowns or {} do
+				if drop and drop.Opened and drop.Close then
+					drop:Close()
+				end
+			end
 			for _, frame in next, Library.OpenFrames do
 				if frame and frame.Parent then
 					frame.Visible = false
 				end
 			end
-			local exitTween = Creator.Tween(Window.RootScale, { Scale = 0.94 }, Creator.Motion.Exit)
-			if exitTween then
-				exitTween.Completed:Connect(function()
-					if myToken == MinimizeToken and Window.Minimized then
-						Window.Root.Visible = false
-					end
-				end)
-			else
-				Window.Root.Visible = false
-			end
+
+			-- Smooth drift-down exit without UIScale (zero text jitter!)
+			PosMotor:setGoal({
+				X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
+				Y = Spring(targetY + 14, { frequency = 9, dampingRatio = 1 }),
+			})
+			task.delay(0.14, function()
+				if myToken == MinimizeToken and Window.Minimized then
+					Window.Root.Visible = false
+				end
+			end)
 		else
-			Window.RootScale.Scale = 0.94
+			-- Start slightly below and drift smoothly into place with crisp 1:1 text
+			PosMotor:setGoal({
+				X = Instant(targetX),
+				Y = Instant(targetY + 14),
+			})
+			Window.Root.Position = UDim2.fromOffset(targetX, targetY + 14)
 			Window.Root.Visible = true
-			Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
+			PosMotor:setGoal({
+				X = Spring(targetX, { frequency = 7, dampingRatio = 0.92 }),
+				Y = Spring(targetY, { frequency = 7, dampingRatio = 0.92 }),
+			})
 		end
 
 		if not MinimizeNotif then

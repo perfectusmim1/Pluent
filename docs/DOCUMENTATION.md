@@ -214,8 +214,9 @@ local Slider = Sec:AddSlider("WalkSpeed", {
 ### Dropdown
 
 Dropdowns support:
+- **Selected-Option Icon in Trigger Box:** Automatically renders the active option's icon and color inside the collapsed dropdown trigger (supports both single and multi-select).
 - **Multi-select `Select All` / `Deselect All`** pinned top pills (`AllowSelectAll = true` by default).
-- **Overflow-safe clipped panels** (`MaxWidth`, `MaxHeight`, viewport clamping, automatic upward flip when near bottom).
+- **Overflow-safe clipped panels** (`MaxWidth`, `MaxHeight`, viewport clamping, automatic upward flip when near bottom) with zero text-jitter height-expand animation.
 - **Icon & Custom Color Options** either inline as tables or via `ValueIcons` / `ValueColors` maps.
 - **Search** (`Search = true`).
 

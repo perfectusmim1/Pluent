@@ -112,6 +112,18 @@ function Element:New(Idx, Config)
 	Dropdown.SetTitleColor = DropdownFrame.SetTitleColor
 	Dropdown.SetDescColor = DropdownFrame.SetDescColor
 
+	local DropdownDisplayIcon = New("ImageLabel", {
+		Name = "DropdownDisplayIcon",
+		Size = UDim2.fromOffset(14, 14),
+		Position = UDim2.new(0, 10, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ThemeTag = {
+			ImageColor3 = "SubText",
+		},
+	})
+
 	local DropdownDisplay = New("TextLabel", {
 		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
 		Text = "--",
@@ -165,10 +177,10 @@ function Element:New(Idx, Config)
 		}),
 		DropdownInnerStroke,
 		DropdownIco,
+		DropdownDisplayIcon,
 		DropdownDisplay,
 	})
 
-	Creator.AttachPressable(DropdownInner, { PressScale = 0.975 })
 	Creator.AddSignal(DropdownInner.MouseEnter, function()
 		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownInnerStroke, { Transparency = 0.2 }, Creator.Motion.Fast)
@@ -178,6 +190,12 @@ function Element:New(Idx, Config)
 			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
 			Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
 		end
+	end)
+	Creator.AddSignal(DropdownInner.MouseButton1Down, function()
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
+	end)
+	Creator.AddSignal(DropdownInner.MouseButton1Up, function()
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
 	end)
 
 	local DropdownListLayout = New("UIListLayout", {
@@ -241,12 +259,8 @@ function Element:New(Idx, Config)
 		Size = UDim2.fromScale(1, 1) + UDim2.fromOffset(32, 32),
 		Position = UDim2.fromOffset(-16, -16),
 		ImageColor3 = Color3.fromRGB(0, 0, 0),
-		ImageTransparency = 0.25,
+		ImageTransparency = 1,
 		ZIndex = 20,
-	})
-
-	local DropdownScale = New("UIScale", {
-		Scale = 0.94,
 	})
 
 	local DropdownHolderCanvas = New("Frame", {
@@ -256,7 +270,6 @@ function Element:New(Idx, Config)
 		Visible = false,
 		ZIndex = 20,
 	}, {
-		DropdownScale,
 		DropdownShadow,
 		DropdownHolderFrame,
 	})
@@ -406,7 +419,6 @@ function Element:New(Idx, Config)
 				PillLabel,
 			})
 
-			Creator.AttachPressable(PillBtn, { PressScale = 0.95 })
 			Creator.AddSignal(PillBtn.MouseEnter, function()
 				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
 				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
@@ -414,6 +426,14 @@ function Element:New(Idx, Config)
 			Creator.AddSignal(PillBtn.MouseLeave, function()
 				Creator.Tween(PillBtn, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
 				Creator.Tween(PillStroke, { Transparency = 0.55 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseButton1Down, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.70 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.8 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseButton1Up, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
 
@@ -441,6 +461,8 @@ function Element:New(Idx, Config)
 		return (cam and cam.ViewportSize) or Vector2.new(1280, 720)
 	end
 
+	local OpenedAbove = false
+
 	local function RecalculateListPosition()
 		local vp = GetViewportSize()
 		local innerPos = DropdownInner.AbsolutePosition
@@ -456,9 +478,11 @@ function Element:New(Idx, Config)
 		local belowY = innerPos.Y + innerSize.Y + 6
 		local aboveY = innerPos.Y - menuH - 6
 		local targetY = belowY
+		OpenedAbove = false
 		if belowY + menuH > vp.Y - 8 then
 			if aboveY >= 8 then
 				targetY = aboveY
+				OpenedAbove = true
 			else
 				targetY = math.clamp(vp.Y - menuH - 8, 8, math.max(8, vp.Y - menuH - 8))
 			end
@@ -555,10 +579,16 @@ function Element:New(Idx, Config)
 		RecalculateListSize()
 
 		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
-		DropdownScale.Scale = 0.93
+
+		-- Zero-jitter height expand from trigger edge (no UIScale!)
+		DropdownHolderFrame.AnchorPoint = OpenedAbove and Vector2.new(0, 1) or Vector2.new(0, 0)
+		DropdownHolderFrame.Position = OpenedAbove and UDim2.fromScale(0, 1) or UDim2.fromScale(0, 0)
+		DropdownHolderFrame.Size = UDim2.new(1, 0, 0, 14)
+		DropdownShadow.ImageTransparency = 1
 		DropdownHolderCanvas.Visible = true
 
-		Creator.Tween(DropdownScale, { Scale = 1 }, Creator.Motion.Smooth)
+		Creator.Tween(DropdownHolderFrame, { Size = UDim2.fromScale(1, 1) }, Creator.Motion.Smooth)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 0.25 }, Creator.Motion.Smooth)
 		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
 		Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
 		Creator.Tween(DropdownInnerStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
@@ -578,16 +608,19 @@ function Element:New(Idx, Config)
 		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
 		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
 
-		local closeTween = Creator.Tween(DropdownScale, { Scale = 0.94 }, Creator.Motion.Exit)
+		local closeTween = Creator.Tween(DropdownHolderFrame, { Size = UDim2.new(1, 0, 0, 0) }, Creator.Motion.Exit)
 		if closeTween then
 			closeTween.Completed:Connect(function()
 				if myToken == OpenToken and not Dropdown.Opened then
 					DropdownHolderCanvas.Visible = false
+					DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
 				end
 			end)
 		else
 			DropdownHolderCanvas.Visible = false
+			DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
 		end
 
 		if SearchEnabled and SearchBox then
@@ -599,27 +632,52 @@ function Element:New(Idx, Config)
 
 	function Dropdown:Display()
 		local Str = ""
+		local IconOption = nil
 
 		if Dropdown.Multi then
 			local Labels = {}
+			local SelectedOptions = {}
 			for _, Option in ipairs(Dropdown.NormalizedValues) do
 				if Dropdown.Value[Option.Value] then
 					table.insert(Labels, Option.Label)
+					table.insert(SelectedOptions, Option)
+					if not IconOption and Option.Icon then
+						IconOption = Option
+					end
 				end
 			end
 			Str = table.concat(Labels, ", ")
 			DropdownDisplay.Text = (Str == "" and "--" or Str)
-			Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+			if #SelectedOptions == 1 and SelectedOptions[1].Color then
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", SelectedOptions[1].Color, "Text")
+			else
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+			end
 		else
 			local SelectedOption = Dropdown.Value ~= nil and Dropdown.OptionByValue[Dropdown.Value] or nil
 			if SelectedOption then
 				DropdownDisplay.Text = SelectedOption.Label
 				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", SelectedOption.Color, "Text")
+				if SelectedOption.Icon then
+					IconOption = SelectedOption
+				end
 			else
 				Str = Dropdown.Value ~= nil and tostring(Dropdown.Value) or ""
 				DropdownDisplay.Text = (Str == "" and "--" or Str)
 				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
 			end
+		end
+
+		local HasDisplayIcon = IconOption and ApplyIconToImageLabel(DropdownDisplayIcon, IconOption.Icon) or false
+		if HasDisplayIcon then
+			DropdownDisplayIcon.Visible = true
+			Creator.ApplyCustomColor(DropdownDisplayIcon, "ImageColor3", IconOption.IconColor or IconOption.Color, "Accent")
+			DropdownDisplay.Position = UDim2.new(0, 29, 0.5, 0)
+			DropdownDisplay.Size = UDim2.new(1, -50, 0, 16)
+		else
+			DropdownDisplayIcon.Visible = false
+			DropdownDisplay.Position = UDim2.new(0, 10, 0.5, 0)
+			DropdownDisplay.Size = UDim2.new(1, -32, 0, 16)
 		end
 	end
 
@@ -777,8 +835,6 @@ function Element:New(Idx, Config)
 					ButtonLabel,
 					New("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				})
-
-				Creator.AttachPressable(Button, { PressScale = 0.98 })
 
 				local BackMotor, SetBackTransparency = Creator.SpringMotor(1, Button, "BackgroundTransparency", true)
 				local SelMotor, SetSelTransparency = Creator.SpringMotor(1, ButtonSelector, "ImageTransparency", true)

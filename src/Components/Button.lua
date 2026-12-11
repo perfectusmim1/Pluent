@@ -59,22 +59,26 @@ return function(Parent, DialogCheck)
 	})
 
 	Creator.CreateRipple(Button.Frame)
-	Creator.AttachPressable(Button.Frame, { PressScale = 0.965 })
 
 	local Motor, SetTransparency = Creator.SpringMotor(1, Button.HoverFrame, "BackgroundTransparency", DialogCheck)
+	local Hovering = false
 	Creator.AddSignal(Button.Frame.MouseEnter, function()
-		SetTransparency(0.93)
-		Creator.Tween(Button.Stroke, { Transparency = 0.2 }, Creator.Motion.Smooth)
+		Hovering = true
+		SetTransparency(0.92)
+		Creator.Tween(Button.Stroke, { Transparency = 0.22 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseLeave, function()
+		Hovering = false
 		SetTransparency(1)
 		Creator.Tween(Button.Stroke, { Transparency = 0.55 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Down, function()
-		SetTransparency(0.88)
+		SetTransparency(0.86)
+		Creator.Tween(Button.Stroke, { Transparency = 0.85 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Up, function()
-		SetTransparency(0.93)
+		SetTransparency(Hovering and 0.92 or 1)
+		Creator.Tween(Button.Stroke, { Transparency = Hovering and 0.22 or 0.55 }, Creator.Motion.Smooth)
 	end)
 
 	return Button

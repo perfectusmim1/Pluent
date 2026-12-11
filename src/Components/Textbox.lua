@@ -37,7 +37,7 @@ return function(Parent, Acrylic)
 		Size = UDim2.new(1, -20, 0, 1),
 		Position = UDim2.new(0.5, 0, 1, -1),
 		AnchorPoint = Vector2.new(0.5, 1),
-		BackgroundTransparency = Acrylic and 0.65 or 0.25,
+		BackgroundTransparency = Acrylic and 0.85 or 0.45,
 		ThemeTag = {
 			BackgroundColor3 = Acrylic and "InputIndicator" or "DialogInputLine",
 		},
@@ -142,7 +142,7 @@ return function(Parent, Acrylic)
 		Update()
 		Creator.Tween(Textbox.Indicator, {
 			Size = UDim2.new(1, -20, 0, 1),
-			BackgroundTransparency = Acrylic and 0.65 or 0.25,
+			BackgroundTransparency = Acrylic and 0.85 or 0.45,
 		}, Creator.Motion.Smooth)
 		Creator.Tween(Textbox.Stroke, { Transparency = Acrylic and 0.45 or 0.55 }, Creator.Motion.Smooth)
 		Creator.OverrideTag(Textbox.Frame, { BackgroundColor3 = Acrylic and "Input" or "DialogInput" })

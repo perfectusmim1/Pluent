@@ -128,45 +128,44 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 	if Hover then
 		Creator.CreateRipple(Element.Frame)
-		Element.Scale = Creator.AttachPressable(Element.Frame, {
-			PressScale = StyleConfig.PressScale or 0.985,
-		})
-
 		local Motor, SetTransparency = Creator.SpringMotor(
 			Creator.GetThemeProperty("ElementTransparency"),
 			Element.Frame,
 			"BackgroundTransparency",
 			false,
 			true,
-			{ frequency = 10, dampingRatio = 0.9 }
+			{ frequency = 10, dampingRatio = 0.92 }
 		)
 		Element._SetTransparency = SetTransparency
 
 		local Hovering = false
+		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.18
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
 			local base = Creator.GetThemeProperty("ElementTransparency")
 			local change = Creator.GetThemeProperty("HoverChange")
 			SetTransparency(math.clamp(base - change * 1.15, 0, 1))
-			Creator.Tween(Element.Border, { Transparency = 0.16 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
 			SetTransparency(Creator.GetThemeProperty("ElementTransparency"))
-			Creator.Tween(Element.Border, { Transparency = 0.45 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
 			local base = Creator.GetThemeProperty("ElementTransparency")
 			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(math.clamp(base - change * 1.65, 0, 1))
-			Creator.Tween(Element.Border, { Transparency = 0.05 }, Creator.Motion.Fast)
+			SetTransparency(math.clamp(base - change * 1.75, 0, 1))
+			-- Rayfield-inspired subtle stroke dip on press (zero text jitter)
+			Creator.Tween(Element.Border, { Transparency = 0.8 }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
 			local base = Creator.GetThemeProperty("ElementTransparency")
 			local change = Creator.GetThemeProperty("HoverChange")
 			SetTransparency(Hovering and math.clamp(base - change * 1.15, 0, 1) or base)
-			Creator.Tween(Element.Border, { Transparency = Hovering and 0.16 or 0.45 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 	end
 

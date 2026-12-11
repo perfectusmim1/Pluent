@@ -76,14 +76,14 @@ Creator.Typography = {
 	Body = { Font = Enum.Font.Roboto, Size = 14 },
 }
 
--- Web-inspired animation curves (PasteBlox cubic-bezier(.22, 1, .36, 1) & spring feel)
+-- Web & Rayfield-inspired animation curves (zero text-jitter Exponential/Quint Out)
 Creator.Motion = {
-	Fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Smooth = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Fast = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Smooth = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Snappy = TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-	Spring = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Entrance = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+	Spring = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Entrance = TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 }
 
 function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
@@ -144,69 +144,85 @@ function Creator.ApplyCustomColor(Object, Property, CustomColor, FallbackThemeTa
 	end
 end
 
+-- Zero-jitter tactile press feedback (no UIScale on text-bearing controls!)
 function Creator.AttachPressable(Button, Options)
 	Options = Options or {}
-	local PressScale = Options.PressScale or 0.975
-	local HoverScale = Options.HoverScale or 1
-	local ScaleObj = Button:FindFirstChildOfClass("UIScale")
-	if not ScaleObj then
-		ScaleObj = Instance.new("UIScale")
-		ScaleObj.Scale = 1
-		ScaleObj.Parent = Button
+	local Stroke = Options.Stroke or Button:FindFirstChildOfClass("UIStroke")
+	local BaseStrokeTrans = Options.BaseStrokeTransparency or (Stroke and Stroke.Transparency) or 0.45
+	local HoverStrokeTrans = Options.HoverStrokeTransparency or math.max(0.15, BaseStrokeTrans - 0.25)
+
+	local parentCorner = Button:FindFirstChildOfClass("UICorner")
+	local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
+
+	local PressOverlay = Button:FindFirstChild("_PressOverlay")
+	if not PressOverlay then
+		PressOverlay = Creator.New("Frame", {
+			Name = "_PressOverlay",
+			Parent = Button,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 90,
+		}, {
+			Creator.New("UICorner", { CornerRadius = cornerRadius }),
+		})
+		Creator.AddThemeObject(PressOverlay, { BackgroundColor3 = "Hover" })
 	end
 
 	local Hovering = false
-	local Pressing = false
 
 	Creator.AddSignal(Button.MouseEnter, function()
 		Hovering = true
-		if not Pressing and HoverScale ~= 1 then
-			Creator.Tween(ScaleObj, { Scale = HoverScale }, Creator.Motion.Smooth)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = 0.96 }, Creator.Motion.Fast)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end
 	end)
 
 	Creator.AddSignal(Button.MouseLeave, function()
 		Hovering = false
-		Pressing = false
-		Creator.Tween(ScaleObj, { Scale = 1 }, Creator.Motion.Smooth)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
+		end
 	end)
 
 	Creator.AddSignal(Button.MouseButton1Down, function()
-		Pressing = true
-		Creator.Tween(ScaleObj, { Scale = PressScale }, Creator.Motion.Fast)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = 0.78 }, Creator.Motion.Fast)
+		end
 	end)
 
 	Creator.AddSignal(Button.MouseButton1Up, function()
-		Pressing = false
-		Creator.Tween(ScaleObj, { Scale = Hovering and HoverScale or 1 }, Creator.Motion.Spring)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = Hovering and 0.96 or 1 }, Creator.Motion.Smooth)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
+		end
 	end)
 
-	return ScaleObj
+	return PressOverlay
 end
 
 function Creator.CreateRipple(Button)
-	Creator.AddSignal(Button.MouseButton1Down, function()
+	Creator.AddSignal(Button.MouseButton1Click, function()
 		local parentCorner = Button:FindFirstChildOfClass("UICorner")
 		local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
 
 		local Overlay = Creator.New("Frame", {
 			Name = "ClickIndicator",
 			Parent = Button,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.96, 0.92),
-			BackgroundTransparency = 0.86,
-			ZIndex = 100,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0.91,
+			ZIndex = 95,
 		})
 		Creator.New("UICorner", { CornerRadius = cornerRadius, Parent = Overlay })
 		Creator.AddThemeObject(Overlay, { BackgroundColor3 = "Hover" })
 
 		local Tween = TweenService:Create(
 			Overlay,
-			TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{
 				BackgroundTransparency = 1,
-				Size = UDim2.fromScale(1, 1),
 			}
 		)
 		Tween:Play()

@@ -641,22 +641,26 @@ return function(Parent, DialogCheck)
 	})
 
 	Creator.CreateRipple(Button.Frame)
-	Creator.AttachPressable(Button.Frame, { PressScale = 0.965 })
 
 	local Motor, SetTransparency = Creator.SpringMotor(1, Button.HoverFrame, "BackgroundTransparency", DialogCheck)
+	local Hovering = false
 	Creator.AddSignal(Button.Frame.MouseEnter, function()
-		SetTransparency(0.93)
-		Creator.Tween(Button.Stroke, { Transparency = 0.2 }, Creator.Motion.Smooth)
+		Hovering = true
+		SetTransparency(0.92)
+		Creator.Tween(Button.Stroke, { Transparency = 0.22 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseLeave, function()
+		Hovering = false
 		SetTransparency(1)
 		Creator.Tween(Button.Stroke, { Transparency = 0.55 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Down, function()
-		SetTransparency(0.88)
+		SetTransparency(0.86)
+		Creator.Tween(Button.Stroke, { Transparency = 0.85 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Up, function()
-		SetTransparency(0.93)
+		SetTransparency(Hovering and 0.92 or 1)
+		Creator.Tween(Button.Stroke, { Transparency = Hovering and 0.22 or 0.55 }, Creator.Motion.Smooth)
 	end)
 
 	return Button
@@ -737,16 +741,10 @@ function Dialog:Create()
 		},
 	})
 
-	NewDialog.Scale = New("UIScale", {
-		Scale = 1,
-	})
-
-	local ScaleMotor, Scale = Creator.SpringMotor(0.95, NewDialog.Scale, "Scale", true, false, { frequency = 9, dampingRatio = 0.85 })
-
 	NewDialog.Root = New("CanvasGroup", {
 		Size = UDim2.fromOffset(300, 165),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.new(0.5, 0, 0.5, 14),
 		GroupTransparency = 1,
 		Parent = NewDialog.TintFrame,
 		ThemeTag = {
@@ -762,30 +760,30 @@ function Dialog:Create()
 				Color = "DialogBorder",
 			},
 		}),
-		NewDialog.Scale,
 		NewDialog.Title,
 		NewDialog.ButtonHolderFrame,
 	})
 
-	local RootMotor, RootTransparency = Creator.SpringMotor(1, NewDialog.Root, "GroupTransparency")
+	local RootMotor, RootTransparency = Creator.SpringMotor(1, NewDialog.Root, "GroupTransparency", true)
 
+	-- Zero-jitter reveal: drift card up + fade in, no UIScale on text!
 	function NewDialog:Open()
 		require(Root).DialogOpen = true
-		NewDialog.Scale.Scale = 0.94
-		TintTransparency(0.62)
+		NewDialog.Root.Position = UDim2.new(0.5, 0, 0.5, 14)
+		TintTransparency(0.58)
 		RootTransparency(0)
-		Scale(1)
+		Creator.Tween(NewDialog.Root, { Position = UDim2.new(0.5, 0, 0.5, 0) }, Creator.Motion.Entrance)
 	end
 
 	function NewDialog:Close()
 		require(Root).DialogOpen = false
 		TintTransparency(1)
 		RootTransparency(1)
-		Scale(0.95)
+		Creator.Tween(NewDialog.Root, { Position = UDim2.new(0.5, 0, 0.5, 10) }, Creator.Motion.Exit)
 		if NewDialog.Root:FindFirstChild("UIStroke") then
 			NewDialog.Root.UIStroke:Destroy()
 		end
-		task.wait(0.16)
+		task.wait(0.18)
 		NewDialog.TintFrame:Destroy()
 	end
 
@@ -950,45 +948,44 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 	if Hover then
 		Creator.CreateRipple(Element.Frame)
-		Element.Scale = Creator.AttachPressable(Element.Frame, {
-			PressScale = StyleConfig.PressScale or 0.985,
-		})
-
 		local Motor, SetTransparency = Creator.SpringMotor(
 			Creator.GetThemeProperty("ElementTransparency"),
 			Element.Frame,
 			"BackgroundTransparency",
 			false,
 			true,
-			{ frequency = 10, dampingRatio = 0.9 }
+			{ frequency = 10, dampingRatio = 0.92 }
 		)
 		Element._SetTransparency = SetTransparency
 
 		local Hovering = false
+		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.18
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
 			local base = Creator.GetThemeProperty("ElementTransparency")
 			local change = Creator.GetThemeProperty("HoverChange")
 			SetTransparency(math.clamp(base - change * 1.15, 0, 1))
-			Creator.Tween(Element.Border, { Transparency = 0.16 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
 			SetTransparency(Creator.GetThemeProperty("ElementTransparency"))
-			Creator.Tween(Element.Border, { Transparency = 0.45 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
 			local base = Creator.GetThemeProperty("ElementTransparency")
 			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(math.clamp(base - change * 1.65, 0, 1))
-			Creator.Tween(Element.Border, { Transparency = 0.05 }, Creator.Motion.Fast)
+			SetTransparency(math.clamp(base - change * 1.75, 0, 1))
+			-- Rayfield-inspired subtle stroke dip on press (zero text jitter)
+			Creator.Tween(Element.Border, { Transparency = 0.8 }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
 			local base = Creator.GetThemeProperty("ElementTransparency")
 			local change = Creator.GetThemeProperty("HoverChange")
 			SetTransparency(Hovering and math.clamp(base - change * 1.15, 0, 1) or base)
-			Creator.Tween(Element.Border, { Transparency = Hovering and 0.16 or 0.45 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 	end
 
@@ -1526,7 +1523,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	Tab.Motor, Tab.SetTransparency = Creator.SpringMotor(1, Tab.Frame, "BackgroundTransparency")
 
 	Creator.CreateRipple(Tab.Frame)
-	Creator.AttachPressable(Tab.Frame, { PressScale = 0.97 })
 
 	Creator.AddSignal(Tab.Frame.MouseEnter, function()
 		Tab.Hovered = true
@@ -1891,8 +1887,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 				BackgroundColor3 = "Hover",
 			},
 		}, ButtonChildren)
-
-		Creator.AttachPressable(SubButton, { PressScale = 0.96 })
 
 		local SubLayout = New("UIListLayout", {
 			Padding = UDim.new(0, 6),
@@ -2423,7 +2417,7 @@ return function(Parent, Acrylic)
 		Size = UDim2.new(1, -20, 0, 1),
 		Position = UDim2.new(0.5, 0, 1, -1),
 		AnchorPoint = Vector2.new(0.5, 1),
-		BackgroundTransparency = Acrylic and 0.65 or 0.25,
+		BackgroundTransparency = Acrylic and 0.85 or 0.45,
 		ThemeTag = {
 			BackgroundColor3 = Acrylic and "InputIndicator" or "DialogInputLine",
 		},
@@ -2528,7 +2522,7 @@ return function(Parent, Acrylic)
 		Update()
 		Creator.Tween(Textbox.Indicator, {
 			Size = UDim2.new(1, -20, 0, 1),
-			BackgroundTransparency = Acrylic and 0.65 or 0.25,
+			BackgroundTransparency = Acrylic and 0.85 or 0.45,
 		}, Creator.Motion.Smooth)
 		Creator.Tween(Textbox.Stroke, { Transparency = Acrylic and 0.45 or 0.55 }, Creator.Motion.Smooth)
 		Creator.OverrideTag(Textbox.Frame, { BackgroundColor3 = Acrylic and "Input" or "DialogInput" })
@@ -2669,7 +2663,6 @@ return function(Config)
 		})
 
 		local Motor, SetTransparency = Creator.SpringMotor(1, Button.Frame, "BackgroundTransparency")
-		Creator.AttachPressable(Button.Frame, { PressScale = 0.9 })
 
 		if IsClose then
 			AddSignal(Button.Frame.MouseEnter, function()
@@ -3308,17 +3301,12 @@ return function(Config)
 	})
 	Window.ContentBackground = ContentBackground
 
-	Window.RootScale = New("UIScale", {
-		Scale = 0.94,
-	})
-
 	Window.Root = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = Window.Size,
-		Position = Window.Position,
+		Position = UDim2.fromOffset(Window.Position.X.Offset, Window.Position.Y.Offset + 14),
 		Parent = Config.Parent,
 	}, {
-		Window.RootScale,
 		Window.AcrylicPaint.Frame,
 		SidebarBackground,
 		ContentBackground,
@@ -3329,9 +3317,6 @@ return function(Config)
 		TabFrame,
 		ResizeStartFrame,
 	})
-
-	-- Smooth web-style entrance animation
-	Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
 
 	Window.TitleBar = require(script.Parent.TitleBar)({
 		Title = Config.Title,
@@ -3354,7 +3339,7 @@ return function(Config)
 
 	local PosMotor = Flipper.GroupMotor.new({
 		X = Window.Position.X.Offset,
-		Y = Window.Position.Y.Offset,
+		Y = Window.Position.Y.Offset + 14,
 	})
 
 	SizeMotor:onStep(function(values)
@@ -3364,6 +3349,12 @@ return function(Config)
 	PosMotor:onStep(function(values)
 		Window.Root.Position = UDim2.new(0, values.X, 0, values.Y)
 	end)
+
+	-- Zero-jitter smooth drift-up entrance (no UIScale!)
+	PosMotor:setGoal({
+		X = Spring(Window.Position.X.Offset, { frequency = 7, dampingRatio = 0.92 }),
+		Y = Spring(Window.Position.Y.Offset, { frequency = 7, dampingRatio = 0.92 }),
+	})
 
 	local OldSizeX
 	local OldSizeY
@@ -3503,27 +3494,44 @@ return function(Config)
 		MinimizeToken = MinimizeToken + 1
 		local myToken = MinimizeToken
 
+		local targetX = Window.Maximized and 0 or Window.Position.X.Offset
+		local targetY = Window.Maximized and 0 or Window.Position.Y.Offset
+
 		if Window.Minimized then
 			-- Close any open dropdown overlays cleanly when minimizing
+			for _, drop in next, Library._OpenDropdowns or {} do
+				if drop and drop.Opened and drop.Close then
+					drop:Close()
+				end
+			end
 			for _, frame in next, Library.OpenFrames do
 				if frame and frame.Parent then
 					frame.Visible = false
 				end
 			end
-			local exitTween = Creator.Tween(Window.RootScale, { Scale = 0.94 }, Creator.Motion.Exit)
-			if exitTween then
-				exitTween.Completed:Connect(function()
-					if myToken == MinimizeToken and Window.Minimized then
-						Window.Root.Visible = false
-					end
-				end)
-			else
-				Window.Root.Visible = false
-			end
+
+			-- Smooth drift-down exit without UIScale (zero text jitter!)
+			PosMotor:setGoal({
+				X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
+				Y = Spring(targetY + 14, { frequency = 9, dampingRatio = 1 }),
+			})
+			task.delay(0.14, function()
+				if myToken == MinimizeToken and Window.Minimized then
+					Window.Root.Visible = false
+				end
+			end)
 		else
-			Window.RootScale.Scale = 0.94
+			-- Start slightly below and drift smoothly into place with crisp 1:1 text
+			PosMotor:setGoal({
+				X = Instant(targetX),
+				Y = Instant(targetY + 14),
+			})
+			Window.Root.Position = UDim2.fromOffset(targetX, targetY + 14)
 			Window.Root.Visible = true
-			Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
+			PosMotor:setGoal({
+				X = Spring(targetX, { frequency = 7, dampingRatio = 0.92 }),
+				Y = Spring(targetY, { frequency = 7, dampingRatio = 0.92 }),
+			})
 		end
 
 		if not MinimizeNotif then
@@ -3924,14 +3932,14 @@ Creator.Typography = {
 	Body = { Font = Enum.Font.Roboto, Size = 14 },
 }
 
--- Web-inspired animation curves (PasteBlox cubic-bezier(.22, 1, .36, 1) & spring feel)
+-- Web & Rayfield-inspired animation curves (zero text-jitter Exponential/Quint Out)
 Creator.Motion = {
-	Fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-	Smooth = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Fast = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Smooth = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Snappy = TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-	Spring = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-	Entrance = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+	Spring = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Entrance = TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 }
 
 function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
@@ -3992,69 +4000,85 @@ function Creator.ApplyCustomColor(Object, Property, CustomColor, FallbackThemeTa
 	end
 end
 
+-- Zero-jitter tactile press feedback (no UIScale on text-bearing controls!)
 function Creator.AttachPressable(Button, Options)
 	Options = Options or {}
-	local PressScale = Options.PressScale or 0.975
-	local HoverScale = Options.HoverScale or 1
-	local ScaleObj = Button:FindFirstChildOfClass("UIScale")
-	if not ScaleObj then
-		ScaleObj = Instance.new("UIScale")
-		ScaleObj.Scale = 1
-		ScaleObj.Parent = Button
+	local Stroke = Options.Stroke or Button:FindFirstChildOfClass("UIStroke")
+	local BaseStrokeTrans = Options.BaseStrokeTransparency or (Stroke and Stroke.Transparency) or 0.45
+	local HoverStrokeTrans = Options.HoverStrokeTransparency or math.max(0.15, BaseStrokeTrans - 0.25)
+
+	local parentCorner = Button:FindFirstChildOfClass("UICorner")
+	local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
+
+	local PressOverlay = Button:FindFirstChild("_PressOverlay")
+	if not PressOverlay then
+		PressOverlay = Creator.New("Frame", {
+			Name = "_PressOverlay",
+			Parent = Button,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 90,
+		}, {
+			Creator.New("UICorner", { CornerRadius = cornerRadius }),
+		})
+		Creator.AddThemeObject(PressOverlay, { BackgroundColor3 = "Hover" })
 	end
 
 	local Hovering = false
-	local Pressing = false
 
 	Creator.AddSignal(Button.MouseEnter, function()
 		Hovering = true
-		if not Pressing and HoverScale ~= 1 then
-			Creator.Tween(ScaleObj, { Scale = HoverScale }, Creator.Motion.Smooth)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = 0.96 }, Creator.Motion.Fast)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end
 	end)
 
 	Creator.AddSignal(Button.MouseLeave, function()
 		Hovering = false
-		Pressing = false
-		Creator.Tween(ScaleObj, { Scale = 1 }, Creator.Motion.Smooth)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
+		end
 	end)
 
 	Creator.AddSignal(Button.MouseButton1Down, function()
-		Pressing = true
-		Creator.Tween(ScaleObj, { Scale = PressScale }, Creator.Motion.Fast)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = 0.78 }, Creator.Motion.Fast)
+		end
 	end)
 
 	Creator.AddSignal(Button.MouseButton1Up, function()
-		Pressing = false
-		Creator.Tween(ScaleObj, { Scale = Hovering and HoverScale or 1 }, Creator.Motion.Spring)
+		Creator.Tween(PressOverlay, { BackgroundTransparency = Hovering and 0.96 or 1 }, Creator.Motion.Smooth)
+		if Stroke and Options.AnimateStroke ~= false then
+			Creator.Tween(Stroke, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
+		end
 	end)
 
-	return ScaleObj
+	return PressOverlay
 end
 
 function Creator.CreateRipple(Button)
-	Creator.AddSignal(Button.MouseButton1Down, function()
+	Creator.AddSignal(Button.MouseButton1Click, function()
 		local parentCorner = Button:FindFirstChildOfClass("UICorner")
 		local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
 
 		local Overlay = Creator.New("Frame", {
 			Name = "ClickIndicator",
 			Parent = Button,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.96, 0.92),
-			BackgroundTransparency = 0.86,
-			ZIndex = 100,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0.91,
+			ZIndex = 95,
 		})
 		Creator.New("UICorner", { CornerRadius = cornerRadius, Parent = Overlay })
 		Creator.AddThemeObject(Overlay, { BackgroundColor3 = "Hover" })
 
 		local Tween = TweenService:Create(
 			Overlay,
-			TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{
 				BackgroundTransparency = 1,
-				Size = UDim2.fromScale(1, 1),
 			}
 		)
 		Tween:Play()
@@ -4273,7 +4297,8 @@ function Element:New(Config)
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
-		PressScale = 0.975,
+		BaseStrokeTransparency = (Config.Variant or Config.Color) and 0.60 or 0.45,
+		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.28 or 0.18,
 	})
 
 	-- Softer pill-inspired surface & corner radius for buttons
@@ -4287,25 +4312,25 @@ function Element:New(Config)
 	local CustomBg = Creator.ResolveColor(Config.Color)
 	if Variant == "Primary" or Variant == "Accent" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.84
+		ButtonFrame.Frame.BackgroundTransparency = 0.87
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
-		ButtonFrame.Border.Transparency = 0.45
+		ButtonFrame.Border.Transparency = 0.60
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
 		end
 	elseif Variant == "Success" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
+		ButtonFrame.Frame.BackgroundTransparency = 0.88
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
-		ButtonFrame.Border.Transparency = 0.5
+		ButtonFrame.Border.Transparency = 0.60
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
 		end
 	elseif Variant == "Danger" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
+		ButtonFrame.Frame.BackgroundTransparency = 0.88
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
-		ButtonFrame.Border.Transparency = 0.5
+		ButtonFrame.Border.Transparency = 0.60
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
 		end
@@ -4314,12 +4339,12 @@ function Element:New(Config)
 			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 		end
 		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.82
+		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.85
 		if Creator.Registry[ButtonFrame.Border] then
 			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
 		end
 		ButtonFrame.Border.Color = CustomBg
-		ButtonFrame.Border.Transparency = 0.45
+		ButtonFrame.Border.Transparency = 0.58
 	end
 
 	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press
@@ -4373,17 +4398,12 @@ function Element:New(Config)
 
 		IconPill.Parent = ButtonFrame.Frame
 
-		local IconScale = Instance.new("UIScale")
-		IconScale.Scale = 1
-		IconScale.Parent = IconFrame
-
 		Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
 			local shiftX = Config.IconPosition == "start" and 0 or 2
 			Creator.Tween(IconPill, {
 				Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
-				BackgroundTransparency = 0.84,
+				BackgroundTransparency = 0.82,
 			}, Creator.Motion.Smooth)
-			Creator.Tween(IconScale, { Scale = 1.08 }, Creator.Motion.Spring)
 			if not Creator.ResolveColor(Config.IconColor) and not Variant then
 				Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
 			end
@@ -4394,18 +4414,17 @@ function Element:New(Config)
 				Position = BaseIconPos,
 				BackgroundTransparency = 0.92,
 			}, Creator.Motion.Smooth)
-			Creator.Tween(IconScale, { Scale = 1 }, Creator.Motion.Smooth)
 			if not Creator.ResolveColor(Config.IconColor) and not Variant then
 				Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
 			end
 		end)
 
 		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Down, function()
-			Creator.Tween(IconScale, { Scale = 0.88 }, Creator.Motion.Fast)
+			Creator.Tween(IconPill, { BackgroundTransparency = 0.74 }, Creator.Motion.Fast)
 		end)
 
 		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Up, function()
-			Creator.Tween(IconScale, { Scale = 1.08 }, Creator.Motion.Spring)
+			Creator.Tween(IconPill, { BackgroundTransparency = 0.82 }, Creator.Motion.Smooth)
 		end)
 	end
 
@@ -5114,6 +5133,18 @@ function Element:New(Idx, Config)
 	Dropdown.SetTitleColor = DropdownFrame.SetTitleColor
 	Dropdown.SetDescColor = DropdownFrame.SetDescColor
 
+	local DropdownDisplayIcon = New("ImageLabel", {
+		Name = "DropdownDisplayIcon",
+		Size = UDim2.fromOffset(14, 14),
+		Position = UDim2.new(0, 10, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ThemeTag = {
+			ImageColor3 = "SubText",
+		},
+	})
+
 	local DropdownDisplay = New("TextLabel", {
 		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
 		Text = "--",
@@ -5167,10 +5198,10 @@ function Element:New(Idx, Config)
 		}),
 		DropdownInnerStroke,
 		DropdownIco,
+		DropdownDisplayIcon,
 		DropdownDisplay,
 	})
 
-	Creator.AttachPressable(DropdownInner, { PressScale = 0.975 })
 	Creator.AddSignal(DropdownInner.MouseEnter, function()
 		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownInnerStroke, { Transparency = 0.2 }, Creator.Motion.Fast)
@@ -5180,6 +5211,12 @@ function Element:New(Idx, Config)
 			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
 			Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
 		end
+	end)
+	Creator.AddSignal(DropdownInner.MouseButton1Down, function()
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
+	end)
+	Creator.AddSignal(DropdownInner.MouseButton1Up, function()
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
 	end)
 
 	local DropdownListLayout = New("UIListLayout", {
@@ -5243,12 +5280,8 @@ function Element:New(Idx, Config)
 		Size = UDim2.fromScale(1, 1) + UDim2.fromOffset(32, 32),
 		Position = UDim2.fromOffset(-16, -16),
 		ImageColor3 = Color3.fromRGB(0, 0, 0),
-		ImageTransparency = 0.25,
+		ImageTransparency = 1,
 		ZIndex = 20,
-	})
-
-	local DropdownScale = New("UIScale", {
-		Scale = 0.94,
 	})
 
 	local DropdownHolderCanvas = New("Frame", {
@@ -5258,7 +5291,6 @@ function Element:New(Idx, Config)
 		Visible = false,
 		ZIndex = 20,
 	}, {
-		DropdownScale,
 		DropdownShadow,
 		DropdownHolderFrame,
 	})
@@ -5408,7 +5440,6 @@ function Element:New(Idx, Config)
 				PillLabel,
 			})
 
-			Creator.AttachPressable(PillBtn, { PressScale = 0.95 })
 			Creator.AddSignal(PillBtn.MouseEnter, function()
 				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
 				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
@@ -5416,6 +5447,14 @@ function Element:New(Idx, Config)
 			Creator.AddSignal(PillBtn.MouseLeave, function()
 				Creator.Tween(PillBtn, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
 				Creator.Tween(PillStroke, { Transparency = 0.55 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseButton1Down, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.70 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.8 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseButton1Up, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
 
@@ -5443,6 +5482,8 @@ function Element:New(Idx, Config)
 		return (cam and cam.ViewportSize) or Vector2.new(1280, 720)
 	end
 
+	local OpenedAbove = false
+
 	local function RecalculateListPosition()
 		local vp = GetViewportSize()
 		local innerPos = DropdownInner.AbsolutePosition
@@ -5458,9 +5499,11 @@ function Element:New(Idx, Config)
 		local belowY = innerPos.Y + innerSize.Y + 6
 		local aboveY = innerPos.Y - menuH - 6
 		local targetY = belowY
+		OpenedAbove = false
 		if belowY + menuH > vp.Y - 8 then
 			if aboveY >= 8 then
 				targetY = aboveY
+				OpenedAbove = true
 			else
 				targetY = math.clamp(vp.Y - menuH - 8, 8, math.max(8, vp.Y - menuH - 8))
 			end
@@ -5557,10 +5600,16 @@ function Element:New(Idx, Config)
 		RecalculateListSize()
 
 		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
-		DropdownScale.Scale = 0.93
+
+		-- Zero-jitter height expand from trigger edge (no UIScale!)
+		DropdownHolderFrame.AnchorPoint = OpenedAbove and Vector2.new(0, 1) or Vector2.new(0, 0)
+		DropdownHolderFrame.Position = OpenedAbove and UDim2.fromScale(0, 1) or UDim2.fromScale(0, 0)
+		DropdownHolderFrame.Size = UDim2.new(1, 0, 0, 14)
+		DropdownShadow.ImageTransparency = 1
 		DropdownHolderCanvas.Visible = true
 
-		Creator.Tween(DropdownScale, { Scale = 1 }, Creator.Motion.Smooth)
+		Creator.Tween(DropdownHolderFrame, { Size = UDim2.fromScale(1, 1) }, Creator.Motion.Smooth)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 0.25 }, Creator.Motion.Smooth)
 		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
 		Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
 		Creator.Tween(DropdownInnerStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
@@ -5580,16 +5629,19 @@ function Element:New(Idx, Config)
 		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
 		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
 
-		local closeTween = Creator.Tween(DropdownScale, { Scale = 0.94 }, Creator.Motion.Exit)
+		local closeTween = Creator.Tween(DropdownHolderFrame, { Size = UDim2.new(1, 0, 0, 0) }, Creator.Motion.Exit)
 		if closeTween then
 			closeTween.Completed:Connect(function()
 				if myToken == OpenToken and not Dropdown.Opened then
 					DropdownHolderCanvas.Visible = false
+					DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
 				end
 			end)
 		else
 			DropdownHolderCanvas.Visible = false
+			DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
 		end
 
 		if SearchEnabled and SearchBox then
@@ -5601,27 +5653,52 @@ function Element:New(Idx, Config)
 
 	function Dropdown:Display()
 		local Str = ""
+		local IconOption = nil
 
 		if Dropdown.Multi then
 			local Labels = {}
+			local SelectedOptions = {}
 			for _, Option in ipairs(Dropdown.NormalizedValues) do
 				if Dropdown.Value[Option.Value] then
 					table.insert(Labels, Option.Label)
+					table.insert(SelectedOptions, Option)
+					if not IconOption and Option.Icon then
+						IconOption = Option
+					end
 				end
 			end
 			Str = table.concat(Labels, ", ")
 			DropdownDisplay.Text = (Str == "" and "--" or Str)
-			Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+			if #SelectedOptions == 1 and SelectedOptions[1].Color then
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", SelectedOptions[1].Color, "Text")
+			else
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+			end
 		else
 			local SelectedOption = Dropdown.Value ~= nil and Dropdown.OptionByValue[Dropdown.Value] or nil
 			if SelectedOption then
 				DropdownDisplay.Text = SelectedOption.Label
 				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", SelectedOption.Color, "Text")
+				if SelectedOption.Icon then
+					IconOption = SelectedOption
+				end
 			else
 				Str = Dropdown.Value ~= nil and tostring(Dropdown.Value) or ""
 				DropdownDisplay.Text = (Str == "" and "--" or Str)
 				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
 			end
+		end
+
+		local HasDisplayIcon = IconOption and ApplyIconToImageLabel(DropdownDisplayIcon, IconOption.Icon) or false
+		if HasDisplayIcon then
+			DropdownDisplayIcon.Visible = true
+			Creator.ApplyCustomColor(DropdownDisplayIcon, "ImageColor3", IconOption.IconColor or IconOption.Color, "Accent")
+			DropdownDisplay.Position = UDim2.new(0, 29, 0.5, 0)
+			DropdownDisplay.Size = UDim2.new(1, -50, 0, 16)
+		else
+			DropdownDisplayIcon.Visible = false
+			DropdownDisplay.Position = UDim2.new(0, 10, 0.5, 0)
+			DropdownDisplay.Size = UDim2.new(1, -32, 0, 16)
 		end
 	end
 
@@ -5779,8 +5856,6 @@ function Element:New(Idx, Config)
 					ButtonLabel,
 					New("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				})
-
-				Creator.AttachPressable(Button, { PressScale = 0.98 })
 
 				local BackMotor, SetBackTransparency = Creator.SpringMotor(1, Button, "BackgroundTransparency", true)
 				local SelMotor, SetSelTransparency = Creator.SpringMotor(1, ButtonSelector, "ImageTransparency", true)
@@ -6472,12 +6547,17 @@ function Element:New(Idx, Config)
 	})
 
 	local SliderDot = New("Frame", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, -10, 0.5, 0),
-		Size = UDim2.fromOffset(20, 20),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(14, 14),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 	}, {
 		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		New("UIStroke", {
+			Thickness = 2,
+			Transparency = 0.55,
+			ThemeTag = { Color = "ContentBackground" },
+		}),
 		SoccerBallLabel,
 	})
 
@@ -6486,7 +6566,7 @@ function Element:New(Idx, Config)
 			local isBrasil = (Library.Theme == "Brasil")
 			SoccerBallLabel.Visible = isBrasil
 			SliderDot.BackgroundTransparency = isBrasil and 1 or 0
-			SliderDot.Size = isBrasil and UDim2.fromOffset(24, 24) or UDim2.fromOffset(20, 20)
+			SliderDot.Size = isBrasil and UDim2.fromOffset(22, 22) or UDim2.fromOffset(14, 14)
 			SliderDot.BackgroundColor3 = GetTheme("Accent")
 		end,
 	})
@@ -6537,9 +6617,9 @@ function Element:New(Idx, Config)
 	})
 
 	local SliderInner = New("Frame", {
-		Size = UDim2.new(1, 0, 0, 6),
+		Size = UDim2.new(1, 0, 0, 4),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		BackgroundTransparency = 0,
 		Parent = SliderFrame.Frame,
 		ThemeTag = {
@@ -6563,6 +6643,9 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
+			if Library.Theme ~= "Brasil" then
+				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
+			end
 			local SizeScale =
 				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
 			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
@@ -6575,6 +6658,9 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
+			if Library.Theme ~= "Brasil" then
+				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
+			end
 		end
 	end)
 
@@ -6583,7 +6669,12 @@ function Element:New(Idx, Config)
 			Input.UserInputType == Enum.UserInputType.MouseButton1
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
-			Dragging = false
+			if Dragging then
+				Dragging = false
+				if Library.Theme ~= "Brasil" then
+					Creator.Tween(SliderDot, { Size = UDim2.fromOffset(14, 14) }, Creator.Motion.Smooth)
+				end
+			end
 		end
 	end)
 
@@ -6618,11 +6709,9 @@ function Element:New(Idx, Config)
 	function Slider:SetValue(Value)
 		self.Value = Library:Round(math.clamp(Value, Slider.Min, Slider.Max), Slider.Rounding)
 		
-		local isBrasil = (Library.Theme == "Brasil")
-		local offset = isBrasil and -12 or -10
 		local percent = (Slider.Max ~= Slider.Min) and ((self.Value - Slider.Min) / (Slider.Max - Slider.Min)) or 0
 		Creator.Tween(SliderDot, {
-			Position = UDim2.new(percent, offset, 0.5, 0),
+			Position = UDim2.new(percent, 0, 0.5, 0),
 		}, Creator.Motion.Fast)
 		Creator.Tween(SliderFill, {
 			Size = UDim2.fromScale(percent, 1),
@@ -6737,12 +6826,12 @@ function Element:New(Idx, Config)
 
 		TweenService:Create(
 			ToggleCircle,
-			TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			TweenInfo.new(0.26, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(17, 17) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
-			TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{ BackgroundTransparency = Toggle.Value and 0 or 1 }
 		):Play()
 

@@ -127,7 +127,6 @@ return function(Config)
 		})
 
 		local Motor, SetTransparency = Creator.SpringMotor(1, Button.Frame, "BackgroundTransparency")
-		Creator.AttachPressable(Button.Frame, { PressScale = 0.9 })
 
 		if IsClose then
 			AddSignal(Button.Frame.MouseEnter, function()

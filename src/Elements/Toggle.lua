@@ -86,12 +86,12 @@ function Element:New(Idx, Config)
 
 		TweenService:Create(
 			ToggleCircle,
-			TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			TweenInfo.new(0.26, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(17, 17) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
-			TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 			{ BackgroundTransparency = Toggle.Value and 0 or 1 }
 		):Play()
 
