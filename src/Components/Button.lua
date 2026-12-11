@@ -7,10 +7,10 @@ return function(Parent, DialogCheck)
 	local Button = {}
 
 	Button.Title = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		RichText = true,
 		TextColor3 = Color3.fromRGB(244, 244, 246),
-		TextSize = 14,
+		TextSize = 15,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,

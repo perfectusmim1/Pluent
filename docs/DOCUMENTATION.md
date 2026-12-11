@@ -126,7 +126,7 @@ Both `Tab` and `SubTab` expose `:AddSection(...)` and all element methods (`:Add
 
 ---
 
-## 5. Sections & Dividers
+## 5. Sections, Rows (Multi-Column) & Dividers
 
 ```lua
 local Sec = SubTabs.Farm:AddSection({
@@ -136,6 +136,15 @@ local Sec = SubTabs.Farm:AddSection({
 })
 Sec:SetTitle("Updated Section")
 Sec:SetTitleColor("#34d399")
+
+-- Place 2 or 3 elements side-by-side in a horizontal row (available on Tab, SubTab, and Section):
+local ToggleRow = Sec:AddRow({ Gap = 6 }) -- optional Weights = { 0.6, 0.4 }
+ToggleRow:AddToggle("AutoFarm", { Title = "Auto Farm", Default = false })
+ToggleRow:AddToggle("AutoCollect", { Title = "Auto Collect", Default = true })
+
+local ActionRow = Sec:AddRow({ Gap = 6 })
+ActionRow:AddButton({ Title = "Rejoin", Variant = "Primary", Icon = "rotate-cw", Callback = function() end })
+ActionRow:AddButton({ Title = "Server Hop", Icon = "shuffle", Callback = function() end })
 
 Sec:AddDivider({ Width = 1 }) -- 0..1 scale or pixel width
 ```

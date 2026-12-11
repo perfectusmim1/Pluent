@@ -42,7 +42,7 @@ function Notification:New(Config)
 		RichText = true,
 		TextColor3 = Color3.fromRGB(255, 255, 255),
 		TextTransparency = 0,
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		TextSize = 15,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
@@ -55,7 +55,7 @@ function Notification:New(Config)
 	})
 
 	NewNotification.ContentLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = Config.Content,
 		RichText = true,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -72,7 +72,7 @@ function Notification:New(Config)
 	})
 
 	NewNotification.SubContentLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		Text = Config.SubContent,
 		RichText = true,
 		TextColor3 = Color3.fromRGB(167, 167, 174),

@@ -7,7 +7,7 @@
 local ImportGlobals
 
 -- Holds the actual DOM data
-local ObjectTree = {{1,"ModuleScript",{"MainModule"},{{2,"ModuleScript",{"Acrylic"},{{3,"ModuleScript",{"AcrylicBlur"}},{4,"ModuleScript",{"AcrylicPaint"}},{5,"ModuleScript",{"CreateAcrylic"}},{6,"ModuleScript",{"Utils"}}}},{7,"Folder",{"Components"},{{8,"ModuleScript",{"Button"}},{9,"ModuleScript",{"Dialog"}},{10,"ModuleScript",{"Element"}},{11,"ModuleScript",{"Notification"}},{12,"ModuleScript",{"Section"}},{13,"ModuleScript",{"Tab"}},{14,"ModuleScript",{"Textbox"}},{15,"ModuleScript",{"TitleBar"}},{16,"ModuleScript",{"Window"}}}},{17,"ModuleScript",{"Creator"}},{18,"ModuleScript",{"Elements"},{{19,"ModuleScript",{"Button"}},{20,"ModuleScript",{"Colorpicker"}},{21,"ModuleScript",{"Divider"}},{22,"ModuleScript",{"Dropdown"}},{23,"ModuleScript",{"Input"}},{24,"ModuleScript",{"Keybind"}},{25,"ModuleScript",{"Paragraph"}},{26,"ModuleScript",{"Slider"}},{27,"ModuleScript",{"Toggle"}}}},{28,"ModuleScript",{"Icons"}},{29,"Folder",{"Packages"},{{30,"ModuleScript",{"Flipper"},{{31,"ModuleScript",{"BaseMotor"}},{32,"ModuleScript",{"GroupMotor"}},{33,"ModuleScript",{"Instant"}},{34,"ModuleScript",{"isMotor"}},{35,"ModuleScript",{"Linear"}},{36,"ModuleScript",{"Signal"}},{37,"ModuleScript",{"SingleMotor"}},{38,"ModuleScript",{"Spring"}}}}}},{39,"ModuleScript",{"Themes"},{{40,"ModuleScript",{"Aero"}},{41,"ModuleScript",{"Amethyst"}},{42,"ModuleScript",{"Aqua"}},{43,"ModuleScript",{"Brasil"}},{44,"ModuleScript",{"Cosmic"}},{45,"ModuleScript",{"Dark"}},{46,"ModuleScript",{"Darker"}},{47,"ModuleScript",{"Dracula"}},{48,"ModuleScript",{"Emerald"}},{49,"ModuleScript",{"Glacier"}},{50,"ModuleScript",{"Light"}},{51,"ModuleScript",{"MidnightGold"}},{52,"ModuleScript",{"Nord"}},{53,"ModuleScript",{"Rose"}},{54,"ModuleScript",{"Sakura"}},{55,"ModuleScript",{"Synthwave"}}}}}}}
+local ObjectTree = {{1,"ModuleScript",{"MainModule"},{{2,"ModuleScript",{"Acrylic"},{{3,"ModuleScript",{"AcrylicBlur"}},{4,"ModuleScript",{"AcrylicPaint"}},{5,"ModuleScript",{"CreateAcrylic"}},{6,"ModuleScript",{"Utils"}}}},{7,"Folder",{"Components"},{{8,"ModuleScript",{"Button"}},{9,"ModuleScript",{"Dialog"}},{10,"ModuleScript",{"Element"}},{11,"ModuleScript",{"Notification"}},{12,"ModuleScript",{"Row"}},{13,"ModuleScript",{"Section"}},{14,"ModuleScript",{"Tab"}},{15,"ModuleScript",{"Textbox"}},{16,"ModuleScript",{"TitleBar"}},{17,"ModuleScript",{"Window"}}}},{18,"ModuleScript",{"Creator"}},{19,"ModuleScript",{"Elements"},{{20,"ModuleScript",{"Button"}},{21,"ModuleScript",{"Colorpicker"}},{22,"ModuleScript",{"Divider"}},{23,"ModuleScript",{"Dropdown"}},{24,"ModuleScript",{"Input"}},{25,"ModuleScript",{"Keybind"}},{26,"ModuleScript",{"Paragraph"}},{27,"ModuleScript",{"Slider"}},{28,"ModuleScript",{"Toggle"}}}},{29,"ModuleScript",{"Icons"}},{30,"Folder",{"Packages"},{{31,"ModuleScript",{"Flipper"},{{32,"ModuleScript",{"BaseMotor"}},{33,"ModuleScript",{"GroupMotor"}},{34,"ModuleScript",{"Instant"}},{35,"ModuleScript",{"isMotor"}},{36,"ModuleScript",{"Linear"}},{37,"ModuleScript",{"Signal"}},{38,"ModuleScript",{"SingleMotor"}},{39,"ModuleScript",{"Spring"}}}}}},{40,"ModuleScript",{"Themes"},{{41,"ModuleScript",{"Aero"}},{42,"ModuleScript",{"Amethyst"}},{43,"ModuleScript",{"Aqua"}},{44,"ModuleScript",{"Brasil"}},{45,"ModuleScript",{"Cosmic"}},{46,"ModuleScript",{"Dark"}},{47,"ModuleScript",{"Darker"}},{48,"ModuleScript",{"Dracula"}},{49,"ModuleScript",{"Emerald"}},{50,"ModuleScript",{"Glacier"}},{51,"ModuleScript",{"Light"}},{52,"ModuleScript",{"MidnightGold"}},{53,"ModuleScript",{"Nord"}},{54,"ModuleScript",{"Rose"}},{55,"ModuleScript",{"Sakura"}},{56,"ModuleScript",{"Synthwave"}}}}}}}
 
 -- Holds direct closure data
 local ClosureBindings = {[1]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(1)
@@ -589,10 +589,10 @@ return function(Parent, DialogCheck)
 	local Button = {}
 
 	Button.Title = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		RichText = true,
 		TextColor3 = Color3.fromRGB(244, 244, 246),
-		TextSize = 14,
+		TextSize = 15,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -723,11 +723,7 @@ function Dialog:Create()
 	})
 
 	NewDialog.Title = New("TextLabel", {
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Bold,
-			Enum.FontStyle.Normal
-		),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		Text = "Dialog",
 		TextColor3 = Color3.fromRGB(240, 240, 240),
 		TextSize = 22,
@@ -827,13 +823,14 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	local Element = {}
 
 	Element.TitleLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = Title,
 		RichText = true,
 		TextColor3 = Color3.fromRGB(244, 244, 246),
 		TextSize = 15,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, 0, 0, 16),
+		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
 		ThemeTag = {
@@ -842,17 +839,17 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	})
 
 	Element.DescLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		Text = Desc,
 		RichText = true,
-		TextColor3 = Color3.fromRGB(167, 167, 174),
+		TextColor3 = Color3.fromRGB(174, 174, 184),
 		TextSize = 13,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 14),
+		Size = UDim2.new(1, 0, 0, 15),
 		ThemeTag = {
 			TextColor3 = "SubText",
 		},
@@ -894,6 +891,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Parent = Parent,
 		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
 		Text = "",
 		LayoutOrder = 7,
 		ThemeTag = {
@@ -1037,7 +1035,7 @@ function Notification:New(Config)
 		RichText = true,
 		TextColor3 = Color3.fromRGB(255, 255, 255),
 		TextTransparency = 0,
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		TextSize = 15,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
@@ -1050,7 +1048,7 @@ function Notification:New(Config)
 	})
 
 	NewNotification.ContentLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = Config.Content,
 		RichText = true,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -1067,7 +1065,7 @@ function Notification:New(Config)
 	})
 
 	NewNotification.SubContentLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		Text = Config.SubContent,
 		RichText = true,
 		TextColor3 = Color3.fromRGB(167, 167, 174),
@@ -1248,6 +1246,93 @@ return Notification
 end,[12]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(12)
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
+local New = Creator.New
+
+return function(Parent, ScrollFrame, Config)
+	Config = Config or {}
+	local Gap = Config.Gap or 6
+	local Weights = Config.Weights -- optional e.g. { 0.65, 0.35 }
+
+	local RowLayout = New("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		Padding = UDim.new(0, Gap),
+	})
+
+	local RowFrame = New("Frame", {
+		Name = "Row",
+		Size = UDim2.new(1, 0, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		LayoutOrder = 7,
+		Parent = Parent,
+	}, {
+		RowLayout,
+	})
+
+	local function Reflow()
+		local Items = {}
+		for _, Child in ipairs(RowFrame:GetChildren()) do
+			if Child:IsA("GuiObject") then
+				table.insert(Items, Child)
+			end
+		end
+
+		local Count = #Items
+		if Count == 0 then
+			return
+		end
+
+		local TotalGap = (Count - 1) * Gap
+
+		-- Compute normalized weights if provided, otherwise equal split
+		local WeightSum = 0
+		if type(Weights) == "table" and #Weights >= Count then
+			for i = 1, Count do
+				WeightSum = WeightSum + (tonumber(Weights[i]) or 1)
+			end
+		end
+
+		for i, Child in ipairs(Items) do
+			Child.LayoutOrder = i
+			local Ratio
+			if WeightSum > 0 then
+				Ratio = (tonumber(Weights[i]) or 1) / WeightSum
+			else
+				Ratio = 1 / Count
+			end
+			local OffsetAdjust = -math.floor(TotalGap * Ratio + 0.5)
+			Child.Size = UDim2.new(Ratio, OffsetAdjust, 0, 0)
+		end
+	end
+
+	Creator.AddSignal(RowFrame.ChildAdded, function()
+		task.defer(Reflow)
+	end)
+	Creator.AddSignal(RowFrame.ChildRemoved, function()
+		task.defer(Reflow)
+	end)
+
+	local Row = {
+		Type = "Row",
+		Root = RowFrame,
+		Container = RowFrame,
+		ScrollFrame = ScrollFrame,
+		Reflow = Reflow,
+	}
+
+	function Row:Destroy()
+		RowFrame:Destroy()
+	end
+
+	return Row
+end
+
+end,[13]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(13)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
 
 local New = Creator.New
 
@@ -1280,12 +1365,12 @@ return function(Title, Parent, Justify, Config)
 		RichText = true,
 		Text = Title,
 		TextTransparency = 0,
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
-		TextSize = 15,
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		TextSize = 16,
 		TextXAlignment = Justify,
 		TextYAlignment = "Center",
-		Size = UDim2.new(1, -12, 0, 20),
-		Position = UDim2.fromOffset(2, 3),
+		Size = UDim2.new(1, -12, 0, 22),
+		Position = UDim2.fromOffset(2, 2),
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
@@ -1321,7 +1406,7 @@ return function(Title, Parent, Justify, Config)
 	return Section
 end
 
-end,[13]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(13)
+end,[14]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(14)
 local Root = script.Parent.Parent
 local Flipper = require(Root.Packages.Flipper)
 local Creator = require(Root.Creator)
@@ -1389,7 +1474,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	IconFrame.AnchorPoint = IsIconMode and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
 	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 12, 0.5, 0)
 
-	local LabelOffset = Icon and 34 or 12
+	local LabelOffset = Icon and 36 or 12
 	local LabelRightPadding = 10
 	local TextLabel = not IsIconMode and New("TextLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -1398,12 +1483,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		RichText = true,
 		TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(244, 244, 246),
 		TextTransparency = 0,
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Medium,
-			Enum.FontStyle.Normal
-		),
-		TextSize = 13,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextSize = 15,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -1474,11 +1555,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	local TabTitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Title,
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
-		TextSize = 21,
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		TextSize = 22,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 32),
 		BackgroundTransparency = 1,
 		LayoutOrder = -1,
 		ThemeTag = {
@@ -1582,6 +1663,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 	end
 
+	function Tab:AddRow(Config)
+		local Row = require(Components.Row)(Tab.Container, Tab.ScrollFrame, Config)
+		setmetatable(Row, Elements)
+		return Row
+	end
+
 	function Tab:AddSection(Config)
 		if type(Config) == "string" then
 			Config = { Title = Config }
@@ -1595,6 +1682,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Section.TitleLabel = SectionFrame.TitleLabel
 		Section.SetTitle = SectionFrame.SetTitle
 		Section.SetTitleColor = SectionFrame.SetTitleColor
+
+		function Section:AddRow(RowConfig)
+			local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig)
+			setmetatable(Row, Elements)
+			return Row
+		end
 
 		setmetatable(Section, Elements)
 		return Section
@@ -1615,8 +1708,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Name = "TabFixedHeader",
 			RichText = true,
 			Text = Title,
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
-			TextSize = 20,
+			FontFace = Creator.Font(Enum.FontWeight.Bold),
+			TextSize = 21,
 			TextXAlignment = "Left",
 			TextYAlignment = "Center",
 			Size = UDim2.new(1, -10, 0, 26),
@@ -1634,7 +1727,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		-- Animated sliding active pill behind the selected SubTab button
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
-			Size = UDim2.fromOffset(0, 28),
+			Size = UDim2.fromOffset(0, 30),
 			Position = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 0,
 			ZIndex = 1,
@@ -1650,7 +1743,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 				Thickness = 1,
 				Transparency = 0.45,
 				ThemeTag = {
-					Color = "InElementBorder",
+					Color = "Accent",
 				},
 			}),
 		})
@@ -1691,7 +1784,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabBarFrame = New("Frame", {
 			Name = "SubTabBar",
-			Size = UDim2.new(1, -10, 0, 36),
+			Size = UDim2.new(1, -10, 0, 38),
 			Position = UDim2.fromOffset(2, 44),
 			BackgroundTransparency = 0.08,
 			ClipsDescendants = true,
@@ -1706,7 +1799,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.38,
+				Transparency = 0.35,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -1714,10 +1807,17 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Tab.SubTabScroll,
 		})
 
+		Creator.AddSignal(Tab.SubTabListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			Tab:_UpdateSubTabPill(true)
+		end)
+		Creator.AddSignal(Tab.SubTabBarFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
+			Tab:_UpdateSubTabPill(true)
+		end)
+
 		Tab.SubTabContentHolder = New("Frame", {
 			Name = "SubTabContentHolder",
-			Size = UDim2.new(1, 0, 1, -90),
-			Position = UDim2.fromOffset(0, 88),
+			Size = UDim2.new(1, 0, 1, -92),
+			Position = UDim2.fromOffset(0, 90),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = Tab.PageFrame,
@@ -1738,11 +1838,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		if Instant then
 			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 0)
-			Tab.SubTabPill.Size = UDim2.fromOffset(width, 28)
+			Tab.SubTabPill.Size = UDim2.fromOffset(width, 30)
 		else
 			Creator.Tween(Tab.SubTabPill, {
 				Position = UDim2.fromOffset(relX, 0),
-				Size = UDim2.fromOffset(width, 28),
+				Size = UDim2.fromOffset(width, 30),
 			}, Creator.Motion.Smooth)
 		end
 	end
@@ -1775,9 +1875,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			local isActive = (other == SubTabObj)
 			other.Selected = isActive
 			if other.Label then
+				other.Label.FontFace = Creator.Font(isActive and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold)
 				if other.CustomTitleColor then
 					other.Label.TextColor3 = other.CustomTitleColor
-					other.Label.TextTransparency = isActive and 0 or 0.32
+					other.Label.TextTransparency = isActive and 0 or 0.25
 				else
 					other.Label.TextTransparency = 0
 					Creator.OverrideTag(other.Label, { TextColor3 = isActive and "Text" or "SubText" })
@@ -1841,9 +1942,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local SubLabel = New("TextLabel", {
 			RichText = true,
 			Text = SubTitle,
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-			TextSize = 13,
-			TextColor3 = CustomTitleColor or Color3.fromRGB(167, 167, 174),
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextColor3 = CustomTitleColor or Color3.fromRGB(174, 174, 184),
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(0, 0),
 			AutomaticSize = Enum.AutomaticSize.XY,
@@ -1876,7 +1977,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		local SubButton = New("TextButton", {
 			Name = "SubTab_" .. SubTitle,
-			Size = UDim2.new(0, 0, 0, 28),
+			Size = UDim2.new(0, 0, 0, 30),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			Text = "",
@@ -1962,6 +2063,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			end
 		end
 
+		function SubTab:AddRow(RowConfig)
+			local Row = require(Components.Row)(SubTab.Container, SubTab.ScrollFrame, RowConfig)
+			setmetatable(Row, Elements)
+			return Row
+		end
+
 		function SubTab:AddSection(Config)
 			if type(Config) == "string" then
 				Config = { Title = Config }
@@ -1975,6 +2082,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Section.TitleLabel = SectionFrame.TitleLabel
 			Section.SetTitle = SectionFrame.SetTitle
 			Section.SetTitleColor = SectionFrame.SetTitleColor
+
+			function Section:AddRow(RowConfig)
+				local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig)
+				setmetatable(Row, Elements)
+				return Row
+			end
 
 			setmetatable(Section, Elements)
 			return Section
@@ -2128,11 +2241,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		table.insert(Children, New("TextLabel", {
 			Text = Config.Title or "",
-			FontFace = Font.new(
-				"rbxassetid://12187372629",
-				Enum.FontWeight.Bold,
-				Enum.FontStyle.Normal
-			),
+			FontFace = Creator.Font(Enum.FontWeight.Bold),
 			TextSize = 11,
 			TextColor3 = LabelColor,
 			ThemeTag = LabelThemeTag,
@@ -2304,6 +2413,7 @@ function TabModule:SelectTab(Tab)
 		end
 
 		if TabObject.TextLabel then
+			TabObject.TextLabel.FontFace = Creator.Font(Enum.FontWeight.SemiBold)
 			if TabObject.CustomTitleColor then
 				TabObject.TextLabel.TextColor3 = TabObject.CustomTitleColor
 			else
@@ -2329,6 +2439,7 @@ function TabModule:SelectTab(Tab)
 	end
 
 	if SelectedTab.TextLabel then
+		SelectedTab.TextLabel.FontFace = Creator.Font(Enum.FontWeight.Bold)
 		if SelectedTab.CustomTitleColor then
 			SelectedTab.TextLabel.TextColor3 = SelectedTab.CustomTitleColor
 		else
@@ -2372,12 +2483,15 @@ function TabModule:SelectTab(Tab)
 		task.defer(function()
 			SelectedTab:_UpdateSubTabPill(true)
 		end)
+		task.delay(0.05, function()
+			SelectedTab:_UpdateSubTabPill(true)
+		end)
 	end
 end
 
 return TabModule
 
-end,[14]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(14)
+end,[15]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(15)
 local TextService = game:GetService("TextService")
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -2388,8 +2502,8 @@ return function(Parent, Acrylic)
 	local Textbox = {}
 
 	Textbox.Input = New("TextBox", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-		TextColor3 = Color3.fromRGB(200, 200, 200),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextColor3 = Color3.fromRGB(244, 244, 246),
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -2533,7 +2647,7 @@ return function(Parent, Acrylic)
 	return Textbox
 end
 
-end,[15]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(15)
+end,[16]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(16)
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Icons = require(Root.Icons)
@@ -2566,15 +2680,11 @@ return function(Config)
 	TitleBar.TitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Config.Title,
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Bold,
-			Enum.FontStyle.Normal
-		),
-		TextSize = Config.TitleSize or 16,
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		TextSize = Config.TitleSize or 17,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
-		Size = SubTitleBelow and UDim2.new(0, 0, 0, 16) or UDim2.fromScale(0, 1),
+		Size = SubTitleBelow and UDim2.new(0, 0, 0, 18) or UDim2.fromScale(0, 1),
 		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		ThemeTag = {
@@ -2588,16 +2698,12 @@ return function(Config)
 	TitleBar.SubTitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Config.SubTitle or "",
-		TextTransparency = Config.SubTitleColor and 0 or 0.4,
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Medium,
-			Enum.FontStyle.Normal
-		),
-		TextSize = SubTitleBelow and 12 or 14,
+		TextTransparency = Config.SubTitleColor and 0 or 0.35,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextSize = SubTitleBelow and 13 or 14,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
-		Size = SubTitleBelow and UDim2.new(0, 0, 0, 12) or UDim2.fromScale(0, 1),
+		Size = SubTitleBelow and UDim2.new(0, 0, 0, 14) or UDim2.fromScale(0, 1),
 		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		ThemeTag = {
@@ -2877,11 +2983,7 @@ return function(Config)
 
 		table.insert(Children, New("TextLabel", {
 			Text = Config.Title or "",
-			FontFace = Font.new(
-				"rbxassetid://12187372629",
-				Enum.FontWeight.Bold,
-				Enum.FontStyle.Normal
-			),
+			FontFace = Creator.Font(Enum.FontWeight.Bold),
 			TextSize = 13,
 			TextColor3 = LabelColor,
 			ThemeTag = LabelThemeTag,
@@ -3081,7 +3183,7 @@ return function(Config)
 	return TitleBar
 end
 
-end,[16]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(16)
+end,[17]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(17)
 -- i will rewrite this someday
 local UserInputService = game:GetService("UserInputService")
 local Mouse = game:GetService("Players").LocalPlayer:GetMouse()
@@ -3776,14 +3878,11 @@ return function(Config)
 		Dialog.Title.Text = Config.Title
 
 		local Content = New("TextLabel", {
-			FontFace = Font.new(
-				"rbxassetid://12187372629",
-				Enum.FontWeight.Regular,
-				Enum.FontStyle.Normal
-			),
+			FontFace = Creator.Font(Enum.FontWeight.Medium),
 			Text = Config.Content,
+			RichText = true,
 			TextColor3 = Color3.fromRGB(240, 240, 240),
-			TextSize = 16,
+			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Size = UDim2.new(1, -48, 1, 0),
@@ -3853,7 +3952,7 @@ return function(Config)
 	return Window
 end
 
-end,[17]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(17)
+end,[18]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(18)
 local Root = script.Parent
 local Themes = require(Root.Themes)
 local Flipper = require(Root.Packages.Flipper)
@@ -3924,12 +4023,22 @@ local Creator = {
 	},
 }
 
+Creator.FontFamily = "rbxasset://fonts/families/BuilderSans.json"
+
+function Creator.Font(Weight, Style)
+	return Font.new(
+		Creator.FontFamily,
+		Weight or Enum.FontWeight.SemiBold,
+		Style or Enum.FontStyle.Normal
+	)
+end
+
 Creator.Typography = {
-	Display = { Font = Enum.Font.Roboto, Size = 36 },
-	Headline = { Font = Enum.Font.Roboto, Size = 24 },
-	Title = { Font = Enum.Font.Roboto, Size = 16, Weight = Enum.FontWeight.Medium },
-	Label = { Font = Enum.Font.Roboto, Size = 14, Weight = Enum.FontWeight.Medium },
-	Body = { Font = Enum.Font.Roboto, Size = 14 },
+	Display = { Font = Enum.Font.BuilderSansBold, Size = 36 },
+	Headline = { Font = Enum.Font.BuilderSansBold, Size = 24 },
+	Title = { Font = Enum.Font.BuilderSansBold, Size = 16, Weight = Enum.FontWeight.SemiBold },
+	Label = { Font = Enum.Font.BuilderSansMedium, Size = 14, Weight = Enum.FontWeight.SemiBold },
+	Body = { Font = Enum.Font.BuilderSans, Size = 14 },
 }
 
 -- Web & Rayfield-inspired animation curves (zero text-jitter Exponential/Quint Out)
@@ -4268,7 +4377,7 @@ end
 
 return Creator
 
-end,[18]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(18)
+end,[19]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(19)
 local Elements = {}
 
 for _, Theme in next, script:GetChildren() do
@@ -4277,7 +4386,7 @@ end
 
 return Elements
 
-end,[19]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(19)
+end,[20]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(20)
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Icons = require(Root.Icons)
@@ -4443,7 +4552,7 @@ end
 
 return Element
 
-end,[20]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(20)
+end,[21]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(21)
 local UserInputService = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
@@ -4961,7 +5070,7 @@ end
 
 return Element
 
-end,[21]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(21)
+end,[22]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(22)
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local New = Creator.New
@@ -5018,7 +5127,7 @@ end
 
 return Divider
 
-end,[22]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(22)
+end,[23]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(23)
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Mouse = game:GetService("Players").LocalPlayer:GetMouse()
@@ -5122,11 +5231,15 @@ function Element:New(Idx, Config)
 	local SearchEnabled = Config.Search == true
 	local ShowSelectActions = Dropdown.Multi and (Config.AllowSelectAll ~= false)
 
+	local IsInRow = (self.Type == "Row")
+	local TriggerWidth = Config.Width or (IsInRow and 112 or 164)
+
 	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	DropdownFrame.DescLabel.Size = UDim2.new(1, -180, 0, 14)
+	DropdownFrame.LabelHolder.Size = UDim2.new(1, -(TriggerWidth + 28), 0, 0)
+	DropdownFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Dropdown.SetTitle = DropdownFrame.SetTitle
 	Dropdown.SetDesc = DropdownFrame.SetDesc
@@ -5146,7 +5259,7 @@ function Element:New(Idx, Config)
 	})
 
 	local DropdownDisplay = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = "--",
 		RichText = true,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -5183,7 +5296,7 @@ function Element:New(Idx, Config)
 	})
 
 	local DropdownInner = New("TextButton", {
-		Size = UDim2.fromOffset(164, 32),
+		Size = UDim2.fromOffset(TriggerWidth, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		BackgroundTransparency = 0.92,
@@ -5243,8 +5356,8 @@ function Element:New(Idx, Config)
 		DropdownListLayout,
 		New("UIPadding", {
 			PaddingRight = UDim.new(0, 4),
-			PaddingTop = UDim.new(0, 1),
-			PaddingBottom = UDim.new(0, 2),
+			PaddingTop = UDim.new(0, 2),
+			PaddingBottom = UDim.new(0, 6),
 		}),
 	})
 
@@ -5315,7 +5428,7 @@ function Element:New(Idx, Config)
 		})
 
 		SearchBox = New("TextBox", {
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 			Text = "",
 			PlaceholderText = "Search...",
 			TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -5403,8 +5516,8 @@ function Element:New(Idx, Config)
 
 			local PillLabel = New("TextLabel", {
 				Text = LabelText,
-				FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-				TextSize = 12,
+				FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+				TextSize = 13,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromScale(0, 0),
 				AutomaticSize = Enum.AutomaticSize.XY,
@@ -5518,11 +5631,11 @@ function Element:New(Idx, Config)
 		local maxW = Config.MaxWidth or math.min(340, math.max(minW, vp.X - 24))
 		local clampedW = math.clamp(ListSizeX, minW, maxW)
 
-		local maxListHeight = Config.MaxHeight or math.min(260, math.max(130, math.floor(vp.Y * 0.44)))
-		local contentH = math.max(32, DropdownListLayout.AbsoluteContentSize.Y + 6)
+		local maxListHeight = Config.MaxHeight or math.min(264, math.max(136, math.floor(vp.Y * 0.44)))
+		local contentH = math.max(36, DropdownListLayout.AbsoluteContentSize.Y + 12)
 		local listAreaH = math.min(contentH, maxListHeight)
-		local totalH = TopContentY + listAreaH + 6
-		totalH = math.min(totalH, math.max(120, vp.Y - 24))
+		local totalH = TopContentY + listAreaH + 8
+		totalH = math.min(totalH, math.max(124, vp.Y - 24))
 
 		DropdownHolderCanvas.Size = UDim2.fromOffset(clampedW, totalH)
 		RecalculateListPosition()
@@ -5825,7 +5938,7 @@ function Element:New(Idx, Config)
 				})
 
 				ButtonLabel = New("TextLabel", {
-					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 					Text = Option.Label,
 					RichText = true,
 					TextColor3 = Color3.fromRGB(235, 235, 240),
@@ -6012,7 +6125,7 @@ function Element:New(Idx, Config)
 		if Count == 0 and SearchEnabled and Dropdown.SearchFilter ~= "" then
 			if not Dropdown.NoResultsLabel then
 				Dropdown.NoResultsLabel = New("TextLabel", {
-					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 					Text = "No results found",
 					TextColor3 = Color3.fromRGB(160, 160, 170),
 					TextSize = 14,
@@ -6139,7 +6252,7 @@ end
 
 return Element
 
-end,[23]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(23)
+end,[24]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(24)
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 
@@ -6163,11 +6276,15 @@ function Element:New(Idx, Config)
 		Type = "Input",
 	}
 
+	local IsInRow = (self.Type == "Row")
+	local BoxWidth = Config.Width or (IsInRow and 104 or 160)
+
 	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	InputFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
+	InputFrame.LabelHolder.Size = UDim2.new(1, -(BoxWidth + 28), 0, 0)
+	InputFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Input.SetTitle = InputFrame.SetTitle
 	Input.SetDesc = InputFrame.SetDesc
@@ -6177,7 +6294,7 @@ function Element:New(Idx, Config)
 	local Textbox = require(Components.Textbox)(InputFrame.Frame, true)
 	Textbox.Frame.Position = UDim2.new(1, -10, 0.5, 0)
 	Textbox.Frame.AnchorPoint = Vector2.new(1, 0.5)
-	Textbox.Frame.Size = UDim2.fromOffset(160, 30)
+	Textbox.Frame.Size = UDim2.fromOffset(BoxWidth, 30)
 	Textbox.Input.Text = Config.Default or ""
 	Textbox.Input.PlaceholderText = Config.Placeholder or ""
 
@@ -6230,7 +6347,7 @@ end
 
 return Element
 
-end,[24]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(24)
+end,[25]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(25)
 local UserInputService = game:GetService("UserInputService")
 
 local Root = script.Parent.Parent
@@ -6276,10 +6393,10 @@ function Element:New(Idx, Config)
 	Keybind.SetDescColor = KeybindFrame.SetDescColor
 
 	local KeybindDisplayLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		Text = Config.Default,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
-		TextSize = 16,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(0, 0, 0, 14),
 		Position = UDim2.new(0, 0, 0.5, 0),
@@ -6449,7 +6566,7 @@ end
 
 return Element
 
-end,[25]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(25)
+end,[26]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(26)
 local Root = script.Parent.Parent
 local Components = Root.Components
 local Creator = require(Root.Creator)
@@ -6494,7 +6611,7 @@ end
 
 return Paragraph
 
-end,[26]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(26)
+end,[27]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(27)
 local UserInputService = game:GetService("UserInputService")
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -6525,11 +6642,15 @@ function Element:New(Idx, Config)
 
 	local Dragging = false
 
+	local IsInRow = (self.Type == "Row")
+	local RailMaxWidth = IsInRow and 90 or 150
+
 	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	SliderFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
+	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + 46), 0, 0)
+	SliderFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Slider.SetTitle = SliderFrame.SetTitle
 	Slider.SetDesc = SliderFrame.SetDesc
@@ -6600,9 +6721,9 @@ function Element:New(Idx, Config)
 	})
 
 	local SliderDisplay = New("TextBox", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		Text = "Value",
-		TextSize = 16,
+		TextSize = 15,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -6630,7 +6751,7 @@ function Element:New(Idx, Config)
 			CornerRadius = UDim.new(1, 0),
 		}),
 		New("UISizeConstraint", {
-			MaxSize = Vector2.new(150, math.huge),
+			MaxSize = Vector2.new(RailMaxWidth, math.huge),
 		}),
 		SliderDisplay,
 		SliderFill,
@@ -6737,7 +6858,7 @@ end
 
 return Element
 
-end,[27]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(27)
+end,[28]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(28)
 local TweenService = game:GetService("TweenService")
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -6763,7 +6884,8 @@ function Element:New(Idx, Config)
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	ToggleFrame.DescLabel.Size = UDim2.new(1, -60, 0, 14)
+	ToggleFrame.LabelHolder.Size = UDim2.new(1, -70, 0, 0)
+	ToggleFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Toggle.SetTitle = ToggleFrame.SetTitle
 	Toggle.SetDesc = ToggleFrame.SetDesc
@@ -6856,7 +6978,7 @@ end
 
 return Element
 
-end,[28]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(28)
+end,[29]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(29)
 local cloneref = (cloneref or clonereference or function(instance)
 	return instance
 end)
@@ -7132,7 +7254,7 @@ end
 
 return IconModule
 
-end,[30]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(30)
+end,[31]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(31)
 local Flipper = {
 	SingleMotor = require(script.SingleMotor),
 	GroupMotor = require(script.GroupMotor),
@@ -7146,7 +7268,7 @@ local Flipper = {
 
 return Flipper
 
-end,[31]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(31)
+end,[32]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(32)
 local RunService = game:GetService("RunService")
 
 local Signal = require(script.Parent.Signal)
@@ -7203,7 +7325,7 @@ end
 
 return BaseMotor
 
-end,[32]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(32)
+end,[33]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(33)
 local BaseMotor = require(script.Parent.BaseMotor)
 local SingleMotor = require(script.Parent.SingleMotor)
 
@@ -7315,7 +7437,7 @@ end
 
 return GroupMotor
 
-end,[33]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(33)
+end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
 local Instant = {}
 Instant.__index = Instant
 
@@ -7334,7 +7456,7 @@ end
 
 return Instant
 
-end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
+end,[35]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(35)
 local function isMotor(value)
 	local motorType = tostring(value):match("^Motor%((.+)%)$")
 
@@ -7347,7 +7469,7 @@ end
 
 return isMotor
 
-end,[35]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(35)
+end,[36]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(36)
 local Linear = {}
 Linear.__index = Linear
 
@@ -7385,7 +7507,7 @@ end
 
 return Linear
 
-end,[36]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(36)
+end,[37]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(37)
 local Connection = {}
 Connection.__index = Connection
 
@@ -7445,7 +7567,7 @@ end
 
 return Signal
 
-end,[37]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(37)
+end,[38]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(38)
 local BaseMotor = require(script.Parent.BaseMotor)
 
 local SingleMotor = setmetatable({}, BaseMotor)
@@ -7514,7 +7636,7 @@ end
 
 return SingleMotor
 
-end,[38]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(38)
+end,[39]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(39)
 local VELOCITY_THRESHOLD = 0.001
 local POSITION_THRESHOLD = 0.001
 
@@ -7623,7 +7745,7 @@ end
 
 return Spring
 
-end,[39]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(39)
+end,[40]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(40)
 local Themes = {
 	Names = {
 		"Dark",
@@ -7652,7 +7774,7 @@ end
 
 return Themes
 
-end,[40]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(40)
+end,[41]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(41)
 return {
 	Name = "Aero",
 	Accent = Color3.fromRGB(0, 210, 90), -- Vibrant nature-inspired grass green
@@ -7704,7 +7826,7 @@ return {
 	ContentBackground = Color3.fromRGB(235, 248, 255), -- Slightly whiter crystal
 }
 
-end,[41]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(41)
+end,[42]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(42)
 return {
 	Name = "Amethyst",
 	Accent = Color3.fromRGB(180, 110, 255), -- Glowing neon royal violet
@@ -7756,7 +7878,7 @@ return {
 	ContentBackground = Color3.fromRGB(26, 18, 40), -- Slightly lighter velvet
 }
 
-end,[42]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(42)
+end,[43]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(43)
 return {
 	Name = "Aqua",
 	Accent = Color3.fromRGB(0, 220, 200), -- Bright glowing electric turquoise
@@ -7808,7 +7930,7 @@ return {
 	ContentBackground = Color3.fromRGB(18, 36, 40), -- Slightly lighter ocean
 }
 
-end,[43]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(43)
+end,[44]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(44)
 return {
 	Name = "Brasil",
 	Accent = Color3.fromRGB(255, 220, 0), -- Iconic Canary Yellow
@@ -7860,7 +7982,7 @@ return {
 	ContentBackground = Color3.fromRGB(14, 52, 26), -- Slightly lighter forest
 }
 
-end,[44]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(44)
+end,[45]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(45)
 return {
 	Name = "Cosmic",
 	Accent = Color3.fromRGB(255, 210, 80), -- Glowing celestial starlight gold
@@ -7912,7 +8034,7 @@ return {
 	ContentBackground = Color3.fromRGB(20, 16, 38), -- Deep space obsidian
 }
 
-end,[45]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(45)
+end,[46]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(46)
 return {
 	Name = "Dark",
 	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Glacier sky blue accent
@@ -7964,8 +8086,8 @@ return {
 	ContentBackground = Color3.fromRGB(19, 19, 22), -- Surface-1.5 content (#131316)
 
 	SubTabBackground = Color3.fromRGB(14, 14, 16), -- Inset pill container
-	SubTabActive = Color3.fromRGB(36, 36, 42), -- Surface-3 active pill
-	SubTabBorder = Color3.fromRGB(44, 44, 52),
+	SubTabActive = Color3.fromRGB(42, 42, 50), -- High-contrast active pill
+	SubTabBorder = Color3.fromRGB(48, 48, 58),
 
 	Success = Color3.fromRGB(52, 211, 153), -- PasteBlox --pb-ok (#34d399)
 	Danger = Color3.fromRGB(248, 113, 113), -- PasteBlox --pb-danger (#f87171)
@@ -7975,7 +8097,7 @@ return {
 	OnSecondaryContainer = Color3.fromRGB(244, 244, 246),
 }
 
-end,[46]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(46)
+end,[47]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(47)
 return {
 	Name = "Darker",
 	Accent = Color3.fromRGB(10, 180, 255), -- Electric glowing cyan-blue
@@ -8030,7 +8152,7 @@ return {
 	OnSecondaryContainer = Color3.fromRGB(255, 255, 255),
 }
 
-end,[47]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(47)
+end,[48]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(48)
 return {
 	Name = "Dracula",
 	Accent = Color3.fromRGB(189, 147, 249), -- Luminous Dracula purple (#bd93f9)
@@ -8082,7 +8204,7 @@ return {
 	ContentBackground = Color3.fromRGB(48, 50, 65), -- Slightly lighter
 }
 
-end,[48]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(48)
+end,[49]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(49)
 return {
 	Name = "Emerald",
 	Accent = Color3.fromRGB(0, 220, 110), -- Glowing mint/emerald green
@@ -8134,7 +8256,7 @@ return {
 	ContentBackground = Color3.fromRGB(18, 38, 26), -- Deep forest dark
 }
 
-end,[49]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(49)
+end,[50]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(50)
 return {
 	Name = "Glacier",
 	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Baby Blue (#8ccfff)
@@ -8197,7 +8319,7 @@ return {
 	OnSecondaryContainer = Color3.fromRGB(244, 244, 244),
 }
 
-end,[50]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(50)
+end,[51]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(51)
 return {
 	Name = "Light",
 	Accent = Color3.fromRGB(0, 103, 192),
@@ -8249,7 +8371,7 @@ return {
 	ContentBackground = Color3.fromRGB(230, 230, 230), -- Lighter content area
 }
 
-end,[51]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(51)
+end,[52]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(52)
 return {
 	Name = "MidnightGold",
 	Accent = Color3.fromRGB(255, 180, 0), -- Honey amber gold
@@ -8301,7 +8423,7 @@ return {
 	ContentBackground = Color3.fromRGB(22, 20, 18), -- Slightly lighter charcoal
 }
 
-end,[52]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(52)
+end,[53]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(53)
 return {
 	Name = "Nord",
 	Accent = Color3.fromRGB(136, 192, 208), -- Frost ice blue (nord8)
@@ -8353,7 +8475,7 @@ return {
 	ContentBackground = Color3.fromRGB(54, 60, 74), -- Slightly lighter polar night
 }
 
-end,[53]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(53)
+end,[54]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(54)
 return {
 	Name = "Rose",
 	Accent = Color3.fromRGB(255, 65, 110), -- Glowing neon rose/pink
@@ -8405,7 +8527,7 @@ return {
 	ContentBackground = Color3.fromRGB(34, 18, 26), -- Dark burgundy charcoal
 }
 
-end,[54]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(54)
+end,[55]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(55)
 return {
 	Name = "Sakura",
 	Accent = Color3.fromRGB(220, 80, 120), -- Rich blossom rose
@@ -8457,7 +8579,7 @@ return {
 	ContentBackground = Color3.fromRGB(255, 242, 246), -- Soft blossom pink content
 }
 
-end,[55]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(55)
+end,[56]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(56)
 return {
 	Name = "Synthwave",
 	Accent = Color3.fromRGB(255, 0, 127), -- Radiant hot neon magenta/pink

@@ -71,9 +71,10 @@ local LiveStatus = OverviewSec:AddParagraph({
 
 local FarmSec = Tabs.Main:AddSection("Automation Controls")
 
-local AutoFarmToggle = FarmSec:AddToggle("AutoFarm", {
+-- Side-by-side 2-Column Toggles (AddRow)
+local ToggleRow = FarmSec:AddRow({ Gap = 6 })
+local AutoFarmToggle = ToggleRow:AddToggle("AutoFarm", {
     Title = "Auto Farm",
-    Description = "Smooth Exponential-Out toggle with live status & tag sync",
     Default = false,
     Callback = function(Value)
         StatusTag:SetTitle(Value and "Active" or "Idle")
@@ -87,6 +88,10 @@ local AutoFarmToggle = FarmSec:AddToggle("AutoFarm", {
             )
         )
     end,
+})
+ToggleRow:AddToggle("AutoCollect", {
+    Title = "Auto Collect",
+    Default = true,
 })
 
 FarmSec:AddSlider("FarmDelay", {
@@ -243,24 +248,59 @@ local WorldDropdown = DropSec:AddDropdown("TargetWorld", {
     Default = "2. Glacier",
 })
 
-DropSec:AddButton({
-    Title = "Programmatic: Select All Rarities",
+local QuickActionsRow = DropSec:AddRow({ Gap = 6 })
+QuickActionsRow:AddButton({
+    Title = "Select All",
+    Variant = "Success",
     Icon = "check-check",
     Callback = function()
         RarityDropdown:SelectAll()
     end,
 })
-
-DropSec:AddButton({
-    Title = "Programmatic: Deselect All Rarities",
+QuickActionsRow:AddButton({
+    Title = "Deselect All",
+    Variant = "Danger",
     Icon = "x",
     Callback = function()
         RarityDropdown:DeselectAll()
     end,
 })
 
--- SubTab 2.2: Buttons
-local BtnSec = SubTabs.Buttons:AddSection("Button Variants & Layouts")
+-- SubTab 2.2: Buttons & Multi-Column Rows
+local BtnSec = SubTabs.Buttons:AddSection("Button Variants & Multi-Column Rows")
+
+local TripleRow = BtnSec:AddRow({ Gap = 6 })
+TripleRow:AddButton({
+    Title = "Primary",
+    Variant = "Primary",
+    Icon = "sparkles",
+    Callback = function()
+        Pluent:Notify({ Title = "Primary", TitleColor = "#8ccfff", Content = "Primary row button clicked!", Duration = 2 })
+    end,
+})
+TripleRow:AddButton({
+    Title = "Success",
+    Variant = "Success",
+    Icon = "check",
+    Callback = function()
+        Pluent:Notify({ Title = "Success", TitleColor = "#34d399", Content = "Success row button clicked!", Duration = 2 })
+    end,
+})
+TripleRow:AddButton({
+    Title = "Danger",
+    Variant = "Danger",
+    Icon = "trash-2",
+    Callback = function()
+        Window:Dialog({
+            Title = "Delete Preset?",
+            Content = "This demonstrates a Danger row button paired with a zero-jitter Confirm dialog.",
+            Buttons = {
+                { Title = "Delete", Callback = function() end },
+                { Title = "Keep" },
+            },
+        })
+    end,
+})
 
 BtnSec:AddButton({
     Title = "Default Soft Surface Button",

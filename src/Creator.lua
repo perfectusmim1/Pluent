@@ -68,12 +68,22 @@ local Creator = {
 	},
 }
 
+Creator.FontFamily = "rbxasset://fonts/families/BuilderSans.json"
+
+function Creator.Font(Weight, Style)
+	return Font.new(
+		Creator.FontFamily,
+		Weight or Enum.FontWeight.SemiBold,
+		Style or Enum.FontStyle.Normal
+	)
+end
+
 Creator.Typography = {
-	Display = { Font = Enum.Font.Roboto, Size = 36 },
-	Headline = { Font = Enum.Font.Roboto, Size = 24 },
-	Title = { Font = Enum.Font.Roboto, Size = 16, Weight = Enum.FontWeight.Medium },
-	Label = { Font = Enum.Font.Roboto, Size = 14, Weight = Enum.FontWeight.Medium },
-	Body = { Font = Enum.Font.Roboto, Size = 14 },
+	Display = { Font = Enum.Font.BuilderSansBold, Size = 36 },
+	Headline = { Font = Enum.Font.BuilderSansBold, Size = 24 },
+	Title = { Font = Enum.Font.BuilderSansBold, Size = 16, Weight = Enum.FontWeight.SemiBold },
+	Label = { Font = Enum.Font.BuilderSansMedium, Size = 14, Weight = Enum.FontWeight.SemiBold },
+	Body = { Font = Enum.Font.BuilderSans, Size = 14 },
 }
 
 -- Web & Rayfield-inspired animation curves (zero text-jitter Exponential/Quint Out)

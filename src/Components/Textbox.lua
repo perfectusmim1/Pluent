@@ -8,8 +8,8 @@ return function(Parent, Acrylic)
 	local Textbox = {}
 
 	Textbox.Input = New("TextBox", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-		TextColor3 = Color3.fromRGB(200, 200, 200),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextColor3 = Color3.fromRGB(244, 244, 246),
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,

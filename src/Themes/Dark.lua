@@ -49,8 +49,8 @@ return {
 	ContentBackground = Color3.fromRGB(19, 19, 22), -- Surface-1.5 content (#131316)
 
 	SubTabBackground = Color3.fromRGB(14, 14, 16), -- Inset pill container
-	SubTabActive = Color3.fromRGB(36, 36, 42), -- Surface-3 active pill
-	SubTabBorder = Color3.fromRGB(44, 44, 52),
+	SubTabActive = Color3.fromRGB(42, 42, 50), -- High-contrast active pill
+	SubTabBorder = Color3.fromRGB(48, 48, 58),
 
 	Success = Color3.fromRGB(52, 211, 153), -- PasteBlox --pb-ok (#34d399)
 	Danger = Color3.fromRGB(248, 113, 113), -- PasteBlox --pb-danger (#f87171)

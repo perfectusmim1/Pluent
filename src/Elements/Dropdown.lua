@@ -101,11 +101,15 @@ function Element:New(Idx, Config)
 	local SearchEnabled = Config.Search == true
 	local ShowSelectActions = Dropdown.Multi and (Config.AllowSelectAll ~= false)
 
+	local IsInRow = (self.Type == "Row")
+	local TriggerWidth = Config.Width or (IsInRow and 112 or 164)
+
 	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	DropdownFrame.DescLabel.Size = UDim2.new(1, -180, 0, 14)
+	DropdownFrame.LabelHolder.Size = UDim2.new(1, -(TriggerWidth + 28), 0, 0)
+	DropdownFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Dropdown.SetTitle = DropdownFrame.SetTitle
 	Dropdown.SetDesc = DropdownFrame.SetDesc
@@ -125,7 +129,7 @@ function Element:New(Idx, Config)
 	})
 
 	local DropdownDisplay = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = "--",
 		RichText = true,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -162,7 +166,7 @@ function Element:New(Idx, Config)
 	})
 
 	local DropdownInner = New("TextButton", {
-		Size = UDim2.fromOffset(164, 32),
+		Size = UDim2.fromOffset(TriggerWidth, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		BackgroundTransparency = 0.92,
@@ -222,8 +226,8 @@ function Element:New(Idx, Config)
 		DropdownListLayout,
 		New("UIPadding", {
 			PaddingRight = UDim.new(0, 4),
-			PaddingTop = UDim.new(0, 1),
-			PaddingBottom = UDim.new(0, 2),
+			PaddingTop = UDim.new(0, 2),
+			PaddingBottom = UDim.new(0, 6),
 		}),
 	})
 
@@ -294,7 +298,7 @@ function Element:New(Idx, Config)
 		})
 
 		SearchBox = New("TextBox", {
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 			Text = "",
 			PlaceholderText = "Search...",
 			TextColor3 = Color3.fromRGB(240, 240, 240),
@@ -382,8 +386,8 @@ function Element:New(Idx, Config)
 
 			local PillLabel = New("TextLabel", {
 				Text = LabelText,
-				FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-				TextSize = 12,
+				FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+				TextSize = 13,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromScale(0, 0),
 				AutomaticSize = Enum.AutomaticSize.XY,
@@ -497,11 +501,11 @@ function Element:New(Idx, Config)
 		local maxW = Config.MaxWidth or math.min(340, math.max(minW, vp.X - 24))
 		local clampedW = math.clamp(ListSizeX, minW, maxW)
 
-		local maxListHeight = Config.MaxHeight or math.min(260, math.max(130, math.floor(vp.Y * 0.44)))
-		local contentH = math.max(32, DropdownListLayout.AbsoluteContentSize.Y + 6)
+		local maxListHeight = Config.MaxHeight or math.min(264, math.max(136, math.floor(vp.Y * 0.44)))
+		local contentH = math.max(36, DropdownListLayout.AbsoluteContentSize.Y + 12)
 		local listAreaH = math.min(contentH, maxListHeight)
-		local totalH = TopContentY + listAreaH + 6
-		totalH = math.min(totalH, math.max(120, vp.Y - 24))
+		local totalH = TopContentY + listAreaH + 8
+		totalH = math.min(totalH, math.max(124, vp.Y - 24))
 
 		DropdownHolderCanvas.Size = UDim2.fromOffset(clampedW, totalH)
 		RecalculateListPosition()
@@ -804,7 +808,7 @@ function Element:New(Idx, Config)
 				})
 
 				ButtonLabel = New("TextLabel", {
-					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 					Text = Option.Label,
 					RichText = true,
 					TextColor3 = Color3.fromRGB(235, 235, 240),
@@ -991,7 +995,7 @@ function Element:New(Idx, Config)
 		if Count == 0 and SearchEnabled and Dropdown.SearchFilter ~= "" then
 			if not Dropdown.NoResultsLabel then
 				Dropdown.NoResultsLabel = New("TextLabel", {
-					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 					Text = "No results found",
 					TextColor3 = Color3.fromRGB(160, 160, 170),
 					TextSize = 14,

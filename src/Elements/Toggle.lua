@@ -23,7 +23,8 @@ function Element:New(Idx, Config)
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	ToggleFrame.DescLabel.Size = UDim2.new(1, -60, 0, 14)
+	ToggleFrame.LabelHolder.Size = UDim2.new(1, -70, 0, 0)
+	ToggleFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Toggle.SetTitle = ToggleFrame.SetTitle
 	Toggle.SetDesc = ToggleFrame.SetDesc

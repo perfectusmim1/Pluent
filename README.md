@@ -8,7 +8,7 @@ Modern, lightweight Roblox Luau UI library featuring **PasteBlox-inspired carbon
 
 - **PasteBlox-Inspired Aesthetics:** Deep carbon surface stepping (`Dark` & `Glacier` themes), 1px hairline strokes, rounded `14px` windows, and clean typographic hierarchy.
 - **Web-Grade Animations:** Smooth `UIScale` pressable micro-interactions, Quint/spring tab & dialog transitions, and animated sliding indicators.
-- **SubTabs (`Tab:AddSubTabBar` / `Tab:AddSubTab`):** Segmented pill bar inside any tab with an animated sliding active indicator.
+- **SubTabs & Multi-Column Rows (`AddSubTabBar` / `AddSubTab` / `AddRow`):** Segmented pill bar inside any tab with an animated sliding active indicator, plus horizontal `AddRow` grouping for placing buttons, toggles, or inputs side-by-side.
 - **Enhanced Dropdowns:**
   - Built-in **Select All** / **Deselect All** pinned top pills on multi-select dropdowns.
   - Strict `ClipsDescendants` + viewport clamping (`MaxHeight`, `MaxWidth`, automatic upward flip) so items never overflow bounds.

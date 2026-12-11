@@ -692,14 +692,11 @@ return function(Config)
 		Dialog.Title.Text = Config.Title
 
 		local Content = New("TextLabel", {
-			FontFace = Font.new(
-				"rbxassetid://12187372629",
-				Enum.FontWeight.Regular,
-				Enum.FontStyle.Normal
-			),
+			FontFace = Creator.Font(Enum.FontWeight.Medium),
 			Text = Config.Content,
+			RichText = true,
 			TextColor3 = Color3.fromRGB(240, 240, 240),
-			TextSize = 16,
+			TextSize = 15,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Top,
 			Size = UDim2.new(1, -48, 1, 0),

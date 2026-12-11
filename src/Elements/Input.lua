@@ -21,11 +21,15 @@ function Element:New(Idx, Config)
 		Type = "Input",
 	}
 
+	local IsInRow = (self.Type == "Row")
+	local BoxWidth = Config.Width or (IsInRow and 104 or 160)
+
 	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	InputFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
+	InputFrame.LabelHolder.Size = UDim2.new(1, -(BoxWidth + 28), 0, 0)
+	InputFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Input.SetTitle = InputFrame.SetTitle
 	Input.SetDesc = InputFrame.SetDesc
@@ -35,7 +39,7 @@ function Element:New(Idx, Config)
 	local Textbox = require(Components.Textbox)(InputFrame.Frame, true)
 	Textbox.Frame.Position = UDim2.new(1, -10, 0.5, 0)
 	Textbox.Frame.AnchorPoint = Vector2.new(1, 0.5)
-	Textbox.Frame.Size = UDim2.fromOffset(160, 30)
+	Textbox.Frame.Size = UDim2.fromOffset(BoxWidth, 30)
 	Textbox.Input.Text = Config.Default or ""
 	Textbox.Input.PlaceholderText = Config.Placeholder or ""
 

@@ -54,11 +54,7 @@ function Dialog:Create()
 	})
 
 	NewDialog.Title = New("TextLabel", {
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Bold,
-			Enum.FontStyle.Normal
-		),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		Text = "Dialog",
 		TextColor3 = Color3.fromRGB(240, 240, 240),
 		TextSize = 22,

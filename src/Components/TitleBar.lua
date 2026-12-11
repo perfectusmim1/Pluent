@@ -30,15 +30,11 @@ return function(Config)
 	TitleBar.TitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Config.Title,
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Bold,
-			Enum.FontStyle.Normal
-		),
-		TextSize = Config.TitleSize or 16,
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		TextSize = Config.TitleSize or 17,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
-		Size = SubTitleBelow and UDim2.new(0, 0, 0, 16) or UDim2.fromScale(0, 1),
+		Size = SubTitleBelow and UDim2.new(0, 0, 0, 18) or UDim2.fromScale(0, 1),
 		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		ThemeTag = {
@@ -52,16 +48,12 @@ return function(Config)
 	TitleBar.SubTitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Config.SubTitle or "",
-		TextTransparency = Config.SubTitleColor and 0 or 0.4,
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Medium,
-			Enum.FontStyle.Normal
-		),
-		TextSize = SubTitleBelow and 12 or 14,
+		TextTransparency = Config.SubTitleColor and 0 or 0.35,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextSize = SubTitleBelow and 13 or 14,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
-		Size = SubTitleBelow and UDim2.new(0, 0, 0, 12) or UDim2.fromScale(0, 1),
+		Size = SubTitleBelow and UDim2.new(0, 0, 0, 14) or UDim2.fromScale(0, 1),
 		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		ThemeTag = {
@@ -341,11 +333,7 @@ return function(Config)
 
 		table.insert(Children, New("TextLabel", {
 			Text = Config.Title or "",
-			FontFace = Font.new(
-				"rbxassetid://12187372629",
-				Enum.FontWeight.Bold,
-				Enum.FontStyle.Normal
-			),
+			FontFace = Creator.Font(Enum.FontWeight.Bold),
 			TextSize = 13,
 			TextColor3 = LabelColor,
 			ThemeTag = LabelThemeTag,

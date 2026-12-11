@@ -7,13 +7,14 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	local Element = {}
 
 	Element.TitleLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = Title,
 		RichText = true,
 		TextColor3 = Color3.fromRGB(244, 244, 246),
 		TextSize = 15,
+		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, 0, 0, 16),
+		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
 		ThemeTag = {
@@ -22,17 +23,17 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	})
 
 	Element.DescLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		Text = Desc,
 		RichText = true,
-		TextColor3 = Color3.fromRGB(167, 167, 174),
+		TextColor3 = Color3.fromRGB(174, 174, 184),
 		TextSize = 13,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 14),
+		Size = UDim2.new(1, 0, 0, 15),
 		ThemeTag = {
 			TextColor3 = "SubText",
 		},
@@ -74,6 +75,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Parent = Parent,
 		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
 		Text = "",
 		LayoutOrder = 7,
 		ThemeTag = {

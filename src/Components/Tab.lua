@@ -65,7 +65,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	IconFrame.AnchorPoint = IsIconMode and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
 	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 12, 0.5, 0)
 
-	local LabelOffset = Icon and 34 or 12
+	local LabelOffset = Icon and 36 or 12
 	local LabelRightPadding = 10
 	local TextLabel = not IsIconMode and New("TextLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -74,12 +74,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		RichText = true,
 		TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(244, 244, 246),
 		TextTransparency = 0,
-		FontFace = Font.new(
-			"rbxassetid://12187372629",
-			Enum.FontWeight.Medium,
-			Enum.FontStyle.Normal
-		),
-		TextSize = 13,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextSize = 15,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
 		TextTruncate = Enum.TextTruncate.AtEnd,
@@ -150,11 +146,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	local TabTitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Title,
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
-		TextSize = 21,
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		TextSize = 22,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
-		Size = UDim2.new(1, 0, 0, 30),
+		Size = UDim2.new(1, 0, 0, 32),
 		BackgroundTransparency = 1,
 		LayoutOrder = -1,
 		ThemeTag = {
@@ -258,6 +254,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 	end
 
+	function Tab:AddRow(Config)
+		local Row = require(Components.Row)(Tab.Container, Tab.ScrollFrame, Config)
+		setmetatable(Row, Elements)
+		return Row
+	end
+
 	function Tab:AddSection(Config)
 		if type(Config) == "string" then
 			Config = { Title = Config }
@@ -271,6 +273,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Section.TitleLabel = SectionFrame.TitleLabel
 		Section.SetTitle = SectionFrame.SetTitle
 		Section.SetTitleColor = SectionFrame.SetTitleColor
+
+		function Section:AddRow(RowConfig)
+			local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig)
+			setmetatable(Row, Elements)
+			return Row
+		end
 
 		setmetatable(Section, Elements)
 		return Section
@@ -291,8 +299,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Name = "TabFixedHeader",
 			RichText = true,
 			Text = Title,
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
-			TextSize = 20,
+			FontFace = Creator.Font(Enum.FontWeight.Bold),
+			TextSize = 21,
 			TextXAlignment = "Left",
 			TextYAlignment = "Center",
 			Size = UDim2.new(1, -10, 0, 26),
@@ -310,7 +318,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		-- Animated sliding active pill behind the selected SubTab button
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
-			Size = UDim2.fromOffset(0, 28),
+			Size = UDim2.fromOffset(0, 30),
 			Position = UDim2.fromOffset(0, 0),
 			BackgroundTransparency = 0,
 			ZIndex = 1,
@@ -326,7 +334,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 				Thickness = 1,
 				Transparency = 0.45,
 				ThemeTag = {
-					Color = "InElementBorder",
+					Color = "Accent",
 				},
 			}),
 		})
@@ -367,7 +375,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabBarFrame = New("Frame", {
 			Name = "SubTabBar",
-			Size = UDim2.new(1, -10, 0, 36),
+			Size = UDim2.new(1, -10, 0, 38),
 			Position = UDim2.fromOffset(2, 44),
 			BackgroundTransparency = 0.08,
 			ClipsDescendants = true,
@@ -382,7 +390,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.38,
+				Transparency = 0.35,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -390,10 +398,17 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Tab.SubTabScroll,
 		})
 
+		Creator.AddSignal(Tab.SubTabListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			Tab:_UpdateSubTabPill(true)
+		end)
+		Creator.AddSignal(Tab.SubTabBarFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
+			Tab:_UpdateSubTabPill(true)
+		end)
+
 		Tab.SubTabContentHolder = New("Frame", {
 			Name = "SubTabContentHolder",
-			Size = UDim2.new(1, 0, 1, -90),
-			Position = UDim2.fromOffset(0, 88),
+			Size = UDim2.new(1, 0, 1, -92),
+			Position = UDim2.fromOffset(0, 90),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = Tab.PageFrame,
@@ -414,11 +429,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		if Instant then
 			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 0)
-			Tab.SubTabPill.Size = UDim2.fromOffset(width, 28)
+			Tab.SubTabPill.Size = UDim2.fromOffset(width, 30)
 		else
 			Creator.Tween(Tab.SubTabPill, {
 				Position = UDim2.fromOffset(relX, 0),
-				Size = UDim2.fromOffset(width, 28),
+				Size = UDim2.fromOffset(width, 30),
 			}, Creator.Motion.Smooth)
 		end
 	end
@@ -451,9 +466,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			local isActive = (other == SubTabObj)
 			other.Selected = isActive
 			if other.Label then
+				other.Label.FontFace = Creator.Font(isActive and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold)
 				if other.CustomTitleColor then
 					other.Label.TextColor3 = other.CustomTitleColor
-					other.Label.TextTransparency = isActive and 0 or 0.32
+					other.Label.TextTransparency = isActive and 0 or 0.25
 				else
 					other.Label.TextTransparency = 0
 					Creator.OverrideTag(other.Label, { TextColor3 = isActive and "Text" or "SubText" })
@@ -517,9 +533,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local SubLabel = New("TextLabel", {
 			RichText = true,
 			Text = SubTitle,
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-			TextSize = 13,
-			TextColor3 = CustomTitleColor or Color3.fromRGB(167, 167, 174),
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextColor3 = CustomTitleColor or Color3.fromRGB(174, 174, 184),
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(0, 0),
 			AutomaticSize = Enum.AutomaticSize.XY,
@@ -552,7 +568,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		local SubButton = New("TextButton", {
 			Name = "SubTab_" .. SubTitle,
-			Size = UDim2.new(0, 0, 0, 28),
+			Size = UDim2.new(0, 0, 0, 30),
 			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			Text = "",
@@ -638,6 +654,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			end
 		end
 
+		function SubTab:AddRow(RowConfig)
+			local Row = require(Components.Row)(SubTab.Container, SubTab.ScrollFrame, RowConfig)
+			setmetatable(Row, Elements)
+			return Row
+		end
+
 		function SubTab:AddSection(Config)
 			if type(Config) == "string" then
 				Config = { Title = Config }
@@ -651,6 +673,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Section.TitleLabel = SectionFrame.TitleLabel
 			Section.SetTitle = SectionFrame.SetTitle
 			Section.SetTitleColor = SectionFrame.SetTitleColor
+
+			function Section:AddRow(RowConfig)
+				local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig)
+				setmetatable(Row, Elements)
+				return Row
+			end
 
 			setmetatable(Section, Elements)
 			return Section
@@ -804,11 +832,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		table.insert(Children, New("TextLabel", {
 			Text = Config.Title or "",
-			FontFace = Font.new(
-				"rbxassetid://12187372629",
-				Enum.FontWeight.Bold,
-				Enum.FontStyle.Normal
-			),
+			FontFace = Creator.Font(Enum.FontWeight.Bold),
 			TextSize = 11,
 			TextColor3 = LabelColor,
 			ThemeTag = LabelThemeTag,
@@ -980,6 +1004,7 @@ function TabModule:SelectTab(Tab)
 		end
 
 		if TabObject.TextLabel then
+			TabObject.TextLabel.FontFace = Creator.Font(Enum.FontWeight.SemiBold)
 			if TabObject.CustomTitleColor then
 				TabObject.TextLabel.TextColor3 = TabObject.CustomTitleColor
 			else
@@ -1005,6 +1030,7 @@ function TabModule:SelectTab(Tab)
 	end
 
 	if SelectedTab.TextLabel then
+		SelectedTab.TextLabel.FontFace = Creator.Font(Enum.FontWeight.Bold)
 		if SelectedTab.CustomTitleColor then
 			SelectedTab.TextLabel.TextColor3 = SelectedTab.CustomTitleColor
 		else
@@ -1046,6 +1072,9 @@ function TabModule:SelectTab(Tab)
 
 	if SelectedTab.HasSubTabs then
 		task.defer(function()
+			SelectedTab:_UpdateSubTabPill(true)
+		end)
+		task.delay(0.05, function()
 			SelectedTab:_UpdateSubTabPill(true)
 		end)
 	end

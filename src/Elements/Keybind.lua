@@ -43,10 +43,10 @@ function Element:New(Idx, Config)
 	Keybind.SetDescColor = KeybindFrame.SetDescColor
 
 	local KeybindDisplayLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		Text = Config.Default,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
-		TextSize = 16,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		Size = UDim2.new(0, 0, 0, 14),
 		Position = UDim2.new(0, 0, 0.5, 0),

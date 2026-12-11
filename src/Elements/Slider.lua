@@ -28,11 +28,15 @@ function Element:New(Idx, Config)
 
 	local Dragging = false
 
+	local IsInRow = (self.Type == "Row")
+	local RailMaxWidth = IsInRow and 90 or 150
+
 	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	SliderFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
+	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + 46), 0, 0)
+	SliderFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Slider.SetTitle = SliderFrame.SetTitle
 	Slider.SetDesc = SliderFrame.SetDesc
@@ -103,9 +107,9 @@ function Element:New(Idx, Config)
 	})
 
 	local SliderDisplay = New("TextBox", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
 		Text = "Value",
-		TextSize = 16,
+		TextSize = 15,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Right,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -133,7 +137,7 @@ function Element:New(Idx, Config)
 			CornerRadius = UDim.new(1, 0),
 		}),
 		New("UISizeConstraint", {
-			MaxSize = Vector2.new(150, math.huge),
+			MaxSize = Vector2.new(RailMaxWidth, math.huge),
 		}),
 		SliderDisplay,
 		SliderFill,
