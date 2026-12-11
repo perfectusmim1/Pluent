@@ -60,7 +60,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	})
 
 	Element.Border = New("UIStroke", {
-		Transparency = 0.45,
+		Transparency = 0.58,
 		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = Color3.fromRGB(45, 45, 53),
@@ -142,7 +142,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 		local Hovering = false
 		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.18
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.32
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true

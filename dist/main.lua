@@ -876,7 +876,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	})
 
 	Element.Border = New("UIStroke", {
-		Transparency = 0.45,
+		Transparency = 0.58,
 		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Color = Color3.fromRGB(45, 45, 53),
@@ -958,7 +958,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 		local Hovering = false
 		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.18
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.32
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
@@ -1724,11 +1724,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Animated sliding active pill behind the selected SubTab button
+		-- Animated sliding active pill behind the selected SubTab button (pure tonal pill, zero clipped accent border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),
-			Position = UDim2.fromOffset(0, 0),
+			Position = UDim2.fromOffset(2, 1),
 			BackgroundTransparency = 0,
 			ZIndex = 1,
 			ThemeTag = {
@@ -1741,9 +1741,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.45,
+				Transparency = 0.65,
 				ThemeTag = {
-					Color = "Accent",
+					Color = "InElementBorder",
 				},
 			}),
 		})
@@ -1762,13 +1762,17 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			BackgroundTransparency = 1,
 			ZIndex = 2,
 		}, {
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 2),
+				PaddingRight = UDim.new(0, 2),
+			}),
 			Tab.SubTabListLayout,
 		})
 
 		Tab.SubTabScroll = New("ScrollingFrame", {
 			Name = "SubTabScroll",
-			Size = UDim2.new(1, -8, 1, -8),
-			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.new(1, -6, 1, -6),
+			Position = UDim2.fromOffset(3, 3),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 0,
@@ -1784,10 +1788,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabBarFrame = New("Frame", {
 			Name = "SubTabBar",
-			Size = UDim2.new(1, -10, 0, 38),
+			Size = UDim2.new(1, -10, 0, 40),
 			Position = UDim2.fromOffset(2, 44),
-			BackgroundTransparency = 0.08,
-			ClipsDescendants = true,
+			BackgroundTransparency = 0.04,
+			ClipsDescendants = false,
 			Parent = Tab.PageFrame,
 			ThemeTag = {
 				BackgroundColor3 = "SubTabBackground",
@@ -1799,7 +1803,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.35,
+				Transparency = 0.5,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -1816,8 +1820,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabContentHolder = New("Frame", {
 			Name = "SubTabContentHolder",
-			Size = UDim2.new(1, 0, 1, -92),
-			Position = UDim2.fromOffset(0, 90),
+			Size = UDim2.new(1, 0, 1, -94),
+			Position = UDim2.fromOffset(0, 92),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = Tab.PageFrame,
@@ -1837,11 +1841,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 
 		if Instant then
-			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 0)
+			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 2)
 			Tab.SubTabPill.Size = UDim2.fromOffset(width, 30)
 		else
 			Creator.Tween(Tab.SubTabPill, {
-				Position = UDim2.fromOffset(relX, 0),
+				Position = UDim2.fromOffset(relX, 2),
 				Size = UDim2.fromOffset(width, 30),
 			}, Creator.Motion.Smooth)
 		end
@@ -2430,12 +2434,12 @@ function TabModule:SelectTab(Tab)
 	end
 
 	local SelectedTab = TabModule.Tabs[Tab]
-	Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Accent" })
-	SelectedTab.SetTransparency(0.86)
+	Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Hover" })
+	SelectedTab.SetTransparency(0.92)
 	SelectedTab.Selected = true
 	if SelectedTab.Stroke then
-		Creator.OverrideTag(SelectedTab.Stroke, { Color = "Accent" })
-		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.65 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(SelectedTab.Stroke, { Color = "InElementBorder" })
+		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.68 }, Creator.Motion.Smooth)
 	end
 
 	if SelectedTab.TextLabel then
@@ -4406,8 +4410,8 @@ function Element:New(Config)
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
-		BaseStrokeTransparency = (Config.Variant or Config.Color) and 0.60 or 0.45,
-		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.28 or 0.18,
+		BaseStrokeTransparency = (Config.Variant or Config.Color) and 0.72 or 0.58,
+		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.42 or 0.32,
 	})
 
 	-- Softer pill-inspired surface & corner radius for buttons
@@ -4421,25 +4425,25 @@ function Element:New(Config)
 	local CustomBg = Creator.ResolveColor(Config.Color)
 	if Variant == "Primary" or Variant == "Accent" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.87
+		ButtonFrame.Frame.BackgroundTransparency = 0.88
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
-		ButtonFrame.Border.Transparency = 0.60
+		ButtonFrame.Border.Transparency = 0.72
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
 		end
 	elseif Variant == "Success" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.88
+		ButtonFrame.Frame.BackgroundTransparency = 0.89
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
-		ButtonFrame.Border.Transparency = 0.60
+		ButtonFrame.Border.Transparency = 0.72
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
 		end
 	elseif Variant == "Danger" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.88
+		ButtonFrame.Frame.BackgroundTransparency = 0.89
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
-		ButtonFrame.Border.Transparency = 0.60
+		ButtonFrame.Border.Transparency = 0.72
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
 		end
@@ -4448,12 +4452,12 @@ function Element:New(Config)
 			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 		end
 		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.85
+		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.87
 		if Creator.Registry[ButtonFrame.Border] then
 			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
 		end
 		ButtonFrame.Border.Color = CustomBg
-		ButtonFrame.Border.Transparency = 0.58
+		ButtonFrame.Border.Transparency = 0.72
 	end
 
 	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press
@@ -6884,7 +6888,7 @@ function Element:New(Idx, Config)
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	ToggleFrame.LabelHolder.Size = UDim2.new(1, -70, 0, 0)
+	ToggleFrame.LabelHolder.Size = UDim2.new(1, -72, 0, 0)
 	ToggleFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Toggle.SetTitle = ToggleFrame.SetTitle
@@ -6892,36 +6896,38 @@ function Element:New(Idx, Config)
 	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
 	Toggle.SetDescColor = ToggleFrame.SetDescColor
 
+	-- Soft filled pill switch (replaces harsh thick hollow ring)
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(16, 16),
-		Position = UDim2.new(0, 4, 0.5, 0),
+		Size = UDim2.fromOffset(18, 18),
+		Position = UDim2.new(0, 3, 0.5, 0),
 		BackgroundColor3 = Color3.new(1, 1, 1),
+		ZIndex = 2,
 		ThemeTag = {
 			BackgroundColor3 = "ToggleSlider",
 		},
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
-		})
+		}),
 	})
 
 	local ToggleBorder = New("UIStroke", {
-		Transparency = 0,
-		Thickness = 2,
+		Transparency = 0.55,
+		Thickness = 1,
 		ThemeTag = {
-			Color = "ToggleSlider",
+			Color = "InElementBorder",
 		},
 	})
 
 	local ToggleSlider = New("Frame", {
-		Size = UDim2.fromOffset(44, 24),
+		Size = UDim2.fromOffset(46, 24),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -10, 0.5, 0),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		Parent = ToggleFrame.Frame,
-		BackgroundTransparency = 1,
+		BackgroundTransparency = 0.15,
 		ThemeTag = {
-			BackgroundColor3 = "Accent",
+			BackgroundColor3 = "SliderRail",
 		},
 	}, {
 		New("UICorner", {
@@ -6940,21 +6946,25 @@ function Element:New(Idx, Config)
 		Value = not not Value
 		Toggle.Value = Value
 
-		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "ToggleSlider" })
-		ToggleBorder.Transparency = Toggle.Value and 1 or 0
+		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail" })
+		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "InElementBorder" })
 		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
-		
-		local circlePos = Toggle.Value and 23 or 4
 
+		local circlePos = Toggle.Value and 25 or 3
 		TweenService:Create(
 			ToggleCircle,
-			TweenInfo.new(0.26, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(17, 17) }
+			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(18, 18) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
-			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = Toggle.Value and 0 or 1 }
+			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+			{ BackgroundTransparency = Toggle.Value and 0.05 or 0.15 }
+		):Play()
+		TweenService:Create(
+			ToggleBorder,
+			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+			{ Transparency = Toggle.Value and 0.35 or 0.55 }
 		):Play()
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)
@@ -8052,8 +8062,8 @@ return {
 	InElementBorder = Color3.fromRGB(58, 58, 68),
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(145, 145, 158),
-	ToggleToggled = Color3.fromRGB(12, 14, 18),
+	ToggleSlider = Color3.fromRGB(220, 220, 228),
+	ToggleToggled = Color3.fromRGB(10, 22, 34),
 
 	SliderRail = Color3.fromRGB(42, 42, 50),
 
@@ -8274,7 +8284,7 @@ return {
 	InElementBorder = Color3.fromRGB(56, 56, 64),
 	ElementTransparency = 0.945,
 
-	ToggleSlider = Color3.fromRGB(150, 150, 162),
+	ToggleSlider = Color3.fromRGB(220, 220, 228),
 	ToggleToggled = Color3.fromRGB(8, 24, 40),
 
 	SliderRail = Color3.fromRGB(38, 38, 44),

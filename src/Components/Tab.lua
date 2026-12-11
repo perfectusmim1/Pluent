@@ -315,11 +315,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Animated sliding active pill behind the selected SubTab button
+		-- Animated sliding active pill behind the selected SubTab button (pure tonal pill, zero clipped accent border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),
-			Position = UDim2.fromOffset(0, 0),
+			Position = UDim2.fromOffset(2, 1),
 			BackgroundTransparency = 0,
 			ZIndex = 1,
 			ThemeTag = {
@@ -332,9 +332,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.45,
+				Transparency = 0.65,
 				ThemeTag = {
-					Color = "Accent",
+					Color = "InElementBorder",
 				},
 			}),
 		})
@@ -353,13 +353,17 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			BackgroundTransparency = 1,
 			ZIndex = 2,
 		}, {
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 2),
+				PaddingRight = UDim.new(0, 2),
+			}),
 			Tab.SubTabListLayout,
 		})
 
 		Tab.SubTabScroll = New("ScrollingFrame", {
 			Name = "SubTabScroll",
-			Size = UDim2.new(1, -8, 1, -8),
-			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.new(1, -6, 1, -6),
+			Position = UDim2.fromOffset(3, 3),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ScrollBarThickness = 0,
@@ -375,10 +379,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabBarFrame = New("Frame", {
 			Name = "SubTabBar",
-			Size = UDim2.new(1, -10, 0, 38),
+			Size = UDim2.new(1, -10, 0, 40),
 			Position = UDim2.fromOffset(2, 44),
-			BackgroundTransparency = 0.08,
-			ClipsDescendants = true,
+			BackgroundTransparency = 0.04,
+			ClipsDescendants = false,
 			Parent = Tab.PageFrame,
 			ThemeTag = {
 				BackgroundColor3 = "SubTabBackground",
@@ -390,7 +394,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.35,
+				Transparency = 0.5,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -407,8 +411,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabContentHolder = New("Frame", {
 			Name = "SubTabContentHolder",
-			Size = UDim2.new(1, 0, 1, -92),
-			Position = UDim2.fromOffset(0, 90),
+			Size = UDim2.new(1, 0, 1, -94),
+			Position = UDim2.fromOffset(0, 92),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = Tab.PageFrame,
@@ -428,11 +432,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 
 		if Instant then
-			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 0)
+			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 2)
 			Tab.SubTabPill.Size = UDim2.fromOffset(width, 30)
 		else
 			Creator.Tween(Tab.SubTabPill, {
-				Position = UDim2.fromOffset(relX, 0),
+				Position = UDim2.fromOffset(relX, 2),
 				Size = UDim2.fromOffset(width, 30),
 			}, Creator.Motion.Smooth)
 		end
@@ -1021,12 +1025,12 @@ function TabModule:SelectTab(Tab)
 	end
 
 	local SelectedTab = TabModule.Tabs[Tab]
-	Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Accent" })
-	SelectedTab.SetTransparency(0.86)
+	Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Hover" })
+	SelectedTab.SetTransparency(0.92)
 	SelectedTab.Selected = true
 	if SelectedTab.Stroke then
-		Creator.OverrideTag(SelectedTab.Stroke, { Color = "Accent" })
-		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.65 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(SelectedTab.Stroke, { Color = "InElementBorder" })
+		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.68 }, Creator.Motion.Smooth)
 	end
 
 	if SelectedTab.TextLabel then

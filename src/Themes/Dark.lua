@@ -15,8 +15,8 @@ return {
 	InElementBorder = Color3.fromRGB(58, 58, 68),
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(145, 145, 158),
-	ToggleToggled = Color3.fromRGB(12, 14, 18),
+	ToggleSlider = Color3.fromRGB(220, 220, 228),
+	ToggleToggled = Color3.fromRGB(10, 22, 34),
 
 	SliderRail = Color3.fromRGB(42, 42, 50),
 
