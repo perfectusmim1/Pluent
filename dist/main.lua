@@ -1,10 +1,7 @@
 --[[
-    Tluent Interface Suite
-    This script is not intended to be modified.
-
-    Author: TWVZ
+    Pluent Interface Suite
+    https://github.com/perfectusmim1/Pluent
     License: MIT
-    GitHub: https://github.com/ZhangJunZ84/Tluent
 --]]
 -- Will be used later for getting flattened globals
 local ImportGlobals

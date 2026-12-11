@@ -1,23 +1,14 @@
 {
-  "name": "tluentlibrary",
-  "version": "0.0.2",
-  "description": "",
-  "main": "init.lua",
+  "name": "pluent",
+  "version": "0.2.0",
+  "description": "Modernized Roblox Luau UI library with PasteBlox-inspired styling, SubTabs, rich Dropdowns, and smooth spring animations.",
+  "main": "dist/main.lua",
   "scripts": {
-    "rojo": "mkdirp dist && rojo build -o dist/main.rbxm",
-    "bundle": "node build/bundle.mjs",
     "build": "node build/bundle.mjs",
-    "build:rojo": "mkdirp dist && rojo build -o dist/main.rbxm && lune run build/init.luau",
-    "live": "mkdirp dist && python -m http.server 8642",
-    "watch": "chokidar \"src\" -c \"npm run build\"",
-    "live-build": "npm run build && concurrently \"npm run live\" \"npm run watch\""
+    "bundle": "node build/bundle.mjs",
+    "live": "python -m http.server 8642"
   },
-  "keywords": [],
-  "author": "TWVZ",
-  "license": "MIT",
-  "devDependencies": {
-    "chokidar-cli": "^3.0.0",
-    "concurrently": "^9.2.1",
-    "mkdirp": "^3.0.1"
-  }
+  "keywords": ["roblox", "luau", "ui-library", "pluent"],
+  "author": "perfectusmim1",
+  "license": "MIT"
 }

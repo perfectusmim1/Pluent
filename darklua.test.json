@@ -1,9 +1,0 @@
-{
-    "bundle": {
-        "require_mode": "roblox"
-    },
-    "rules": [
-        "remove_comments",
-        "remove_spaces"
-    ]
-}
