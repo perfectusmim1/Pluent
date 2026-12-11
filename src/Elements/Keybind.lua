@@ -32,10 +32,15 @@ function Element:New(Idx, Config)
 
 	local Picking = false
 
-	local KeybindFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true)
+	local KeybindFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
 
 	Keybind.SetTitle = KeybindFrame.SetTitle
 	Keybind.SetDesc = KeybindFrame.SetDesc
+	Keybind.SetTitleColor = KeybindFrame.SetTitleColor
+	Keybind.SetDescColor = KeybindFrame.SetDescColor
 
 	local KeybindDisplayLabel = New("TextLabel", {
 		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),

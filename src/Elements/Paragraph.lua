@@ -18,13 +18,26 @@ function Paragraph:New(Config)
 
 	local Justify = JustifyMap[Config.Justify] or JustifyMap.Left
 
-	local Paragraph = require(Components.Element)(Config.Title, Config.Content, Paragraph.Container, false)
-	Paragraph.Frame.BackgroundTransparency = 0.9
-	Paragraph.Border.Transparency = 0.4
-	Paragraph.TitleLabel.TextXAlignment = Justify
-	Paragraph.DescLabel.TextXAlignment = Justify
+	local ParagraphObj = require(Components.Element)(Config.Title, Config.Content, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		ContentColor = Config.ContentColor or Config.DescriptionColor,
+	})
+	ParagraphObj.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.945
+	ParagraphObj.Border.Transparency = 0.5
+	ParagraphObj.TitleLabel.TextXAlignment = Justify
+	ParagraphObj.DescLabel.TextXAlignment = Justify
 
-	return Paragraph
+	local CustomBg = Creator.ResolveColor(Config.BackgroundColor)
+	if CustomBg then
+		if Creator.Registry[ParagraphObj.Frame] then
+			Creator.Registry[ParagraphObj.Frame].Properties.BackgroundColor3 = nil
+		end
+		ParagraphObj.Frame.BackgroundColor3 = CustomBg
+	end
+
+	ParagraphObj.SetContentColor = ParagraphObj.SetDescColor
+
+	return ParagraphObj
 end
 
 return Paragraph

@@ -35,7 +35,7 @@ return function(Config)
 			Enum.FontWeight.Bold,
 			Enum.FontStyle.Normal
 		),
-		TextSize = Config.TitleSize or 17,
+		TextSize = Config.TitleSize or 16,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
 		Size = SubTitleBelow and UDim2.new(0, 0, 0, 16) or UDim2.fromScale(0, 1),
@@ -45,26 +45,32 @@ return function(Config)
 			TextColor3 = "Text",
 		},
 	})
+	if Config.TitleColor then
+		Creator.ApplyCustomColor(TitleBar.TitleLabel, "TextColor3", Config.TitleColor, "Text")
+	end
 
 	TitleBar.SubTitleLabel = New("TextLabel", {
 		RichText = true,
-		Text = Config.SubTitle,
-		TextTransparency = 0.4,
+		Text = Config.SubTitle or "",
+		TextTransparency = Config.SubTitleColor and 0 or 0.4,
 		FontFace = Font.new(
 			"rbxassetid://12187372629",
-			Enum.FontWeight.SemiBold,
+			Enum.FontWeight.Medium,
 			Enum.FontStyle.Normal
 		),
-		TextSize = SubTitleBelow and 13 or 15,
+		TextSize = SubTitleBelow and 12 or 14,
 		TextXAlignment = "Left",
 		TextYAlignment = "Center",
 		Size = SubTitleBelow and UDim2.new(0, 0, 0, 12) or UDim2.fromScale(0, 1),
 		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
 		BackgroundTransparency = 1,
 		ThemeTag = {
-			TextColor3 = "Text",
+			TextColor3 = "SubText",
 		},
 	})
+	if Config.SubTitleColor then
+		Creator.ApplyCustomColor(TitleBar.SubTitleLabel, "TextColor3", Config.SubTitleColor, "SubText")
+	end
 
 	local function SetIconFrame(IconFrame, Icon)
 		local IconLabel = Icons.Icon2(Icon)
@@ -121,6 +127,7 @@ return function(Config)
 		})
 
 		local Motor, SetTransparency = Creator.SpringMotor(1, Button.Frame, "BackgroundTransparency")
+		Creator.AttachPressable(Button.Frame, { PressScale = 0.9 })
 
 		if IsClose then
 			AddSignal(Button.Frame.MouseEnter, function()
@@ -522,6 +529,17 @@ return function(Config)
 	function TitleBar:SetSubtitle(Text)
 		if self.SubTitleLabel then
 			self.SubTitleLabel.Text = Text
+		end
+	end
+
+	function TitleBar:SetTitleColor(Color)
+		Creator.ApplyCustomColor(self.TitleLabel, "TextColor3", Color, "Text")
+	end
+
+	function TitleBar:SetSubtitleColor(Color)
+		if self.SubTitleLabel then
+			self.SubTitleLabel.TextTransparency = Color and 0 or 0.4
+			Creator.ApplyCustomColor(self.SubTitleLabel, "TextColor3", Color, "SubText")
 		end
 	end
 

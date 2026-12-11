@@ -6,5 +6,8819 @@
     License: MIT
     GitHub: https://github.com/ZhangJunZ84/Tluent
 --]]
+-- Will be used later for getting flattened globals
+local ImportGlobals
 
-local a,b={{1,'ModuleScript',{'MainModule'},{{29,'Folder',{'Packages'},{{30,'ModuleScript',{'Flipper'},{{38,'ModuleScript',{'Linear.spec'}},{46,'ModuleScript',{'isMotor.spec'}},{45,'ModuleScript',{'isMotor'}},{33,'ModuleScript',{'GroupMotor'}},{39,'ModuleScript',{'Signal'}},{31,'ModuleScript',{'BaseMotor'}},{40,'ModuleScript',{'Signal.spec'}},{35,'ModuleScript',{'Instant'}},{36,'ModuleScript',{'Instant.spec'}},{43,'ModuleScript',{'Spring'}},{41,'ModuleScript',{'SingleMotor'}},{42,'ModuleScript',{'SingleMotor.spec'}},{34,'ModuleScript',{'GroupMotor.spec'}},{32,'ModuleScript',{'BaseMotor.spec'}},{44,'ModuleScript',{'Spring.spec'}},{37,'ModuleScript',{'Linear'}}}}}},{18,'ModuleScript',{'Elements'},{{27,'ModuleScript',{'Toggle'}},{20,'ModuleScript',{'Colorpicker'}},{21,'ModuleScript',{'Divider'}},{22,'ModuleScript',{'Dropdown'}},{24,'ModuleScript',{'Keybind'}},{26,'ModuleScript',{'Slider'}},{23,'ModuleScript',{'Input'}},{19,'ModuleScript',{'Button'}},{25,'ModuleScript',{'Paragraph'}}}},{47,'ModuleScript',{'Themes'},{{53,'ModuleScript',{'Dark'}},{48,'ModuleScript',{'Aero'}},{56,'ModuleScript',{'Emerald'}},{51,'ModuleScript',{'Brasil'}},{60,'ModuleScript',{'Rose'}},{61,'ModuleScript',{'Sakura'}},{62,'ModuleScript',{'Synthwave'}},{59,'ModuleScript',{'Nord'}},{50,'ModuleScript',{'Aqua'}},{58,'ModuleScript',{'MidnightGold'}},{52,'ModuleScript',{'Cosmic'}},{54,'ModuleScript',{'Darker'}},{57,'ModuleScript',{'Light'}},{49,'ModuleScript',{'Amethyst'}},{55,'ModuleScript',{'Dracula'}}}},{28,'ModuleScript',{'Icons'}},{2,'ModuleScript',{'Acrylic'},{{5,'ModuleScript',{'CreateAcrylic'}},{4,'ModuleScript',{'AcrylicPaint'}},{6,'ModuleScript',{'Utils'}},{3,'ModuleScript',{'AcrylicBlur'}}}},{7,'Folder',{'Components'},{{11,'ModuleScript',{'Notification'}},{15,'ModuleScript',{'TitleBar'}},{12,'ModuleScript',{'Section'}},{10,'ModuleScript',{'Element'}},{9,'ModuleScript',{'Dialog'}},{13,'ModuleScript',{'Tab'}},{14,'ModuleScript',{'Textbox'}},{8,'ModuleScript',{'Button'}},{16,'ModuleScript',{'Window'}}}},{17,'ModuleScript',{'Creator'}}}}}local aa={function()local c,d,e,f,g=b(1)local h,i,j=game:GetService'RunService',game:GetService'Players'.LocalPlayer,d local k,l,m,n=e(j.Creator),e(j.Elements),e(j.Acrylic),j.Components local o,p,q=e(n.Notification),k.New,protectgui or(syn and syn.protect_gui)or function()end local r=p('ScreenGui',{Parent=h:IsStudio()and i.PlayerGui or game:GetService'CoreGui'})q(r)o:Init(r)local s={Version='0.0.2',OpenFrames={},Options={},Themes=e(j.Themes).Names,Window=nil,Unloaded=false,Theme='Dark',DialogOpen=false,UseAcrylic=false,Acrylic=false,Transparency=false,MinimizeKeybind=nil,MinimizeKey=Enum.KeyCode.LeftControl,GUI=r}function s.SafeCallback(t,u,...)if not u then return end local v,w=pcall(u,...)if not v then local x,y=w:find':%d+: 'if not y then return s:Notify{Title='Interface',Content='Callback error',SubContent=w,Duration=5}end return s:Notify{Title='Interface',Content='Callback error',SubContent=w:sub(y+1),Duration=5}end end function s.Round(t,u,v)if v==0 then return math.floor(u)end u=tostring(u)return u:find'%.'and tonumber(u:sub(1,u:find'%.'+v))or u end local t=e(j.Icons).Init(k.New,'Text')s.Icons=t function s.GetIcon(u,v)return t.GetIcon(v)end local u={}u.__index=u u.__namecall=function(v,w,...)return u[w](...)end for v,w in ipairs(l)do u['Add'..w.__type]=function(x,y,z)w.Container=x.Container w.Type=x.Type w.ScrollFrame=x.ScrollFrame w.Library=s return w:New(y,z)end end s.Elements=u function s.CreateWindow(v,w)assert(w.Title,'Window - Missing Title')if s.Window then print'You cannot create more than one window.'return end s.MinimizeKey=w.MinimizeKey or Enum.KeyCode.LeftControl s.UseAcrylic=w.Acrylic or false s.Acrylic=w.Acrylic or false s.Theme=w.Theme or'Dark's.Transparency=w.Transparency or false if w.Acrylic then m.init()end local x=e(n.Window){Parent=r,Size=w.Size,Title=w.Title,SubTitle=w.SubTitle,SubTitlePosition=w.SubTitlePosition,TabWidth=w.TabWidth,TabStyle=w.TabStyle,MinimizeButton=w.MinimizeButton or false,MinimizeButtonImage=w.MinimizeButtonImage,MinimizeButtonSize=w.MinimizeButtonSize}s.Window=x s:SetTheme(s.Theme)s:ToggleTransparency(s.Transparency)return x end function s.SetTheme(v,w)if s.Window and table.find(s.Themes,w)then s.Theme=w k.UpdateTheme()end end function s.Destroy(v)if s.Window then s.Unloaded=true if s.UseAcrylic then s.Window.AcrylicPaint.Model:Destroy()end if s.Window.MinimizeGui then s.Window.MinimizeGui:Destroy()end k.Disconnect()s.GUI:Destroy()end end function s.ToggleAcrylic(v,w)if s.Window then if s.UseAcrylic then s.Acrylic=w s.Window.AcrylicPaint.Model.Transparency=w and 0.98 or 1 if w then m.Enable()else m.Disable()end end end end function s.ToggleTransparency(v,w)if s.Window then s.Window.AcrylicPaint.Frame.Background.BackgroundTransparency=w and 0.35 or 0 local x,y,z=w and 1 or 0,w and 0.7 or 0,function(x,y)if x then x.BackgroundTransparency=y for z,A in ipairs(x:GetChildren())do if A:IsA'Frame'and string.find(A.Name,'Cover')then A.BackgroundTransparency=y end end end end z(s.Window.SidebarBackground,x)z(s.Window.ContentBackground,y)end end function s.Notify(v,w)return o:New(w)end if getgenv then getgenv().Fluent=s end return s end,function()local c,d,e,f,g=b(2)local h={AcrylicBlur=e(d.AcrylicBlur),CreateAcrylic=e(d.CreateAcrylic),AcrylicPaint=e(d.AcrylicPaint)}function h.init()local i=Instance.new'DepthOfFieldEffect'i.FarIntensity=0 i.InFocusRadius=0.1 i.NearIntensity=1 local j={}function h.Enable()for k,l in pairs(j)do l.Enabled=false end i.Parent=game:GetService'Lighting'end function h.Disable()for k,l in pairs(j)do l.Enabled=l.enabled end i.Parent=nil end local k=function()local k=function(k)if k:IsA'DepthOfFieldEffect'then j[k]={enabled=k.Enabled}end end for l,m in pairs(game:GetService'Lighting':GetChildren())do k(m)end if game:GetService'Workspace'.CurrentCamera then for l,m in pairs(game:GetService'Workspace'.CurrentCamera:GetChildren())do k(m)end end end k()h.Enable()end return h end,function()local c,d,e,f,g=b(3)local h,i,j,k=e(d.Parent.Parent.Creator),e(d.Parent.CreateAcrylic),unpack(e(d.Parent.Utils))local l,m=game:GetService'RunService',Instance.new('Folder',game:GetService'Workspace'.CurrentCamera)local n=function(n)local o={}n=n or 0.001 local p,q={topLeft=Vector2.new(),topRight=Vector2.new(),bottomRight=Vector2.new()},i()q.Parent=m local r,s,t=function(r,s)p.topLeft=s p.topRight=s+Vector2.new(r.X,0)p.bottomRight=s+r end,function()local r=game:GetService'Workspace'.CurrentCamera if r then r=r.CFrame end local s=r if not s then s=CFrame.new()end local t,u,v,w=s,p.topLeft,p.topRight,p.bottomRight local x,y,z=j(u,n),j(v,n),j(w,n)local A,B=(y-x).Magnitude,(y-z).Magnitude q.CFrame=CFrame.fromMatrix((x+z)/2,t.XVector,t.YVector,t.ZVector)q.Mesh.Scale=Vector3.new(A,B,0)end,false local u,v=function(u)local v=k()local w,x=u.AbsoluteSize-Vector2.new(v,v),u.AbsolutePosition+Vector2.new(v/2,v/2)r(w,x)if not t then t=true task.defer(function()t=false s()end)end end,function()local u=game:GetService'Workspace'.CurrentCamera if not u then return end local v=false local w=function()v=true end table.insert(o,u:GetPropertyChangedSignal'CFrame':Connect(w))table.insert(o,u:GetPropertyChangedSignal'ViewportSize':Connect(w))table.insert(o,u:GetPropertyChangedSignal'FieldOfView':Connect(w))local x=l.RenderStepped:Connect(function()if v then v=false s()end end)table.insert(o,x)task.spawn(s)end q.Destroying:Connect(function()for w,x in o do pcall(function()x:Disconnect()end)end end)v()return u,q end return function(o)local p,q,r={},n(o)local s=h.New('Frame',{BackgroundTransparency=1,Size=UDim2.fromScale(1,1)})h.AddSignal(s:GetPropertyChangedSignal'AbsolutePosition',function()q(s)end)h.AddSignal(s:GetPropertyChangedSignal'AbsoluteSize',function()q(s)end)p.AddParent=function(t)h.AddSignal(t:GetPropertyChangedSignal'Visible',function()p.SetVisibility(t.Visible)end)end p.SetVisibility=function(t)r.Transparency=t and 0.98 or 1 end p.Frame=s p.Model=r return p end end,function()local c,d,e,f,g=b(4)local h,i=e(d.Parent.Parent.Creator),e(d.Parent.AcrylicBlur)local j=h.New return function()local k={}k.Frame=j('Frame',{Size=UDim2.fromScale(1,1),BackgroundTransparency=0.9,BackgroundColor3=Color3.fromRGB(255,255,255),BorderSizePixel=0},{j('ImageLabel',{Image='rbxassetid://8992230677',ScaleType='Slice',SliceCenter=Rect.new(Vector2.new(99,99),Vector2.new(99,99)),AnchorPoint=Vector2.new(0.5,0.5),Size=UDim2.new(1,120,1,116),Position=UDim2.new(0.5,0,0.5,0),BackgroundTransparency=1,ImageColor3=Color3.fromRGB(0,0,0),ImageTransparency=0.7}),j('UICorner',{CornerRadius=UDim.new(0,8)}),j('Frame',{BackgroundTransparency=0.45,Size=UDim2.fromScale(1,1),Name='Background',ThemeTag={BackgroundColor3='AcrylicMain'}},{j('UICorner',{CornerRadius=UDim.new(0,8)})}),j('Frame',{BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=0.4,Size=UDim2.fromScale(1,1)},{j('UICorner',{CornerRadius=UDim.new(0,8)}),j('UIGradient',{Rotation=90,ThemeTag={Color='AcrylicGradient'}})}),j('ImageLabel',{Image='rbxassetid://9968344105',ImageTransparency=0.98,ScaleType=Enum.ScaleType.Tile,TileSize=UDim2.new(0,128,0,128),Size=UDim2.fromScale(1,1),BackgroundTransparency=1},{j('UICorner',{CornerRadius=UDim.new(0,8)})}),j('ImageLabel',{Image='rbxassetid://9968344227',ImageTransparency=0.9,ScaleType=Enum.ScaleType.Tile,TileSize=UDim2.new(0,128,0,128),Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ThemeTag={ImageTransparency='AcrylicNoise'}},{j('UICorner',{CornerRadius=UDim.new(0,8)})}),j('Frame',{BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ZIndex=2},{j('UICorner',{CornerRadius=UDim.new(0,8)}),j('UIStroke',{Transparency=0.5,Thickness=1,ThemeTag={Color='AcrylicBorder'}})})})local l if e(d.Parent.Parent).UseAcrylic then l=i()l.Frame.Parent=k.Frame k.Model=l.Model k.AddParent=l.AddParent k.SetVisibility=l.SetVisibility end return k end end,function()local c,d,e,f,g=b(5)local h=d.Parent.Parent local i=e(h.Creator)local j=function()local j=i.New('Part',{Name='Body',Color=Color3.new(0,0,0),Material=Enum.Material.Glass,Size=Vector3.new(1,1,0),Anchored=true,CanCollide=false,Locked=true,CastShadow=false,Transparency=0.98},{i.New('SpecialMesh',{MeshType=Enum.MeshType.Brick,Offset=Vector3.new(0,0,-1E-6)})})return j end return j end,function()local c,d,e,f,g=b(6)local h,i=function(h,i,j,k,l)return(h-i)*(l-k)/(j-i)+k end,function(h,i)local j=game:GetService'Workspace'.CurrentCamera:ScreenPointToRay(h.X,h.Y)return j.Origin+j.Direction*i end local j=function()local j=game:GetService'Workspace'.CurrentCamera.ViewportSize.Y return h(j,0,2560,8,56)end return{i,j}end,[8]=function()local c,d,e,f,g=b(8)local h=d.Parent.Parent local i=e(h.Creator)local j=i.New return function(k,l)l=l or false local m={}m.Title=j('TextLabel',{FontFace=Font.new'rbxasset://fonts/families/GothamSSm.json',TextColor3=Color3.fromRGB(200,200,200),TextSize=16,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Center,TextYAlignment=Enum.TextYAlignment.Center,BackgroundColor3=Color3.fromRGB(255,255,255),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Size=UDim2.fromScale(1,1),ThemeTag={TextColor3='Text'}})m.HoverFrame=j('Frame',{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ThemeTag={BackgroundColor3='Hover'}},{j('UICorner',{CornerRadius=UDim.new(0,4)})})m.Frame=j('TextButton',{Size=UDim2.new(0,0,0,32),Parent=k,ThemeTag={BackgroundColor3='DialogButton'}},{j('UICorner',{CornerRadius=UDim.new(0,4)}),j('UIStroke',{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Transparency=0.65,ThemeTag={Color='DialogButtonBorder'}}),m.HoverFrame,m.Title})local n,o=i.SpringMotor(1,m.HoverFrame,'BackgroundTransparency',l)i.AddSignal(m.Frame.MouseEnter,function()o(0.97)end)i.AddSignal(m.Frame.MouseLeave,function()o(1)end)i.AddSignal(m.Frame.MouseButton1Down,function()o(1)end)i.AddSignal(m.Frame.MouseButton1Up,function()o(0.97)end)return m end end,[9]=function()local c,d,e,f,g=b(9)local h=d.Parent.Parent local i=e(h.Creator)local j,k=i.New,{Window=nil}function k.Init(l,m)k.Window=m return k end function k.Create(l)local m={Buttons=0}m.TintFrame=j('TextButton',{Text='',Size=UDim2.fromScale(1,1),BackgroundColor3=Color3.fromRGB(0,0,0),BackgroundTransparency=1,Parent=k.Window.Root},{j('UICorner',{CornerRadius=UDim.new(0,8)})})local n,o=i.SpringMotor(1,m.TintFrame,'BackgroundTransparency',true)m.ButtonHolder=j('Frame',{Size=UDim2.new(1,-40,1,-40),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),BackgroundTransparency=1},{j('UIListLayout',{Padding=UDim.new(0,10),FillDirection=Enum.FillDirection.Horizontal,HorizontalAlignment=Enum.HorizontalAlignment.Right,SortOrder=Enum.SortOrder.LayoutOrder})})m.ButtonHolderFrame=j('Frame',{Size=UDim2.new(1,0,0,70),Position=UDim2.new(0,0,1,-70),BackgroundTransparency=1},{m.ButtonHolder})m.Title=j('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),Text='Dialog',TextColor3=Color3.fromRGB(240,240,240),TextSize=22,TextXAlignment=Enum.TextXAlignment.Left,Size=UDim2.new(1,0,0,24),Position=UDim2.fromOffset(24,24),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,ThemeTag={TextColor3='Text'}})m.Scale=j('UIScale',{Scale=1})local p,q=i.SpringMotor(1.1,m.Scale,'Scale')m.Root=j('CanvasGroup',{Size=UDim2.fromOffset(300,165),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),GroupTransparency=1,Parent=m.TintFrame,ThemeTag={BackgroundColor3='Dialog'}},{j('UICorner',{CornerRadius=UDim.new(0,8)}),j('UIStroke',{Transparency=0.5,ThemeTag={Color='DialogBorder'}}),m.Scale,m.Title,m.ButtonHolderFrame})local r,s=i.SpringMotor(1,m.Root,'GroupTransparency')function m.Open(t)e(h).DialogOpen=true m.Scale.Scale=1.1 o(0.75)s(0)q(1)end function m.Close(t)e(h).DialogOpen=false o(1)s(1)q(1.1)m.Root.UIStroke:Destroy()task.wait(0.15)m.TintFrame:Destroy()end function m.Button(t,u,v)m.Buttons=m.Buttons+1 u=u or'Button'v=v or function()end local w=e(h.Components.Button)(m.ButtonHolder,true)w.Title.Text=u for x,y in next,m.ButtonHolder:GetChildren()do if y:IsA'TextButton'then y.Size=UDim2.new(1/m.Buttons,-(((m.Buttons-1)*10)/m.Buttons),0,36)end end i.AddSignal(w.Frame.MouseButton1Click,function()e(h):SafeCallback(v)pcall(function()m:Close()end)end)return w end return m end return k end,[10]=function()local c,d,e,f,g=b(10)local h=d.Parent.Parent local i=e(h.Creator)local j=i.New return function(k,l,m,n)local o={}o.TitleLabel=j('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),Text=k,TextColor3=Color3.fromRGB(240,240,240),TextSize=16,TextXAlignment=Enum.TextXAlignment.Left,Size=UDim2.new(1,0,0,16),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,ThemeTag={TextColor3='Text'}})o.DescLabel=j('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold,Enum.FontStyle.Normal),Text=l,TextColor3=Color3.fromRGB(200,200,200),TextSize=14,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,BackgroundColor3=Color3.fromRGB(255,255,255),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Size=UDim2.new(1,0,0,14),ThemeTag={TextColor3='SubText'}})o.LabelHolder=j('Frame',{AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-28,0,0)},{j('UIListLayout',{SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center}),j('UIPadding',{PaddingBottom=UDim.new(0,13),PaddingTop=UDim.new(0,13)}),o.TitleLabel,o.DescLabel})o.Border=j('UIStroke',{Transparency=0.3,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Color=Color3.fromRGB(0,0,0),ThemeTag={Color='ElementBorder'}})o.Frame=j('TextButton',{Size=UDim2.new(1,0,0,0),BackgroundTransparency=0.89,BackgroundColor3=Color3.fromRGB(130,130,130),Parent=m,AutomaticSize=Enum.AutomaticSize.Y,Text='',LayoutOrder=7,ThemeTag={BackgroundColor3='Element',BackgroundTransparency='ElementTransparency'}},{j('UICorner',{CornerRadius=UDim.new(0,8)}),o.Border,o.LabelHolder})function o.SetTitle(p,q)o.TitleLabel.Text=q end function o.SetDesc(p,q)if q==nil then q=''end if q==''then o.DescLabel.Visible=false else o.DescLabel.Visible=true end o.DescLabel.Text=q end function o.Destroy(p)o.Frame:Destroy()end o:SetTitle(k)o:SetDesc(l)if n then i.CreateRipple(o.Frame)local p,q=i.SpringMotor(i.GetThemeProperty'ElementTransparency',o.Frame,'BackgroundTransparency',false,true)i.AddSignal(o.Frame.MouseEnter,function()q(i.GetThemeProperty'ElementTransparency'-i.GetThemeProperty'HoverChange')end)i.AddSignal(o.Frame.MouseLeave,function()q(i.GetThemeProperty'ElementTransparency')end)i.AddSignal(o.Frame.MouseButton1Down,function()q(i.GetThemeProperty'ElementTransparency'+i.GetThemeProperty'HoverChange')end)i.AddSignal(o.Frame.MouseButton1Up,function()q(i.GetThemeProperty'ElementTransparency'-i.GetThemeProperty'HoverChange')end)end return o end end,[11]=function()local c,d,e,f,g=b(11)local h=d.Parent.Parent local i,j,k,l=e(h.Packages.Flipper),e(h.Creator),e(h.Icons),game:GetService'TweenService'local m,n,o=i.Spring.new,j.New,{}function o.Init(p,q)o.Holder=n('Frame',{Position=UDim2.new(1,-30,1,-30),Size=UDim2.new(0,310,1,-30),AnchorPoint=Vector2.new(1,1),BackgroundTransparency=1,Parent=q},{n('UIListLayout',{HorizontalAlignment=Enum.HorizontalAlignment.Center,SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Bottom,Padding=UDim.new(0,20)})})end function o.New(p,q)q.Title=q.Title or'Title'q.Content=q.Content or'Content'q.SubContent=q.SubContent or''q.Duration=q.Duration or nil q.Buttons=q.Buttons or{}local r={Closed=false}r.Title=n('TextLabel',{Position=UDim2.new(0,14,0,17),Text=q.Title,RichText=true,TextColor3=Color3.fromRGB(255,255,255),TextTransparency=0,FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold),TextSize=15,TextXAlignment='Left',TextYAlignment='Center',Size=UDim2.new(1,-12,0,12),TextWrapped=true,BackgroundTransparency=1,ThemeTag={TextColor3='Text'}})r.ContentLabel=n('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold),Text=q.Content,TextColor3=Color3.fromRGB(240,240,240),TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,AutomaticSize=Enum.AutomaticSize.Y,Size=UDim2.new(1,0,0,14),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,TextWrapped=true,ThemeTag={TextColor3='Text'}})r.SubContentLabel=n('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold),Text=q.SubContent,TextColor3=Color3.fromRGB(240,240,240),TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,AutomaticSize=Enum.AutomaticSize.Y,Size=UDim2.new(1,0,0,14),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,TextWrapped=true,ThemeTag={TextColor3='SubText'}})r.LabelHolder=n('Frame',{AutomaticSize=Enum.AutomaticSize.Y,BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,Position=UDim2.fromOffset(14,40),Size=UDim2.new(1,-28,0,0)},{n('UIListLayout',{SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center,Padding=UDim.new(0,3)}),r.ContentLabel,r.SubContentLabel})r.CloseButton=n('TextButton',{Text='',Position=UDim2.new(1,-14,0,13),Size=UDim2.fromOffset(20,20),AnchorPoint=Vector2.new(1,0),BackgroundTransparency=1},{(function()local s=k.Image{Icon='lucide:x',Size=UDim2.fromOffset(16,16),Colors={'Text'}}s.IconFrame.Position=UDim2.fromScale(0.5,0.5)s.IconFrame.AnchorPoint=Vector2.new(0.5,0.5)return s.IconFrame end)()})r.Root=n('Frame',{BackgroundTransparency=0,Size=UDim2.new(1,0,1,0),Position=UDim2.fromScale(1,0),ThemeTag={BackgroundColor3='Dialog'}},{n('UICorner',{CornerRadius=UDim.new(0,8)}),n('UIStroke',{Transparency=0.5,ThemeTag={Color='DialogBorder'}}),r.Title,r.CloseButton,r.LabelHolder})if q.Content==''then r.ContentLabel.Visible=false end if q.SubContent==''then r.SubContentLabel.Visible=false end r.Holder=n('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,200),Parent=o.Holder},{r.Root})local s=n('Frame',{Size=UDim2.new(1,-28,0,4),Position=UDim2.new(0,14,1,-12),BorderSizePixel=0,BackgroundTransparency=0.8,Parent=r.Root,ThemeTag={BackgroundColor3='Accent'}},{n('UICorner',{CornerRadius=UDim.new(1,0)})})local t,u=n('Frame',{Size=UDim2.new(1,0,1,0),BorderSizePixel=0,Parent=s,ThemeTag={BackgroundColor3='Accent'}},{n('UICorner',{CornerRadius=UDim.new(1,0)})}),i.GroupMotor.new{Scale=1,Offset=60}u:onStep(function(v)r.Root.Position=UDim2.new(v.Scale,v.Offset,0,0)end)j.AddSignal(r.CloseButton.MouseButton1Click,function()r:Close()end)function r.Open(v)local w=r.LabelHolder.AbsoluteSize.Y r.Holder.Size=UDim2.new(1,0,0,64+w)u:setGoal{Scale=m(0,{frequency=5}),Offset=m(0,{frequency=5})}end function r.Close(v)if not r.Closed then r.Closed=true task.spawn(function()u:setGoal{Scale=m(1,{frequency=5}),Offset=m(60,{frequency=5})}task.wait(0.4)r.Holder:Destroy()end)end end r:Open()if q.Duration then local v=l:Create(t,TweenInfo.new(q.Duration,Enum.EasingStyle.Linear),{Size=UDim2.new(0,0,1,0)})v:Play()task.delay(q.Duration,function()r:Close()end)else s.Visible=false end return r end return o end,[12]=function()local c,d,e,f,g=b(12)local h=d.Parent.Parent local i=e(h.Creator)local j=i.New return function(k,l,m)local n,o={},{Left='Left',Center='Center',Right='Right'}m=o[m]or o.Left n.Layout=j('UIListLayout',{Padding=UDim.new(0,5)})n.Container=j('Frame',{Size=UDim2.new(1,0,0,26),Position=UDim2.fromOffset(0,27),BackgroundTransparency=1},{n.Layout})n.Root=j('Frame',{BackgroundTransparency=1,Size=UDim2.new(1,0,0,26),LayoutOrder=7,Parent=l},{j('TextLabel',{RichText=true,Text=k,TextTransparency=0,FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),TextSize=18,TextXAlignment=m,TextYAlignment='Center',Size=UDim2.new(1,-16,0,18),Position=UDim2.fromOffset(0,2),ThemeTag={TextColor3='Text'}}),n.Container})i.AddSignal(n.Layout:GetPropertyChangedSignal'AbsoluteContentSize',function()n.Container.Size=UDim2.new(1,0,0,n.Layout.AbsoluteContentSize.Y)n.Root.Size=UDim2.new(1,0,0,n.Layout.AbsoluteContentSize.Y+28)end)return n end end,[13]=function()local c,d,e,f,g=b(13)local h=d.Parent.Parent local i,j,k,l=e(h.Packages.Flipper),e(h.Creator),e(h.Icons),game:GetService'TweenService'local m,n,o,p=j.New,i.Spring.new,h.Components,{Window=nil,Tabs={},Containers={},SelectedTab=0,TabCount=0}function p.Init(q,r)p.Window=r return p end function p.GetCurrentTabPos(q)local r,s=p.Window.TabHolder.AbsolutePosition.Y,p.Tabs[p.SelectedTab].Frame.AbsolutePosition.Y return s-r end function p.New(q,r,s,t,u)u=u or{}local v,w=e(h),p.Window local x=v.Elements p.TabCount=p.TabCount+1 local y,z,A,B=p.TabCount,{Selected=false,Name=r,Type='Tab'},w.TabStyle=='Icons',k.Image{Icon=s,Size=UDim2.fromOffset(16,16),Colors={'Tab'}}local C=B.IconFrame C.AnchorPoint=A and Vector2.new(0.5,0.5)or Vector2.new(0,0.5)C.Position=A and UDim2.new(0.5,0,0.5,0)or UDim2.new(0,12,0.5,0)local D,E=s and 32 or 12,10 local F=not A and m('TextLabel',{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,D,0.5,0),Text=r,RichText=true,TextColor3=Color3.fromRGB(255,255,255),TextTransparency=0,FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Medium,Enum.FontStyle.Normal),TextSize=13,TextXAlignment='Left',TextYAlignment='Center',Size=UDim2.new(1,-D-E,1,0),BackgroundTransparency=1,ThemeTag={TextColor3='Tab'}})or nil z.Frame=m('TextButton',{Size=UDim2.new(1,0,0,36),BackgroundTransparency=1,Parent=t,ThemeTag={BackgroundColor3='SelectedTabBackground'}},{m('UICorner',{CornerRadius=UDim.new(0,8)}),F,C})z.Hovered=false local G,H,I=function()if not F then return end if z.Badge and z.Badge.Frame then local G=z.Badge.Frame.AbsoluteSize.X F.Size=UDim2.new(1,-D-E-G-6,1,0)else F.Size=UDim2.new(1,-D-E,1,0)end end,m('UIListLayout',{Padding=UDim.new(0,5),SortOrder=Enum.SortOrder.LayoutOrder}),m('TextLabel',{RichText=true,Text=r,FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),TextSize=22,TextXAlignment='Left',TextYAlignment='Center',Size=UDim2.new(1,0,0,32),BackgroundTransparency=1,LayoutOrder=-1,ThemeTag={TextColor3='Text'}})z.ContainerFrame=m('ScrollingFrame',{Size=UDim2.new(1,0,1,-16),Position=UDim2.fromOffset(0,8),BackgroundTransparency=1,Parent=w.ContainerHolder,Visible=false,BottomImage='rbxassetid://6889812791',MidImage='rbxassetid://6889812721',TopImage='rbxassetid://6276641225',ScrollBarImageColor3=Color3.fromRGB(255,255,255),ScrollBarImageTransparency=0.95,ScrollBarThickness=3,BorderSizePixel=0,CanvasSize=UDim2.fromScale(0,0),ScrollingDirection=Enum.ScrollingDirection.Y},{H,I,m('UIPadding',{PaddingRight=UDim.new(0,10),PaddingLeft=UDim.new(0,1),PaddingTop=UDim.new(0,8),PaddingBottom=UDim.new(0,8)})})j.AddSignal(H:GetPropertyChangedSignal'AbsoluteContentSize',function()z.ContainerFrame.CanvasSize=UDim2.new(0,0,0,H.AbsoluteContentSize.Y+20)end)z.Motor,z.SetTransparency=j.SpringMotor(1,z.Frame,'BackgroundTransparency')j.CreateRipple(z.Frame)j.AddSignal(z.Frame.MouseEnter,function()z.Hovered=true if not z.Selected then z.SetTransparency(0.92)end end)j.AddSignal(z.Frame.MouseLeave,function()z.Hovered=false if not z.Selected then z.SetTransparency(1)end end)j.AddSignal(z.Frame.MouseButton1Down,function()if not z.Selected then z.SetTransparency(0.85)end end)j.AddSignal(z.Frame.MouseButton1Up,function()if not z.Selected then z.SetTransparency(z.Hovered and 0.92 or 1)end end)j.AddSignal(z.Frame.MouseButton1Click,function()p:SelectTab(y)end)p.Containers[y]=z.ContainerFrame p.Tabs[y]=z z.Container=z.ContainerFrame z.ScrollFrame=z.Container function z.AddSection(J,K)if type(K)=='string'then K={Title=K}end local L,M=e(o.Section)(K.Title,z.Container,K.Justify),{Type='Section'}M.Container=L.Container M.ScrollFrame=z.Container setmetatable(M,x)return M end function z.AddBadge(J,K)if J.Badge then J.Badge:Destroy()end K=K or{}local L,M=K.Color,K.TextColor local N,O=(L==nil),typeof(L)=='ColorSequence'if not N and not M then if O then local P,Q=0,L.Keypoints for R,S in ipairs(Q)do local T=S.Value P=P+(0.299*T.R+0.587*T.G+0.114*T.B)end local R=P/#Q if R>0.55 then M=Color3.fromRGB(30,30,30)else M=Color3.fromRGB(255,255,255)end else local P,Q,R=L.R,L.G,L.B local S=0.299*P+0.587*Q+0.114*R if S>0.55 then M=Color3.fromRGB(30,30,30)else M=Color3.fromRGB(255,255,255)end end end local P={m('UICorner',{CornerRadius=UDim.new(1,0)}),m('UIPadding',{PaddingLeft=UDim.new(0,4),PaddingRight=UDim.new(0,4),PaddingTop=UDim.new(0,2),PaddingBottom=UDim.new(0,2)}),m('UIListLayout',{Padding=UDim.new(0,3),FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,HorizontalAlignment=Enum.HorizontalAlignment.Center})}if O then table.insert(P,m('UIGradient',{Color=L,Rotation=K.Rotation or 0}))end if K.Icon then local Q=k.Image{Icon=K.Icon,Size=UDim2.fromOffset(10,10),Colors={M or(N and'Accent')or Color3.fromRGB(255,255,255)}}table.insert(P,Q.IconFrame)end local Q,R if M then Q=M R=nil elseif N then Q=j.GetThemeProperty'Accent'R={TextColor3='Accent'}else Q=Color3.fromRGB(255,255,255)R=nil end table.insert(P,m('TextLabel',{Text=K.Title or'',FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),TextSize=12,TextColor3=Q,ThemeTag=R,BackgroundTransparency=1,Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY}))local S,T if A then T=Vector2.new(1,0)S=UDim2.new(1,-4,0,4)else T=Vector2.new(1,0.5)S=UDim2.new(1,-8,0.5,0)end local U if N then U=m('Frame',{Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY,BackgroundColor3=j.GetThemeProperty'Accent',BackgroundTransparency=0.89,ThemeTag={BackgroundColor3='Accent'},AnchorPoint=T,Position=S,Parent=J.Frame},P)else U=m('Frame',{Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY,BackgroundColor3=O and Color3.fromRGB(255,255,255)or L,BackgroundTransparency=K.BackgroundTransparency or 0,AnchorPoint=T,Position=S,Parent=J.Frame},P)end local V={Frame=U}function V.Destroy(W)U:Destroy()if z.Badge==V then z.Badge=nil end G()end function V.SetTitle(W,X)local Y=U:FindFirstChildOfClass'TextLabel'if Y then Y.Text=X end end function V.SetColor(W,X)local Y,Z,_=0,false if typeof(X)=='Color3'then _=X elseif typeof(X)=='ColorSequence'then _=X Z=true elseif typeof(X)=='table'then _=X.Color Y=X.Rotation or 0 Z=typeof(_)=='ColorSequence'end if not _ then return end local aa,ab,ac=(U:FindFirstChildOfClass'UIGradient')if Z then local ad,ae=0,_.Keypoints for af,ag in ipairs(ae)do local ah=ag.Value ad=ad+(0.299*ah.R+0.587*ah.G+0.114*ah.B)end local af=ad/#ae if af>0.55 then ab=Color3.fromRGB(30,30,30)else ab=Color3.fromRGB(255,255,255)end ac=ab if not aa then aa=m('UIGradient',{Parent=U})end aa.Enabled=true aa.Color=_ aa.Rotation=Y U.BackgroundColor3=Color3.fromRGB(255,255,255)U.BackgroundTransparency=(typeof(X)=='table'and X.BackgroundTransparency)or 0 else if aa then aa.Enabled=false end local ad,ae,af=_.R,_.G,_.B local ag=0.299*ad+0.587*ae+0.114*af if ag>0.55 then ab=Color3.fromRGB(30,30,30)else ab=Color3.fromRGB(255,255,255)end ac=ab U.BackgroundColor3=_ U.BackgroundTransparency=(typeof(X)=='table'and X.BackgroundTransparency)or 0 end local ad=U:FindFirstChildOfClass'TextLabel'if ad then ad.TextColor3=ab if j.Registry[ad]then j.Registry[ad].Properties.TextColor3=nil end end local ae=U:FindFirstChildOfClass'ImageLabel'if ae then ae.ImageColor3=ab if j.Registry[ae]then j.Registry[ae].Properties.ImageColor3=nil end end if j.Registry[U]then j.Registry[U].Properties.BackgroundColor3=nil end end J.Badge=V j.AddSignal(U:GetPropertyChangedSignal'AbsoluteSize',function()G()end)G()return V end setmetatable(z,x)return z end function p.SelectTab(aa,ab)local ac=p.Window if p.SelectedTab==ab then return end p.SelectedTab=ab for ad,ae in next,p.Tabs do ae.SetTransparency(1)ae.Selected=false j.OverrideTag(ae.Frame,{BackgroundColor3='SelectedTabBackground'})local af,ag=ae.Frame:FindFirstChildOfClass'TextLabel',ae.Frame:FindFirstChild'IconFrame'if af then j.OverrideTag(af,{TextColor3='Tab'})end if ag and ag:FindFirstChild'Icon'then j.OverrideTag(ag.Icon,{ImageColor3='Tab'})end end j.OverrideTag(p.Tabs[ab].Frame,{BackgroundColor3='Accent'})p.Tabs[ab].SetTransparency(0.84)p.Tabs[ab].Selected=true local ad,ae=p.Tabs[ab].Frame:FindFirstChildOfClass'TextLabel',p.Tabs[ab].Frame:FindFirstChild'IconFrame'if ad then j.OverrideTag(ad,{TextColor3='Tab'})end if ae and ae:FindFirstChild'Icon'then j.OverrideTag(ae.Icon,{ImageColor3='Accent'})end if ac.SidebarIndicator then local af=p.Tabs[ab].Frame local ag,ah=af.AbsolutePosition.Y,ac.Root.AbsolutePosition.Y local q=ag-ah+af.AbsoluteSize.Y/2 l:Create(ac.SidebarIndicator,TweenInfo.new(0.18,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{Position=UDim2.fromOffset(0,q),BackgroundTransparency=0}):Play()end for af,ag in next,p.Containers do ag.Visible=false end p.Containers[ab].Visible=true end return p end,[14]=function()local aa,ab,ac,ad,ae=b(14)local af,ag=game:GetService'TextService',ab.Parent.Parent local ah=ac(ag.Creator)local c=ah.New return function(d,e)e=e or false local f={}f.Input=c('TextBox',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold,Enum.FontStyle.Normal),TextColor3=Color3.fromRGB(200,200,200),TextSize=15,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Center,BackgroundColor3=Color3.fromRGB(255,255,255),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Size=UDim2.fromScale(1,1),Position=UDim2.fromOffset(10,0),ThemeTag={TextColor3='Text',PlaceholderColor3='SubText'}})f.Container=c('Frame',{BackgroundTransparency=1,ClipsDescendants=true,Position=UDim2.new(0,6,0,0),Size=UDim2.new(1,-12,1,0)},{f.Input})f.Indicator=c('Frame',{Size=UDim2.new(1,-16,0,1),Position=UDim2.new(0,8,1,-1),AnchorPoint=Vector2.new(0,1),BackgroundTransparency=e and 0.5 or 0,ThemeTag={BackgroundColor3=e and'InputIndicator'or'DialogInputLine'}})f.Frame=c('Frame',{Size=UDim2.new(0,0,0,30),BackgroundTransparency=e and 0.9 or 0,Parent=d,ThemeTag={BackgroundColor3=e and'Input'or'DialogInput'}},{c('UICorner',{CornerRadius=UDim.new(0,8)}),c('UIStroke',{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,Transparency=e and 0.5 or 0.65,ThemeTag={Color=e and'InElementBorder'or'DialogButtonBorder'}}),f.Indicator,f.Container})local g=false local h=function()g=false local h,i=2,f.Container.AbsoluteSize.X if not f.Input:IsFocused()or f.Input.TextBounds.X<=i-2*h then f.Input.Position=UDim2.new(0,h,0,0)else local j=f.Input.CursorPosition if j~=-1 then local k=string.sub(f.Input.Text,1,j-1)local l=af:GetTextSize(k,f.Input.TextSize,f.Input.Font,Vector2.new(math.huge,math.huge)).X local m=f.Input.Position.X.Offset+l if m<h then f.Input.Position=UDim2.fromOffset(h-l,0)elseif m>i-h-1 then f.Input.Position=UDim2.fromOffset(i-l-h-1,0)end end end end local i=function()if not g then g=true task.defer(h)end end task.spawn(h)ah.AddSignal(f.Input:GetPropertyChangedSignal'Text',i)ah.AddSignal(f.Input:GetPropertyChangedSignal'CursorPosition',i)ah.AddSignal(f.Input.Focused,function()h()f.Indicator.Size=UDim2.new(1,-16,0,2)f.Indicator.Position=UDim2.new(0,8,1,-1)f.Indicator.BackgroundTransparency=0 ah.OverrideTag(f.Frame,{BackgroundColor3=e and'InputFocused'or'DialogHolder'})ah.OverrideTag(f.Indicator,{BackgroundColor3='Accent'})end)ah.AddSignal(f.Input.FocusLost,function()h()f.Indicator.Size=UDim2.new(1,-16,0,1)f.Indicator.Position=UDim2.new(0,8,1,-1)f.Indicator.BackgroundTransparency=0.5 ah.OverrideTag(f.Frame,{BackgroundColor3=e and'Input'or'DialogInput'})ah.OverrideTag(f.Indicator,{BackgroundColor3=e and'InputIndicator'or'DialogInputLine'})end)return f end end,[15]=function()local aa,ab,ac,ad,ae=b(15)local af=ab.Parent.Parent local ag,ah=ac(af.Creator),ac(af.Icons)local c,d=ag.New,ag.AddSignal return function(e)local f={}f.TagsFrame=c('Frame',{Name='Tags',Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY,BackgroundTransparency=1,LayoutOrder=3},{c('UIListLayout',{Padding=UDim.new(0,6),FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center})})local g,h,i=ac(af),e.SubTitlePosition=='Below',40 f.TitleLabel=c('TextLabel',{RichText=true,Text=e.Title,FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),TextSize=e.TitleSize or 17,TextXAlignment='Left',TextYAlignment='Center',Size=h and UDim2.new(0,0,0,16)or UDim2.fromScale(0,1),AutomaticSize=h and Enum.AutomaticSize.X or Enum.AutomaticSize.X,BackgroundTransparency=1,ThemeTag={TextColor3='Text'}})f.SubTitleLabel=c('TextLabel',{RichText=true,Text=e.SubTitle,TextTransparency=0.4,FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold,Enum.FontStyle.Normal),TextSize=h and 13 or 15,TextXAlignment='Left',TextYAlignment='Center',Size=h and UDim2.new(0,0,0,12)or UDim2.fromScale(0,1),AutomaticSize=h and Enum.AutomaticSize.X or Enum.AutomaticSize.X,BackgroundTransparency=1,ThemeTag={TextColor3='Text'}})local j=function(j,k)local l=ah.Icon2(k)if l then local m=typeof(l)=='string'and string.find(l,'rbxassetid://')if m then j.Image=l j.ImageRectSize=Vector2.new(0,0)j.ImageRectOffset=Vector2.new(0,0)else j.Image=l[1]or''if l[2]then j.ImageRectSize=l[2].ImageRectSize j.ImageRectOffset=l[2].ImageRectPosition end end end end local k=function(k,l,m,n,o,p)local q,r={Callback=n or function()end},ah.Image{Icon=k,Size=UDim2.fromOffset(p or 14,p or 14),Colors={'Text'}}local s=r.IconFrame s.Position=UDim2.fromScale(0.5,0.5)s.AnchorPoint=Vector2.new(0.5,0.5)s.Name='Icon'q.SetIcon=function(t)j(s,t)end q.Frame=c('TextButton',{Size=UDim2.new(0,30,1,-12),AnchorPoint=Vector2.new(1,0),BackgroundTransparency=1,Parent=m,Position=l,Text='',ThemeTag={BackgroundColor3='Text'}},{c('UICorner',{CornerRadius=UDim.new(1,0)}),s})local t,u=ag.SpringMotor(1,q.Frame,'BackgroundTransparency')if o then d(q.Frame.MouseEnter,function()q.Frame.BackgroundColor3=Color3.fromRGB(232,17,35)q.Frame.Icon.ImageColor3=Color3.fromRGB(255,255,255)u(0)end)d(q.Frame.MouseLeave,function()u(1,true)task.delay(0.15,function()if q.Frame.BackgroundTransparency>=0.99 then q.Frame.BackgroundColor3=ag.GetThemeProperty'Text'q.Frame.Icon.ImageColor3=ag.GetThemeProperty'Text'end end)end)d(q.Frame.MouseButton1Down,function()q.Frame.BackgroundColor3=Color3.fromRGB(175,10,25)u(0)end)d(q.Frame.MouseButton1Up,function()q.Frame.BackgroundColor3=Color3.fromRGB(232,17,35)u(0)end)else d(q.Frame.MouseEnter,function()u(0.92)end)d(q.Frame.MouseLeave,function()u(1,true)end)d(q.Frame.MouseButton1Down,function()u(0.88)end)d(q.Frame.MouseButton1Up,function()u(0.92)end)end d(q.Frame.MouseButton1Click,q.Callback)q.SetCallback=function(v)q.Callback=v end return q end f.Frame=c('Frame',{Size=UDim2.new(1,0,0,i),BackgroundTransparency=1,Parent=e.Parent},{c('Frame',{Size=UDim2.new(1,-110,1,0),Position=UDim2.new(0,16,0,0),BackgroundTransparency=1,ClipsDescendants=true},{c('UIListLayout',{Padding=UDim.new(0,10),FillDirection=Enum.FillDirection.Horizontal,SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center}),c('Frame',{Size=h and UDim2.new(0,0,1,-4)or UDim2.new(0,0,1,0),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1},{c('UIListLayout',{Padding=UDim.new(0,h and 2 or 6),FillDirection=h and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,SortOrder=Enum.SortOrder.LayoutOrder,VerticalAlignment=Enum.VerticalAlignment.Center}),f.TitleLabel,f.SubTitleLabel}),f.TagsFrame})})f.CloseButton=k('lucide:x',UDim2.new(1,-4,0,4),f.Frame,function()g.Window:Dialog{Title='Close',Content='Are you sure you want to unload the interface?',Buttons={{Title='Yes',Callback=function()g:Destroy()end},{Title='No'}}}end,true)f.MaxButton=k('lucide:square',UDim2.new(1,-38,0,4),f.Frame,function()e.Window.Maximize(not e.Window.Maximized)end,false,12)f.MinButton=k('lucide:minus',UDim2.new(1,-72,0,4),f.Frame,function()g.Window:Minimize()end)function f.AddTag(l,m)m=m or{}local n,o=m.Color,m.TextColor local p,q,r=(n==nil),typeof(n)=='ColorSequence',m.Transparent or m.BackgroundTransparency==1 if not p and not o and not r then if q then local s,t=0,n.Keypoints for u,v in ipairs(t)do local w=v.Value s=s+(0.299*w.R+0.587*w.G+0.114*w.B)end local u=s/#t if u>0.55 then o=Color3.fromRGB(30,30,30)else o=Color3.fromRGB(255,255,255)end else local s,t,u=n.R,n.G,n.B local v=0.299*s+0.587*t+0.114*u if v>0.55 then o=Color3.fromRGB(30,30,30)else o=Color3.fromRGB(255,255,255)end end end local s=math.clamp(m.Radius or 4,0,10)local t={c('UICorner',{CornerRadius=UDim.new(0,s)}),c('UIPadding',{PaddingLeft=UDim.new(0,6),PaddingRight=UDim.new(0,6),PaddingTop=UDim.new(0,3),PaddingBottom=UDim.new(0,3)}),c('UIListLayout',{Padding=UDim.new(0,4),FillDirection=Enum.FillDirection.Horizontal,VerticalAlignment=Enum.VerticalAlignment.Center,HorizontalAlignment=Enum.HorizontalAlignment.Center})}if q and not r then table.insert(t,c('UIGradient',{Color=n,Rotation=m.Rotation or 0}))end if m.Icon and(not r or m.ShowIconOnTransparent)then local u=ah.Image{Icon=m.Icon,Size=UDim2.fromOffset(12,12),Colors={o or(p and'Accent')or Color3.fromRGB(255,255,255)}}table.insert(t,u.IconFrame)end local u,v,w={}if r then if q then v=Color3.fromRGB(255,255,255)w=nil table.insert(u,c('UIGradient',{Color=n,Rotation=m.Rotation or 0}))else v=n or ag.GetThemeProperty'Accent'w=(n==nil)and{TextColor3='Accent'}or nil end else if o then v=o w=nil elseif p then v=ag.GetThemeProperty'Accent'w={TextColor3='Accent'}else v=Color3.fromRGB(255,255,255)w=nil end end table.insert(t,c('TextLabel',{Text=m.Title or'',FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),TextSize=13,TextColor3=v,ThemeTag=w,BackgroundTransparency=1,Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY},u))local x if r then x=c('Frame',{Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY,BackgroundTransparency=1,Parent=l.TagsFrame},t)elseif p then x=c('Frame',{Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY,BackgroundColor3=ag.GetThemeProperty'Accent',BackgroundTransparency=0.85,ThemeTag={BackgroundColor3='Accent'},Parent=l.TagsFrame},t)else x=c('Frame',{Size=UDim2.fromScale(0,0),AutomaticSize=Enum.AutomaticSize.XY,BackgroundColor3=q and Color3.fromRGB(255,255,255)or n,BackgroundTransparency=m.BackgroundTransparency or 0,Parent=l.TagsFrame},t)end local y={Frame=x}function y.Destroy(z)x:Destroy()end function y.SetTitle(z,A)local B=x:FindFirstChildOfClass'TextLabel'if B then B.Text=A end end function y.SetColor(z,A)local B,C,D=0,false if typeof(A)=='Color3'then D=A elseif typeof(A)=='ColorSequence'then D=A C=true elseif typeof(A)=='table'then D=A.Color B=A.Rotation or 0 C=typeof(D)=='ColorSequence'end if not D then return end local E=x:FindFirstChildOfClass'TextLabel'if r then x.BackgroundTransparency=1 if E then local F=E:FindFirstChildOfClass'UIGradient'if C then if not F then F=c('UIGradient',{Parent=E})end F.Enabled=true F.Color=D F.Rotation=B E.TextColor3=Color3.fromRGB(255,255,255)else if F then F.Enabled=false end E.TextColor3=D end if ag.Registry[E]then ag.Registry[E].Properties.TextColor3=nil end end else local F,G,H=(x:FindFirstChildOfClass'UIGradient')if C then local I,J=0,D.Keypoints for K,L in ipairs(J)do local M=L.Value I=I+(0.299*M.R+0.587*M.G+0.114*M.B)end local K=I/#J if K>0.55 then G=Color3.fromRGB(30,30,30)else G=Color3.fromRGB(255,255,255)end H=G if not F then F=c('UIGradient',{Parent=x})end F.Enabled=true F.Color=D F.Rotation=B x.BackgroundColor3=Color3.fromRGB(255,255,255)x.BackgroundTransparency=(typeof(A)=='table'and A.BackgroundTransparency)or 0 else if F then F.Enabled=false end local I,J,K=D.R,D.G,D.B local L=0.299*I+0.587*J+0.114*K if L>0.55 then G=Color3.fromRGB(30,30,30)else G=Color3.fromRGB(255,255,255)end H=G x.BackgroundColor3=D x.BackgroundTransparency=(typeof(A)=='table'and A.BackgroundTransparency)or 0 end if E then E.TextColor3=G if ag.Registry[E]then ag.Registry[E].Properties.TextColor3=nil end end local I=x:FindFirstChildOfClass'ImageLabel'if I then I.ImageColor3=G if ag.Registry[I]then ag.Registry[I].Properties.ImageColor3=nil end end if ag.Registry[x]then ag.Registry[x].Properties.BackgroundColor3=nil end end end return y end function f.SetTitle(l,m)if l.TitleLabel then l.TitleLabel.Text=m end end function f.SetSubtitle(l,m)if l.SubTitleLabel then l.SubTitleLabel.Text=m end end return f end end,[16]=function()local aa,ab,ac,ad,ae=b(16)local af,ag,ah,c=game:GetService'UserInputService',game:GetService'Players'.LocalPlayer:GetMouse(),game:GetService'Workspace'.CurrentCamera,ab.Parent.Parent local d,e,f,g=ac(c.Packages.Flipper),ac(c.Creator),ac(c.Acrylic),ab.Parent local h,i,j=d.Spring.new,d.Instant.new,e.New return function(k)local l,m,n,o,p,q,r=ac(c),0,{Minimized=false,Maximized=false,Size=k.Size,CurrentPos=0,TabWidth=0,TabStyle=k.TabStyle or'Tabs',Position=UDim2.fromOffset(ah.ViewportSize.X/2-k.Size.X.Offset/2,ah.ViewportSize.Y/2-k.Size.Y.Offset/2)},false local s,t=false local u=false n.AcrylicPaint=f.AcrylicPaint()local v=n.TabStyle=='Icons'and 36 or 120 n.TabWidth=k.TabWidth or v local w=j('Frame',{Size=UDim2.fromOffset(20,20),BackgroundTransparency=1,Position=UDim2.new(1,-20,1,-20)})n.TabHolder=j('ScrollingFrame',{Size=UDim2.fromScale(1,1),BackgroundTransparency=1,ScrollBarImageTransparency=1,ScrollBarThickness=0,BorderSizePixel=0,CanvasSize=UDim2.fromScale(0,0),ScrollingDirection=Enum.ScrollingDirection.Y},{j('UIListLayout',{Padding=UDim.new(0,4)}),j('UIPadding',{PaddingLeft=UDim.new(0,1),PaddingRight=UDim.new(0,1),PaddingTop=UDim.new(0,1),PaddingBottom=UDim.new(0,1)})})local x=j('Frame',{Size=UDim2.new(0,n.TabWidth,1,-(64+m)),Position=UDim2.new(0,12,0,52+m),BackgroundTransparency=1,ClipsDescendants=true},{n.TabHolder})n.ContainerHolder=j('Frame',{Size=UDim2.fromScale(1,1),BackgroundTransparency=1})n.ContainerCanvas=j('Frame',{Size=UDim2.new(1,-n.TabWidth-48,1,-(40+m)),Position=UDim2.fromOffset(n.TabWidth+36,40+m),BackgroundTransparency=1},{n.ContainerHolder})n.SidebarIndicator=j('Frame',{Name='SidebarIndicator',Size=UDim2.fromOffset(3,18),Position=UDim2.fromOffset(0,52+m),AnchorPoint=Vector2.new(0,0.5),BackgroundTransparency=1,ZIndex=4,ThemeTag={BackgroundColor3='Accent'}},{j('UICorner',{CornerRadius=UDim.new(1,0)})})local y,z,A=j('Frame',{Name='TitleBarDivider',Size=UDim2.new(1,0,0,1),Position=UDim2.new(0,0,0,40),BorderSizePixel=0,ThemeTag={BackgroundColor3='TitleBarLine'}}),j('Frame',{Name='SidebarDivider',Size=UDim2.new(0,1,1,-40),Position=UDim2.new(0,n.TabWidth+24,0,40),BorderSizePixel=0,ThemeTag={BackgroundColor3='TitleBarLine'}}),j('Frame',{Name='SidebarBackground',Size=UDim2.new(0,n.TabWidth+24,1,-40),Position=UDim2.new(0,0,0,40),BorderSizePixel=0,ThemeTag={BackgroundColor3='SidebarBackground'}},{j('UICorner',{CornerRadius=UDim.new(0,8)}),j('Frame',{Name='SidebarBackgroundCoverTopLeft',Size=UDim2.fromOffset(8,8),Position=UDim2.fromOffset(0,0),BorderSizePixel=0,ThemeTag={BackgroundColor3='SidebarBackground'}}),j('Frame',{Name='SidebarBackgroundCoverTopRight',Size=UDim2.fromOffset(8,8),Position=UDim2.new(1,-8,0,0),BorderSizePixel=0,ThemeTag={BackgroundColor3='SidebarBackground'}}),j('Frame',{Name='SidebarBackgroundCoverBottomRight',Size=UDim2.fromOffset(8,8),Position=UDim2.new(1,-8,1,-8),BorderSizePixel=0,ThemeTag={BackgroundColor3='SidebarBackground'}})})n.SidebarBackground=A local B=j('Frame',{Name='ContentBackground',Size=UDim2.new(1,-(n.TabWidth+25),1,-40),Position=UDim2.new(0,n.TabWidth+25,0,40),BorderSizePixel=0,ThemeTag={BackgroundColor3='ContentBackground'}},{j('UICorner',{CornerRadius=UDim.new(0,8)}),j('Frame',{Name='ContentBackgroundCoverTopLeft',Size=UDim2.fromOffset(8,8),Position=UDim2.fromOffset(0,0),BorderSizePixel=0,ThemeTag={BackgroundColor3='ContentBackground'}}),j('Frame',{Name='ContentBackgroundCoverBottomLeft',Size=UDim2.fromOffset(8,8),Position=UDim2.new(0,0,1,-8),BorderSizePixel=0,ThemeTag={BackgroundColor3='ContentBackground'}}),j('Frame',{Name='ContentBackgroundCoverTopRight',Size=UDim2.fromOffset(8,8),Position=UDim2.new(1,-8,0,0),BorderSizePixel=0,ThemeTag={BackgroundColor3='ContentBackground'}})})n.ContentBackground=B n.Root=j('Frame',{BackgroundTransparency=1,Size=n.Size,Position=n.Position,Parent=k.Parent},{n.AcrylicPaint.Frame,A,B,y,z,n.SidebarIndicator,n.ContainerCanvas,x,w})n.TitleBar=ac(ab.Parent.TitleBar){Title=k.Title,SubTitle=k.SubTitle,SubTitlePosition=k.SubTitlePosition,Parent=n.Root,Window=n}if ac(c).UseAcrylic then n.AcrylicPaint.AddParent(n.Root)end local C,D=d.GroupMotor.new{X=n.Size.X.Offset,Y=n.Size.Y.Offset},d.GroupMotor.new{X=n.Position.X.Offset,Y=n.Position.Y.Offset}C:onStep(function(E)n.Root.Size=UDim2.new(0,E.X,0,E.Y)end)D:onStep(function(E)n.Root.Position=UDim2.new(0,E.X,0,E.Y)end)local E,F n.Maximize=function(G,H,I)n.Maximized=G n.TitleBar.MaxButton.SetIcon(G and'lucide:copy'or'lucide:square')if G then E=n.Size.X.Offset F=n.Size.Y.Offset end local J,K=G and ah.ViewportSize.X or E,G and ah.ViewportSize.Y or F C:setGoal{X=d[I and'Instant'or'Spring'].new(J,{frequency=6}),Y=d[I and'Instant'or'Spring'].new(K,{frequency=6})}n.Size=UDim2.fromOffset(J,K)if not H then D:setGoal{X=h(G and 0 or n.Position.X.Offset,{frequency=6}),Y=h(G and 0 or n.Position.Y.Offset,{frequency=6})}end end e.AddSignal(n.TitleBar.Frame.InputBegan,function(G)if G.UserInputType==Enum.UserInputType.MouseButton1 or G.UserInputType==Enum.UserInputType.Touch then o=true q=G.Position r=n.Root.Position if n.Maximized then r=UDim2.fromOffset(ag.X-(ag.X*((E-100)/n.Root.AbsoluteSize.X)),ag.Y-(ag.Y*(F/n.Root.AbsoluteSize.Y)))end local H H=G.Changed:Connect(function()if G.UserInputState==Enum.UserInputState.End then o=false if H then H:Disconnect()end end end)end end)e.AddSignal(n.TitleBar.Frame.InputChanged,function(G)if G.UserInputType==Enum.UserInputType.MouseMovement or G.UserInputType==Enum.UserInputType.Touch then p=G end end)e.AddSignal(w.InputBegan,function(G)if G.UserInputType==Enum.UserInputType.MouseButton1 or G.UserInputType==Enum.UserInputType.Touch then s=true t=G.Position end end)e.AddSignal(af.InputChanged,function(G)if G==p and o then local H=G.Position-q n.Position=UDim2.fromOffset(r.X.Offset+H.X,r.Y.Offset+H.Y)D:setGoal{X=i(n.Position.X.Offset),Y=i(n.Position.Y.Offset)}if n.Maximized then n.Maximize(false,true,true)end end if(G.UserInputType==Enum.UserInputType.MouseMovement or G.UserInputType==Enum.UserInputType.Touch)and s then local H,I=G.Position-t,n.Size local J=Vector3.new(I.X.Offset,I.Y.Offset,0)+Vector3.new(1,1,0)*H local K=Vector2.new(math.clamp(J.X,470,2048),math.clamp(J.Y,380,2048))C:setGoal{X=d.Instant.new(K.X),Y=d.Instant.new(K.Y)}end end)e.AddSignal(af.InputEnded,function(G)if s==true or G.UserInputType==Enum.UserInputType.Touch then s=false n.Size=UDim2.fromOffset(C:getValue().X,C:getValue().Y)end end)e.AddSignal(n.TabHolder.UIListLayout:GetPropertyChangedSignal'AbsoluteContentSize',function()n.TabHolder.CanvasSize=UDim2.new(0,0,0,n.TabHolder.UIListLayout.AbsoluteContentSize.Y)end)e.AddSignal(af.InputBegan,function(G)if G.UserInputType~=Enum.UserInputType.Keyboard then return end if af:GetFocusedTextBox()then return end if type(l.MinimizeKeybind)=='table'and l.MinimizeKeybind.Type=='Keybind'then if G.KeyCode.Name==l.MinimizeKeybind.Value then n:Minimize()end elseif G.KeyCode==l.MinimizeKey then n:Minimize()end end)function n.Minimize(G)n.Minimized=not n.Minimized n.Root.Visible=not n.Minimized if not u then u=true local H=l.MinimizeKeybind and l.MinimizeKeybind.Value or l.MinimizeKey.Name l:Notify{Title='Interface',Content='Press '..H..' to toggle the interface.',Duration=6}end end function n.Destroy(G)if ac(c).UseAcrylic then n.AcrylicPaint.Model:Destroy()end n.Root:Destroy()if n.MinimizeGui then n.MinimizeGui:Destroy()end end if k.MinimizeButton then local G,H,I=game:GetService'RunService',game:GetService'Players'.LocalPlayer if not G:IsStudio()then local J,K=pcall(game.GetService,game,'CoreGui')if J and K then I=K end end local J,K,L,M,N=I or H:WaitForChild'PlayerGui','zM_GUI','zM_BTN',k.MinimizeButtonImage or'rbxassetid://72031513619068',k.MinimizeButtonSize or 50 local O=J:FindFirstChild(K)if not O then O=Instance.new'ScreenGui'O.Name=K O.ResetOnSpawn=false O.ZIndexBehavior=Enum.ZIndexBehavior.Sibling O.DisplayOrder=999 O.Parent=J elseif O.Parent~=J then O.Parent=J end local P=O:FindFirstChild(L)if not P then P=Instance.new'ImageButton'P.Name=L P.Size=UDim2.new(0,N,0,N)P.Image=M P.ScaleType=Enum.ScaleType.Stretch P.BackgroundTransparency=1 P.Parent=O local Q=Instance.new'UICorner'Q.CornerRadius=UDim.new(0,8)Q.Parent=P local R=Instance.new'UIStroke'R.Thickness=1.8 R.ApplyStrokeMode=Enum.ApplyStrokeMode.Border R.Parent=P end local Q=UDim2.new(0,100,0,100)if getgenv and getgenv().MFP then Q=getgenv().MFP end P.Position=Q if getgenv then getgenv().MG=O end n.MinimizeGui=O local R,S,T=P:FindFirstChildOfClass'UIStroke',function()return e.GetThemeProperty'Accent'end,function(R,S)local T,U,V=math.clamp(R.R+S,0,1),math.clamp(R.G+S,0,1),math.clamp(R.B+S,0,1)return Color3.new(T,U,V)end local U=function(U)if R then R.Color=U end end U(S())e.AddThemeObject(R,{Color=function(V)if not n._minBtnHovering and not n._minBtnDragging then R.Color=V'Accent'end end})local V,W,X,Y,Z,_,ai,aj=false,false,0,5,0.5,P.Position n._minBtnHovering=false n._minBtnDragging=false e.AddSignal(P.MouseEnter,function()W=true n._minBtnHovering=true U(T(S(),0.2))end)e.AddSignal(P.MouseLeave,function()W=false n._minBtnHovering=false if not V then U(S())end end)e.AddSignal(P.InputBegan,function(ak)if ak.UserInputType==Enum.UserInputType.MouseButton1 or ak.UserInputType==Enum.UserInputType.Touch then V=true n._minBtnDragging=true ai=Vector2.new(ak.Position.X,ak.Position.Y)aj=P.Position X=0 U(T(S(),0.35))end end)e.AddSignal(af.InputChanged,function(ak)if V and(ak.UserInputType==Enum.UserInputType.MouseMovement or ak.UserInputType==Enum.UserInputType.Touch)then local al=Vector2.new(ak.Position.X,ak.Position.Y)local am=al-ai X=am.Magnitude _=UDim2.new(aj.X.Scale,aj.X.Offset+am.X,aj.Y.Scale,aj.Y.Offset+am.Y)end end)e.AddSignal(af.InputEnded,function(ak)if ak.UserInputType==Enum.UserInputType.MouseButton1 or ak.UserInputType==Enum.UserInputType.Touch then if V then V=false n._minBtnDragging=false if X<Y then n:Minimize()end local al=ah.ViewportSize local am,an=math.clamp(_.X.Offset,0,al.X-N),math.clamp(_.Y.Offset,0,al.Y-N)Q=UDim2.new(0,am,0,an)if getgenv then getgenv().MFP=Q end P.Position=Q U(W and T(S(),0.2)or S())end end end)e.AddSignal(G.RenderStepped,function()if V then local ak=P.Position local al,am=ak.X.Offset+(_.X.Offset-ak.X.Offset)*Z,ak.Y.Offset+(_.Y.Offset-ak.Y.Offset)*Z P.Position=UDim2.new(_.X.Scale,al,_.Y.Scale,am)end end)e.AddSignal(P.AncestryChanged,function()if not P:IsDescendantOf(game)then n.MinimizeGui=nil end end)end local ai=ac(g.Dialog):Init(n)function n.Dialog(aj,ak)local al=ai:Create()al.Title.Text=ak.Title local am=j('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Regular,Enum.FontStyle.Normal),Text=ak.Content,TextColor3=Color3.fromRGB(240,240,240),TextSize=16,TextXAlignment=Enum.TextXAlignment.Left,TextYAlignment=Enum.TextYAlignment.Top,Size=UDim2.new(1,-48,1,0),Position=UDim2.fromOffset(24,64),BackgroundTransparency=1,Parent=al.Root,ClipsDescendants=false,ThemeTag={TextColor3='SubText'}})j('UISizeConstraint',{MinSize=Vector2.new(300,165),MaxSize=Vector2.new(620,math.huge),Parent=al.Root})local an=math.clamp(am.TextBounds.X+48,300,math.max(300,n.Size.X.Offset-120))am.Size=UDim2.new(0,an-48,0,0)am.TextWrapped=true local G=math.max(165,am.TextBounds.Y+150)al.Root.Size=UDim2.fromOffset(an,G)am.Size=UDim2.new(1,-48,0,am.TextBounds.Y)for H,I in next,ak.Buttons do al:Button(I.Title,I.Callback)end al:Open()end function n.Tag(aj,ak)return aj.TitleBar:AddTag(ak)end function n.SetTitle(aj,ak)aj.TitleBar:SetTitle(ak)end function n.SetSubtitle(aj,ak)aj.TitleBar:SetSubtitle(ak)end local aj=ac(g.Tab):Init(n)function n.AddTab(ak,al)local am=aj:New(al.Title,al.Icon,n.TabHolder,al)if al.Badge then am:AddBadge(al.Badge)end return am end function n.SelectTab(ak,al)aj:SelectTab(al)end return n end end,[17]=function()local aa,ab,ac,ad,ae=b(17)local af=ab.Parent local ag,ah,ai,aj=ac(af.Themes),ac(af.Packages.Flipper),game:GetService'TweenService',{Registry={},Signals={},TransparencyMotors={},DefaultProperties={ScreenGui={ResetOnSpawn=false,ZIndexBehavior=Enum.ZIndexBehavior.Sibling},Frame={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),BorderSizePixel=0},ScrollingFrame={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),ScrollBarImageColor3=Color3.new(0,0,0)},TextLabel={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),Font=Enum.Font.Roboto,Text='',TextColor3=Color3.new(0,0,0),BackgroundTransparency=1,TextSize=16},TextButton={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),AutoButtonColor=false,Font=Enum.Font.Roboto,Text='',TextColor3=Color3.new(0,0,0),TextSize=16},TextBox={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),ClearTextOnFocus=false,Font=Enum.Font.Roboto,Text='',TextColor3=Color3.new(0,0,0),TextSize=16},ImageLabel={BackgroundTransparency=1,BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),BorderSizePixel=0},ImageButton={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),AutoButtonColor=false},CanvasGroup={BackgroundColor3=Color3.new(1,1,1),BorderColor3=Color3.new(0,0,0),BorderSizePixel=0}}}aj.Typography={Display={Font=Enum.Font.Roboto,Size=36},Headline={Font=Enum.Font.Roboto,Size=24},Title={Font=Enum.Font.Roboto,Size=16,Weight=Enum.FontWeight.Medium},Label={Font=Enum.Font.Roboto,Size=14,Weight=Enum.FontWeight.Medium},Body={Font=Enum.Font.Roboto,Size=14}}function aj.CreateRipple(ak)aj.AddSignal(ak.MouseButton1Down,function()local al=ak:FindFirstChildOfClass'UICorner'local am,an=al and al.CornerRadius or UDim.new(0,8),aj.New('Frame',{Name='ClickIndicator',Parent=ak,Size=UDim2.fromScale(1,1),BackgroundTransparency=0.7,ZIndex=100})aj.New('UICorner',{CornerRadius=am,Parent=an})aj.AddThemeObject(an,{BackgroundColor3='Hover'})local c=ai:Create(an,TweenInfo.new(0.3,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{BackgroundTransparency=1})c:Play()c.Completed:Connect(function()an:Destroy()end)end)end local ak=function(ak,al)if al.ThemeTag then aj.AddThemeObject(ak,al.ThemeTag)end end function aj.AddSignal(al,am)table.insert(aj.Signals,al:Connect(am))end function aj.Disconnect()for al=#aj.Signals,1,-1 do local am=table.remove(aj.Signals,al)am:Disconnect()end for al=#aj.TransparencyMotors,1,-1 do table.remove(aj.TransparencyMotors,al)end end function aj.GetThemeProperty(al)local am=ag[ac(af).Theme]or ag.Dark if am[al]then return am[al]end if al=='SidebarBackground'then return am.DialogHolder or am.AcrylicMain elseif al=='ContentBackground'then return am.AcrylicMain or am.Dialog elseif al=='SelectedTabBackground'then return am.Dialog elseif al=='SelectedTabText'then return am.Accent or am.Text end return ag.Dark[al]end function aj.UpdateTheme()for al,am in next,aj.Registry do for an,c in next,am.Properties do if type(c)=='function'then c(aj.GetThemeProperty)else al[an]=aj.GetThemeProperty(c)end end end for al,am in next,aj.TransparencyMotors do am:setGoal(ah.Instant.new(aj.GetThemeProperty'ElementTransparency'))end end local al=function(al,am)for an,c in next,am do if type(c)=='function'then c(aj.GetThemeProperty)else al[an]=aj.GetThemeProperty(c)end end end function aj.AddThemeObject(am,an)local c={Object=am,Properties=an}aj.Registry[am]=c al(am,an)return am end function aj.OverrideTag(am,an)aj.Registry[am].Properties=an for c,d in next,an do if type(d)=='function'then d(aj.GetThemeProperty)else am[c]=aj.GetThemeProperty(d)end end end function aj.New(am,an,c)local d=Instance.new(am)for e,f in next,aj.DefaultProperties[am]or{}do d[e]=f end for e,f in next,an or{}do if e~='ThemeTag'then d[e]=f end end for e,f in next,c or{}do f.Parent=d end ak(d,an)return d end function aj.SpringMotor(am,an,c,d,e)d=d or false e=e or false local f=ah.SingleMotor.new(am)f:onStep(function(g)an[c]=g end)if e then table.insert(aj.TransparencyMotors,f)an.Destroying:Connect(function()for g=#aj.TransparencyMotors,1,-1 do if aj.TransparencyMotors[g]==f then table.remove(aj.TransparencyMotors,g)break end end end)end local g=function(g,h)h=h or false if not d then if not h then if c=='BackgroundTransparency'and ac(af).DialogOpen then return end end end f:setGoal(ah.Spring.new(g,{frequency=8}))end return f,g end return aj end,[18]=function()local aa,ab,ac,ad,ae=b(18)local af={}for ag,ah in next,ab:GetChildren()do table.insert(af,ac(ah))end return af end,[19]=function()local aa,ab,ac,ad,ae=b(19)local af=ab.Parent.Parent local ag,ah=ac(af.Creator),ac(af.Icons)local ai,aj,ak=ag.New,af.Components,{}ak.__index=ak ak.__type='Button'function ak.New(al,am)assert(am.Title,'Button - Missing Title')am.Callback=am.Callback or function()end am.IconPosition=am.IconPosition or'end'local an,c=ac(aj.Element)(am.Title,am.Description,al.Container,true),am.Title:lower():find'refresh'and'refresh-cw'or'mouse-pointer-click'local d=am.Icon~=false and(am.Icon or c)or nil if d then local e=ah.Image{Icon=d,Size=UDim2.fromOffset(16,16),Colors={'Text'}}local f=e.IconFrame if am.IconPosition=='start'then f.AnchorPoint=Vector2.new(0,0.5)f.Position=UDim2.new(0,10,0.5,0)an.LabelHolder.Position=UDim2.fromOffset(34,0)an.LabelHolder.Size=UDim2.new(1,-44,0,0)else f.AnchorPoint=Vector2.new(1,0.5)f.Position=UDim2.new(1,-10,0.5,0)end f.Parent=an.Frame end ag.AddSignal(an.Frame.MouseButton1Click,function()al.Library:SafeCallback(am.Callback)end)return an end return ak end,[20]=function()local aa,ab,ac,ad,ae=b(20)local af,ag,ah=game:GetService'UserInputService',game:GetService'RunService',game:GetService'Players'local ai,aj=ag.RenderStepped,ah.LocalPlayer local ak,al=aj:GetMouse(),ab.Parent.Parent local am=ac(al.Creator)local an,c,d=am.New,al.Components,{}d.__index=d d.__type='Colorpicker'function d.New(e,f,g)local h=e.Library assert(g.Title,'Colorpicker - Missing Title')assert(g.Default,'AddColorPicker: Missing default value.')local i={Value=g.Default,Transparency=g.Transparency or 0,Type='Colorpicker',Title=type(g.Title)=='string'and g.Title or'Colorpicker',Callback=g.Callback or function(i)end}function i.SetHSVFromRGB(j,k)local l,m,n=Color3.toHSV(k)i.Hue=l i.Sat=m i.Vib=n end i:SetHSVFromRGB(i.Value)local j=ac(c.Element)(g.Title,g.Description,e.Container,true)i.SetTitle=j.SetTitle i.SetDesc=j.SetDesc local k=an('Frame',{Size=UDim2.fromScale(1,1),BackgroundColor3=i.Value,Parent=j.Frame},{an('UICorner',{CornerRadius=UDim.new(0,8)})})local l,m=an('ImageLabel',{Size=UDim2.fromOffset(26,26),Position=UDim2.new(1,-10,0.5,0),AnchorPoint=Vector2.new(1,0.5),Parent=j.Frame,Image='http://www.roblox.com/asset/?id=14204231522',ImageTransparency=0.45,ScaleType=Enum.ScaleType.Tile,TileSize=UDim2.fromOffset(40,40)},{an('UICorner',{CornerRadius=UDim.new(0,8)}),k}),function()local l=ac(c.Dialog):Create()l.Title.Text=i.Title l.Root.Size=UDim2.fromOffset(430,330)local m,n,o,p,q,r=i.Hue,i.Sat,i.Vib,i.Transparency,function()local m=ac(c.Textbox)()m.Frame.Parent=l.Root m.Frame.Size=UDim2.new(0,90,0,32)return m end,function(m,n)return an('TextLabel',{FontFace=Font.new('rbxasset://fonts/families/Roboto.json',Enum.FontWeight.Medium,Enum.FontStyle.Normal),Text=m,TextColor3=Color3.fromRGB(240,240,240),TextSize=14,TextXAlignment=Enum.TextXAlignment.Left,Size=UDim2.new(1,0,0,32),Position=n,BackgroundTransparency=1,Parent=l.Root,ThemeTag={TextColor3='Text'}})end local s,t=function()local s=Color3.fromHSV(m,n,o)return{R=math.floor(s.r*255),G=math.floor(s.g*255),B=math.floor(s.b*255)}end,an('ImageLabel',{Size=UDim2.new(0,18,0,18),ScaleType=Enum.ScaleType.Fit,AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1,Image='http://www.roblox.com/asset/?id=4805639000'})local u,v=an('ImageLabel',{Size=UDim2.fromOffset(180,160),Position=UDim2.fromOffset(20,55),Image='rbxassetid://4155801252',BackgroundColor3=i.Value,BackgroundTransparency=0,Parent=l.Root},{an('UICorner',{CornerRadius=UDim.new(0,8)}),t}),an('Frame',{BackgroundColor3=i.Value,Size=UDim2.fromScale(1,1),BackgroundTransparency=i.Transparency},{an('UICorner',{CornerRadius=UDim.new(0,8)})})local w,x=an('ImageLabel',{Image='http://www.roblox.com/asset/?id=14204231522',ImageTransparency=0.45,ScaleType=Enum.ScaleType.Tile,TileSize=UDim2.fromOffset(40,40),BackgroundTransparency=1,Position=UDim2.fromOffset(112,220),Size=UDim2.fromOffset(88,24),Parent=l.Root},{an('UICorner',{CornerRadius=UDim.new(0,8)}),an('UIStroke',{Thickness=2,Transparency=0.75}),v}),an('Frame',{BackgroundColor3=i.Value,Size=UDim2.fromScale(1,1),BackgroundTransparency=0},{an('UICorner',{CornerRadius=UDim.new(0,8)})})local y,z=an('ImageLabel',{Image='http://www.roblox.com/asset/?id=14204231522',ImageTransparency=0.45,ScaleType=Enum.ScaleType.Tile,TileSize=UDim2.fromOffset(40,40),BackgroundTransparency=1,Position=UDim2.fromOffset(20,220),Size=UDim2.fromOffset(88,24),Parent=l.Root},{an('UICorner',{CornerRadius=UDim.new(0,8)}),an('UIStroke',{Thickness=2,Transparency=0.75}),x}),{}for A=0,1,0.1 do table.insert(z,ColorSequenceKeypoint.new(A,Color3.fromHSV(A,1,1)))end local A,B=an('UIGradient',{Color=ColorSequence.new(z),Rotation=90}),an('Frame',{Size=UDim2.new(1,0,1,-10),Position=UDim2.fromOffset(0,5),BackgroundTransparency=1})local C,D,E=an('ImageLabel',{Size=UDim2.fromOffset(14,14),Image='http://www.roblox.com/asset/?id=12266946128',Parent=B,ThemeTag={ImageColor3='DialogInput'}}),an('Frame',{Size=UDim2.fromOffset(12,190),Position=UDim2.fromOffset(210,55),Parent=l.Root},{an('UICorner',{CornerRadius=UDim.new(1,0)}),A,B}),q()E.Frame.Position=UDim2.fromOffset(g.Transparency and 260 or 240,55)r('Hex',UDim2.fromOffset(g.Transparency and 360 or 340,55))local F=q()F.Frame.Position=UDim2.fromOffset(g.Transparency and 260 or 240,95)r('Red',UDim2.fromOffset(g.Transparency and 360 or 340,95))local G=q()G.Frame.Position=UDim2.fromOffset(g.Transparency and 260 or 240,135)r('Green',UDim2.fromOffset(g.Transparency and 360 or 340,135))local H=q()H.Frame.Position=UDim2.fromOffset(g.Transparency and 260 or 240,175)r('Blue',UDim2.fromOffset(g.Transparency and 360 or 340,175))local I if g.Transparency then I=q()I.Frame.Position=UDim2.fromOffset(260,215)r('Alpha',UDim2.fromOffset(360,215))end local J,K,L if g.Transparency then local M=an('Frame',{Size=UDim2.new(1,0,1,-10),Position=UDim2.fromOffset(0,5),BackgroundTransparency=1})K=an('ImageLabel',{Size=UDim2.fromOffset(14,14),Image='http://www.roblox.com/asset/?id=12266946128',Parent=M,ThemeTag={ImageColor3='DialogInput'}})L=an('Frame',{Size=UDim2.fromScale(1,1)},{an('UIGradient',{Transparency=NumberSequence.new{NumberSequenceKeypoint.new(0,0),NumberSequenceKeypoint.new(1,1)},Rotation=270}),an('UICorner',{CornerRadius=UDim.new(1,0)})})J=an('Frame',{Size=UDim2.fromOffset(12,190),Position=UDim2.fromOffset(230,55),Parent=l.Root,BackgroundTransparency=1},{an('UICorner',{CornerRadius=UDim.new(1,0)}),an('ImageLabel',{Image='http://www.roblox.com/asset/?id=14204231522',ImageTransparency=0.45,ScaleType=Enum.ScaleType.Tile,TileSize=UDim2.fromOffset(40,40),BackgroundTransparency=1,Size=UDim2.fromScale(1,1),Parent=l.Root},{an('UICorner',{CornerRadius=UDim.new(1,0)})}),L,M})end local M=function()u.BackgroundColor3=Color3.fromHSV(m,1,1)C.Position=UDim2.new(0,-1,m,-6)t.Position=UDim2.new(n,0,1-o,0)x.BackgroundColor3=Color3.fromHSV(m,n,o)E.Input.Text='#'..Color3.fromHSV(m,n,o):ToHex()F.Input.Text=s().R G.Input.Text=s().G H.Input.Text=s().B if g.Transparency then L.BackgroundColor3=Color3.fromHSV(m,n,o)x.BackgroundTransparency=p K.Position=UDim2.new(0,-1,1-p,-6)I.Input.Text=ac(al):Round((1-p)*100,0)..'%'end end am.AddSignal(E.Input.FocusLost,function(N)if N then local O,P=pcall(Color3.fromHex,E.Input.Text)if O and typeof(P)=='Color3'then m,n,o=Color3.toHSV(P)end end M()end)am.AddSignal(F.Input.FocusLost,function(N)if N then local O=s()local P,Q=pcall(Color3.fromRGB,F.Input.Text,O.G,O.B)if P and typeof(Q)=='Color3'then if tonumber(F.Input.Text)<=255 then m,n,o=Color3.toHSV(Q)end end end M()end)am.AddSignal(G.Input.FocusLost,function(N)if N then local O=s()local P,Q=pcall(Color3.fromRGB,O.R,G.Input.Text,O.B)if P and typeof(Q)=='Color3'then if tonumber(G.Input.Text)<=255 then m,n,o=Color3.toHSV(Q)end end end M()end)am.AddSignal(H.Input.FocusLost,function(N)if N then local O=s()local P,Q=pcall(Color3.fromRGB,O.R,O.G,H.Input.Text)if P and typeof(Q)=='Color3'then if tonumber(H.Input.Text)<=255 then m,n,o=Color3.toHSV(Q)end end end M()end)if g.Transparency then am.AddSignal(I.Input.FocusLost,function(N)if N then pcall(function()local O=tonumber(I.Input.Text)if O>=0 and O<=100 then p=1-O*0.01 end end)end M()end)end am.AddSignal(u.InputBegan,function(N)if N.UserInputType==Enum.UserInputType.MouseButton1 or N.UserInputType==Enum.UserInputType.Touch then while af:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)do local O=u.AbsolutePosition.X local P=O+u.AbsoluteSize.X local Q,R=math.clamp(ak.X,O,P),u.AbsolutePosition.Y local S=R+u.AbsoluteSize.Y local T=math.clamp(ak.Y,R,S)n=(Q-O)/(P-O)o=1-((T-R)/(S-R))M()ai:Wait()end end end)am.AddSignal(D.InputBegan,function(N)if N.UserInputType==Enum.UserInputType.MouseButton1 or N.UserInputType==Enum.UserInputType.Touch then while af:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)do local O=D.AbsolutePosition.Y local P=O+D.AbsoluteSize.Y local Q=math.clamp(ak.Y,O,P)m=((Q-O)/(P-O))M()ai:Wait()end end end)if g.Transparency then am.AddSignal(J.InputBegan,function(N)if N.UserInputType==Enum.UserInputType.MouseButton1 then while af:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)do local O=J.AbsolutePosition.Y local P=O+J.AbsoluteSize.Y local Q=math.clamp(ak.Y,O,P)p=1-((Q-O)/(P-O))M()ai:Wait()end end end)end M()l:Button('Done',function()i:SetValue({m,n,o},p)end)l:Button'Cancel'l:Open()end function i.Display(n)i.Value=Color3.fromHSV(i.Hue,i.Sat,i.Vib)k.BackgroundColor3=i.Value k.BackgroundTransparency=i.Transparency d.Library:SafeCallback(i.Callback,i.Value)d.Library:SafeCallback(i.Changed,i.Value)end function i.SetValue(n,o,p)local q=Color3.fromHSV(o[1],o[2],o[3])i.Transparency=p or 0 i:SetHSVFromRGB(q)i:Display()end function i.SetValueRGB(n,o,p)i.Transparency=p or 0 i:SetHSVFromRGB(o)i:Display()end function i.OnChanged(n,o)i.Changed=o o(i.Value)end function i.Destroy(n)j:Destroy()h.Options[f]=nil end am.AddSignal(j.Frame.MouseButton1Click,function()m()end)i:Display()h.Options[f]=i return i end return d end,[21]=function()local aa,ab,ac,ad,ae=b(21)local af=ab.Parent.Parent local ag=ac(af.Creator)local ah,ai=ag.New,{}ai.__index=ai ai.__type='Divider'function ai.New(aj,ak)ak=ak or{}local al=UDim2.new(1,0,0,1)if ak.Width then if typeof(ak.Width)=='UDim2'then al=UDim2.new(ak.Width.X.Scale,ak.Width.X.Offset,0,1)elseif typeof(ak.Width)=='number'then if ak.Width>1 then al=UDim2.new(0,ak.Width,0,1)else al=UDim2.new(ak.Width,0,0,1)end end end local am=ah('Frame',{Size=UDim2.new(1,0,0,9),BackgroundTransparency=1,ClipsDescendants=true,Parent=aj.Container,LayoutOrder=7},{ah('Frame',{Size=al,Position=UDim2.new(0.5,0,0.5,0),AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=0.5,ThemeTag={BackgroundColor3='TitleBarLine'}})})local an={Frame=am,Type='Divider'}function an.Destroy(c)am:Destroy()end return an end return ai end,[22]=function()local aa,ab,ac,ad,ae=b(22)local af,ag,ah,ai,aj=game:GetService'TweenService',game:GetService'UserInputService',game:GetService'Players'.LocalPlayer:GetMouse(),game:GetService'Workspace'.CurrentCamera,ab.Parent.Parent local ak,al=ac(aj.Creator),ac(aj.Icons)local am,an,c=ak.New,aj.Components,{}c.__index=c c.__type='Dropdown'function c.New(d,e,f)local g,h,i,j=d.Library,{Values=f.Values,Value=f.Default,Multi=f.Multi,Buttons={},Opened=false,SearchFilter='',Type='Dropdown',Callback=f.Callback or function()end},f.Search==true,ac(an.Element)(f.Title,f.Description,d.Container,false)j.DescLabel.Size=UDim2.new(1,-170,0,14)h.SetTitle=j.SetTitle h.SetDesc=j.SetDesc local k,l=am('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold,Enum.FontStyle.Normal),Text='Value',TextColor3=Color3.fromRGB(240,240,240),TextSize=15,TextXAlignment=Enum.TextXAlignment.Left,Size=UDim2.new(1,-30,0,14),Position=UDim2.new(0,8,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,TextTruncate=Enum.TextTruncate.AtEnd,ThemeTag={TextColor3='Text'}}),am('ImageLabel',{Image='rbxassetid://10709790948',Size=UDim2.fromOffset(16,16),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-8,0.5,0),BackgroundTransparency=1,ThemeTag={ImageColor3='SubText'}})local m,n=am('TextButton',{Size=UDim2.fromOffset(160,30),Position=UDim2.new(1,-10,0.5,0),AnchorPoint=Vector2.new(1,0.5),BackgroundTransparency=0.9,Parent=j.Frame,ThemeTag={BackgroundColor3='DropdownFrame'}},{am('UICorner',{CornerRadius=UDim.new(0,8)}),am('UIStroke',{Transparency=0.5,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,ThemeTag={Color='InElementBorder'}}),l,k}),am('UIListLayout',{Padding=UDim.new(0,3)})local o=am('ScrollingFrame',{Size=UDim2.new(1,-5,1,-10),Position=UDim2.fromOffset(5,5),BackgroundTransparency=1,BottomImage='rbxassetid://6889812791',MidImage='rbxassetid://6889812721',TopImage='rbxassetid://6276641225',ScrollBarImageColor3=Color3.fromRGB(255,255,255),ScrollBarImageTransparency=0.95,ScrollBarThickness=4,BorderSizePixel=0,CanvasSize=UDim2.fromScale(0,0)},{n})local p=am('Frame',{Size=UDim2.fromScale(1,0.6),ThemeTag={BackgroundColor3='DropdownHolder'}},{o,am('UICorner',{CornerRadius=UDim.new(0,8)}),am('UIStroke',{ApplyStrokeMode=Enum.ApplyStrokeMode.Border,ThemeTag={Color='DropdownBorder'}}),am('ImageLabel',{BackgroundTransparency=1,Image='http://www.roblox.com/asset/?id=5554236805',ScaleType=Enum.ScaleType.Slice,SliceCenter=Rect.new(23,23,277,277),Size=UDim2.fromScale(1,1)+UDim2.fromOffset(30,30),Position=UDim2.fromOffset(-15,-15),ImageColor3=Color3.fromRGB(0,0,0),ImageTransparency=0.1})})local q=am('Frame',{BackgroundTransparency=1,Size=UDim2.fromOffset(170,300),Parent=d.Library.GUI,Visible=false},{p,am('UISizeConstraint',{MinSize=Vector2.new(170,0)})})table.insert(g.OpenFrames,q)local r,s if i then local t=am('ImageLabel',{Image='rbxassetid://10734943674',Size=UDim2.fromOffset(16,16),Position=UDim2.new(0,10,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundTransparency=1,ThemeTag={ImageColor3='SubText'}})s=am('TextBox',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold,Enum.FontStyle.Normal),Text='',PlaceholderText='Search...',TextColor3=Color3.fromRGB(200,200,200),PlaceholderColor3=Color3.fromRGB(150,150,150),TextSize=16,TextXAlignment=Enum.TextXAlignment.Left,Size=UDim2.new(1,-38,1,0),Position=UDim2.fromOffset(34,0),BackgroundTransparency=1,ClearTextOnFocus=false,ThemeTag={TextColor3='Text',PlaceholderColor3='SubText'}})r=am('Frame',{Size=UDim2.new(1,-10,0,30),Position=UDim2.fromOffset(5,5),BackgroundTransparency=0.9,Parent=p,ThemeTag={BackgroundColor3='DropdownFrame'}},{am('UICorner',{CornerRadius=UDim.new(0,8)}),am('UIStroke',{Transparency=0.5,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,ThemeTag={Color='InElementBorder'}}),t,s})o.Size=UDim2.new(1,-5,1,-45)o.Position=UDim2.fromOffset(5,40)end local t,u,v,w=function()local t=0 if ai.ViewportSize.Y-m.AbsolutePosition.Y<q.AbsoluteSize.Y-5 then t=q.AbsoluteSize.Y-5-(ai.ViewportSize.Y-m.AbsolutePosition.Y)+40 end q.Position=UDim2.fromOffset(m.AbsolutePosition.X-1,m.AbsolutePosition.Y-5-t)end,0,#h.Values,i and 40 or 0 local x,y=function()if v>10 then q.Size=UDim2.fromOffset(u,392+w)else q.Size=UDim2.fromOffset(u,n.AbsoluteContentSize.Y+10+w)end end,function()o.CanvasSize=UDim2.fromOffset(0,n.AbsoluteContentSize.Y)end t()x()ak.AddSignal(m:GetPropertyChangedSignal'AbsolutePosition',t)ak.AddSignal(n:GetPropertyChangedSignal'AbsoluteContentSize',function()y()x()end)ak.AddSignal(m.MouseButton1Click,function()h:Open()end)ak.AddSignal(ag.InputBegan,function(z)if z.UserInputType==Enum.UserInputType.MouseButton1 or z.UserInputType==Enum.UserInputType.Touch then local A,B=p.AbsolutePosition,p.AbsoluteSize if ah.X<A.X or ah.X>A.X+B.X or ah.Y<(A.Y-20-1)or ah.Y>A.Y+B.Y then h:Close()end end end)if i then ak.AddSignal(s:GetPropertyChangedSignal'Text',function()h.SearchFilter=s.Text h:ApplySearch()end)end local z=d.ScrollFrame function h.Open(A)h.Opened=true z.ScrollingEnabled=false q.Visible=true o.CanvasPosition=Vector2.new(0,0)af:Create(p,TweenInfo.new(0.2,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{Size=UDim2.fromScale(1,1)}):Play()end function h.Close(A)h.Opened=false z.ScrollingEnabled=true p.Size=UDim2.fromScale(1,0.6)q.Visible=false if i then s.Text=''h.SearchFilter=''h:ApplySearch()end end function h.Display(A)local B,C=h.Values,''if f.Multi then for D,E in next,B do if h.Value[E]then C=C..E..', 'end end C=C:sub(1,#C-2)else C=h.Value or''end k.Text=(C==''and'--'or C)end function h.GetActiveValues(A)if f.Multi then local B={}for C,D in next,h.Value do table.insert(B,C)end return B else return h.Value and 1 or 0 end end function h.BuildDropdownList(A)if not h.ButtonPool then h.ButtonPool={}end h.Buttons={}if h.NoResultsLabel then h.NoResultsLabel:Destroy()h.NoResultsLabel=nil end local B,C=0,0 for D,E in next,h.Values do local F={Value=E,Selected=false}B=B+1 local G,H,I,J,K=B if G<=#h.ButtonPool then K=h.ButtonPool[G]H=K.Button I=K.Label J=K.Selector H.Visible=true I.Text=E else local L=al.Image{Icon='check',Size=UDim2.fromOffset(14,14),Colors={'Accent'}}J=L.IconFrame J.Name='ButtonSelector'J.Position=UDim2.new(0,8,0.5,0)J.AnchorPoint=Vector2.new(0,0.5)I=am('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold),Text=E,TextColor3=Color3.fromRGB(200,200,200),TextSize=15,TextXAlignment=Enum.TextXAlignment.Left,BackgroundColor3=Color3.fromRGB(255,255,255),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Size=UDim2.new(1,-36,1,0),Position=UDim2.fromOffset(30,0),Name='ButtonLabel',ThemeTag={TextColor3='Text'}})H=am('TextButton',{Size=UDim2.new(1,-5,0,32),BackgroundTransparency=1,ZIndex=23,Text='',Parent=o,ThemeTag={BackgroundColor3='DropdownOption'}},{J,I,am('UICorner',{CornerRadius=UDim.new(0,6)})})local M,N=ak.SpringMotor(1,H,'BackgroundTransparency')local O,P=ak.SpringMotor(1,J,'ImageTransparency')ak.AddSignal(H.MouseEnter,function()local Q=h.ButtonPool[G].Table N(Q.Selected and 0.85 or 0.89)end)ak.AddSignal(H.MouseLeave,function()local Q=h.ButtonPool[G].Table N(Q.Selected and 0.89 or 1)end)ak.AddSignal(H.MouseButton1Down,function()N(0.92)end)ak.AddSignal(H.MouseButton1Up,function()local Q=h.ButtonPool[G].Table N(Q.Selected and 0.85 or 0.89)end)I.InputBegan:Connect(function(Q)if Q.UserInputType==Enum.UserInputType.MouseButton1 or Q.UserInputType==Enum.UserInputType.Touch then local R=h.ButtonPool[G].Table local S,T=R.Value,not R.Selected if h:GetActiveValues()==1 and not T and not f.AllowNull then else if f.Multi then R.Selected=T h.Value[S]=R.Selected and true or nil else R.Selected=T h.Value=R.Selected and S or nil for U,V in next,h.Buttons do V:UpdateButton()end end R:UpdateButton()h:Display()g:SafeCallback(h.Callback,h.Value)g:SafeCallback(h.Changed,h.Value)end end end)K={Button=H,Label=I,Selector=J,SetBackTransparency=N,SetSelTransparency=P}h.ButtonPool[G]=K end K.Table=F if I.TextBounds.X>C then C=I.TextBounds.X end function F.UpdateButton(L)local M=F.Value if f.Multi then F.Selected=h.Value[M]K.SetBackTransparency(F.Selected and 0.89 or 1)else F.Selected=h.Value==M K.SetBackTransparency(F.Selected and 0.89 or 1)end ak.OverrideTag(K.Label,{TextColor3=F.Selected and'Accent'or'Text'})K.SetSelTransparency(F.Selected and 0 or 1)end F:UpdateButton()h:Display()h.Buttons[H]=F end if h.ButtonPool then for D=B+1,#h.ButtonPool do h.ButtonPool[D].Button.Visible=false end end v=B if B>0 then u=C+30 end y()x()end function h.ApplySearch(A)local B,C=i and h.SearchFilter~=''and string.lower(h.SearchFilter)or nil,0 o.CanvasPosition=Vector2.new(0,0)for D,E in next,h.Buttons do local F,G=E.Value,true if B then if not string.find(string.lower(tostring(F)),B,1,true)then G=false end end D.Visible=G if G then C=C+1 end end v=C if C==0 and i and h.SearchFilter~=''then if not h.NoResultsLabel then h.NoResultsLabel=am('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.SemiBold),Text='No results found',TextColor3=Color3.fromRGB(200,200,200),TextSize=15,BackgroundTransparency=1,Size=UDim2.new(1,-5,0,32),ThemeTag={TextColor3='SubText'}})end h.NoResultsLabel.Parent=o h.NoResultsLabel.Visible=true else if h.NoResultsLabel then h.NoResultsLabel.Visible=false end end y()x()end function h.SetValues(A,B)if B then h.Values=B end h:BuildDropdownList()end function h.OnChanged(A,B)h.Changed=B B(h.Value)end function h.SetValue(A,B)if h.Multi then local C={}for D,E in next,B do if table.find(h.Values,D)then C[D]=true end end h.Value=C else if not B then h.Value=nil elseif table.find(h.Values,B)then h.Value=B end end for C,D in next,h.Buttons do D:UpdateButton()end h:Display()g:SafeCallback(h.Callback,h.Value)g:SafeCallback(h.Changed,h.Value)end function h.Destroy(A)j:Destroy()g.Options[e]=nil end h:BuildDropdownList()h:Display()local A={}if type(f.Default)=='string'then local B=table.find(h.Values,f.Default)if B then table.insert(A,B)end elseif type(f.Default)=='table'then for B,C in next,f.Default do local D=table.find(h.Values,C)if D then table.insert(A,D)end end elseif type(f.Default)=='number'and h.Values[f.Default]~=nil then table.insert(A,f.Default)end if next(A)then for B=1,#A do local C=A[B]if f.Multi then h.Value[h.Values[C] ]=true else h.Value=h.Values[C]end if not f.Multi then break end end for B,C in next,h.Buttons do C:UpdateButton()end h:Display()end g.Options[e]=h return h end return c end,[23]=function()local aa,ab,ac,ad,ae=b(23)local af=ab.Parent.Parent local ag=ac(af.Creator)local ah,ai,aj=ag.AddSignal,af.Components,{}aj.__index=aj aj.__type='Input'function aj.New(ak,al,am)local an=ak.Library assert(am.Title,'Input - Missing Title')am.Callback=am.Callback or function()end local c,d={Value=am.Default or'',Numeric=am.Numeric or false,Finished=am.Finished or false,Callback=am.Callback or function(c)end,Type='Input'},ac(ai.Element)(am.Title,am.Description,ak.Container,false)c.SetTitle=d.SetTitle c.SetDesc=d.SetDesc local e=ac(ai.Textbox)(d.Frame,true)e.Frame.Position=UDim2.new(1,-10,0.5,0)e.Frame.AnchorPoint=Vector2.new(1,0.5)e.Frame.Size=UDim2.fromOffset(160,30)e.Input.Text=am.Default or''e.Input.PlaceholderText=am.Placeholder or''local f=e.Input function c.SetValue(g,h)if am.MaxLength and#h>am.MaxLength then h=h:sub(1,am.MaxLength)end if c.Numeric then if(not tonumber(h))and h:len()>0 then h=c.Value end end c.Value=h f.Text=h an:SafeCallback(c.Callback,c.Value)an:SafeCallback(c.Changed,c.Value)end if c.Finished then ah(f.FocusLost,function(g)if not g then return end c:SetValue(f.Text)end)else ah(f:GetPropertyChangedSignal'Text',function()c:SetValue(f.Text)end)end function c.OnChanged(g,h)c.Changed=h h(c.Value)end function c.Destroy(g)d:Destroy()an.Options[al]=nil end an.Options[al]=c return c end return aj end,[24]=function()local aa,ab,ac,ad,ae=b(24)local af,ag=game:GetService'UserInputService',ab.Parent.Parent local ah=ac(ag.Creator)local ai,aj,ak,al=ah.New,ag.Components,{[Enum.KeyCode.F13]=true,[Enum.KeyCode.F14]=true,[Enum.KeyCode.F15]=true},{}al.__index=al al.__type='Keybind'function al.New(am,an,c)local d=am.Library assert(c.Title,'KeyBind - Missing Title')assert(c.Default,'KeyBind - Missing default value.')local e,f,g={Value=c.Default,Toggled=false,Mode=c.Mode or'Toggle',Type='Keybind',Callback=c.Callback or function(e)end,ChangedCallback=c.ChangedCallback or function(e)end},false,ac(aj.Element)(c.Title,c.Description,am.Container,true)e.SetTitle=g.SetTitle e.SetDesc=g.SetDesc local h=ai('TextLabel',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold,Enum.FontStyle.Normal),Text=c.Default,TextColor3=Color3.fromRGB(240,240,240),TextSize=16,TextXAlignment=Enum.TextXAlignment.Center,Size=UDim2.new(0,0,0,14),Position=UDim2.new(0,0,0.5,0),AnchorPoint=Vector2.new(0,0.5),BackgroundColor3=Color3.fromRGB(255,255,255),AutomaticSize=Enum.AutomaticSize.X,BackgroundTransparency=1,ThemeTag={TextColor3='Text'}})local i=ai('TextButton',{Size=UDim2.fromOffset(0,30),Position=UDim2.new(1,-10,0.5,0),AnchorPoint=Vector2.new(1,0.5),BackgroundTransparency=0.9,Parent=g.Frame,AutomaticSize=Enum.AutomaticSize.X,ThemeTag={BackgroundColor3='Keybind'}},{ai('UICorner',{CornerRadius=UDim.new(0,8)}),ai('UIPadding',{PaddingLeft=UDim.new(0,8),PaddingRight=UDim.new(0,8)}),ai('UIStroke',{Transparency=0.5,ApplyStrokeMode=Enum.ApplyStrokeMode.Border,ThemeTag={Color='InElementBorder'}}),h})function e.GetState(j)if af:GetFocusedTextBox()and e.Mode~='Always'then return false end if e.Mode=='Always'then return true elseif e.Mode=='Hold'then if e.Value=='None'then return false end local k=e.Value if k=='MouseLeft'or k=='MouseRight'then return k=='MouseLeft'and af:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)or k=='MouseRight'and af:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)else return af:IsKeyDown(Enum.KeyCode[e.Value])end else return e.Toggled end end function e.SetValue(j,k,l)k=k or e.Key l=l or e.Mode h.Text=k e.Value=k e.Mode=l end function e.OnClick(j,k)e.Clicked=k end function e.OnChanged(j,k)e.Changed=k k(e.Value)end function e.DoClick(j)d:SafeCallback(e.Callback,e.Toggled)d:SafeCallback(e.Clicked,e.Toggled)end function e.Destroy(j)g:Destroy()d.Options[an]=nil end ah.AddSignal(i.InputBegan,function(j)if j.UserInputType==Enum.UserInputType.MouseButton1 or j.UserInputType==Enum.UserInputType.Touch then f=true h.Text='...'task.wait(0.2)local k k=af.InputBegan:Connect(function(l)local m if l.UserInputType==Enum.UserInputType.Keyboard then if ak[l.KeyCode]then return end m=l.KeyCode.Name elseif l.UserInputType==Enum.UserInputType.MouseButton1 then m='MouseLeft'elseif l.UserInputType==Enum.UserInputType.MouseButton2 then m='MouseRight'end local n n=af.InputEnded:Connect(function(o)if o.KeyCode.Name==m or m=='MouseLeft'and o.UserInputType==Enum.UserInputType.MouseButton1 or m=='MouseRight'and o.UserInputType==Enum.UserInputType.MouseButton2 then f=false h.Text=m e.Value=m d:SafeCallback(e.ChangedCallback,o.KeyCode or o.UserInputType)d:SafeCallback(e.Changed,o.KeyCode or o.UserInputType)k:Disconnect()n:Disconnect()end end)end)end end)ah.AddSignal(af.InputBegan,function(j)if not f and not af:GetFocusedTextBox()then if e.Mode=='Toggle'then local k=e.Value if k=='MouseLeft'or k=='MouseRight'then if k=='MouseLeft'and j.UserInputType==Enum.UserInputType.MouseButton1 or k=='MouseRight'and j.UserInputType==Enum.UserInputType.MouseButton2 then e.Toggled=not e.Toggled e:DoClick()end elseif j.UserInputType==Enum.UserInputType.Keyboard then if j.KeyCode.Name==k then e.Toggled=not e.Toggled e:DoClick()end end end end end)d.Options[an]=e return e end return al end,[25]=function()local aa,ab,ac,ad,ae=b(25)local af=ab.Parent.Parent local ag,ah,ai=af.Components,ac(af.Creator),{}ai.__index=ai ai.__type='Paragraph'function ai.New(aj,ak)assert(ak.Title,'Paragraph - Missing Title')ak.Content=ak.Content or''local al={Left=Enum.TextXAlignment.Left,Center=Enum.TextXAlignment.Center,Right=Enum.TextXAlignment.Right}local am,an=al[ak.Justify]or al.Left,ac(ag.Element)(ak.Title,ak.Content,ai.Container,false)an.Frame.BackgroundTransparency=0.9 an.Border.Transparency=0.4 an.TitleLabel.TextXAlignment=am an.DescLabel.TextXAlignment=am return an end return ai end,[26]=function()local aa,ab,ac,ad,ae=b(26)local af,ag=game:GetService'UserInputService',ab.Parent.Parent local ah=ac(ag.Creator)local ai,aj,ak=ah.New,ag.Components,{}ak.__index=ak ak.__type='Slider'function ak.New(al,am,an)local c=al.Library assert(an.Title,'Slider - Missing Title.')assert(an.Default,'Slider - Missing default value.')assert(an.Min,'Slider - Missing minimum value.')assert(an.Max,'Slider - Missing maximum value.')assert(an.Rounding,'Slider - Missing rounding value.')local d,e,f={Value=nil,Min=an.Min,Max=an.Max,Rounding=an.Rounding,Callback=an.Callback or function(d)end,Type='Slider'},false,ac(aj.Element)(an.Title,an.Description,al.Container,false)f.DescLabel.Size=UDim2.new(1,-170,0,14)d.SetTitle=f.SetTitle d.SetDesc=f.SetDesc local g=ai('ImageLabel',{Image='rbxassetid://4642432897',Size=UDim2.fromScale(1,1),Position=UDim2.fromScale(0.5,0.5),AnchorPoint=Vector2.new(0.5,0.5),BackgroundTransparency=1,Visible=false,ZIndex=5})local h=ai('Frame',{AnchorPoint=Vector2.new(0,0.5),Position=UDim2.new(0,-10,0.5,0),Size=UDim2.fromOffset(20,20),BackgroundColor3=Color3.new(1,1,1)},{ai('UICorner',{CornerRadius=UDim.new(1,0)}),g})ah.AddThemeObject(h,{BackgroundColor3=function(i)local j=(c.Theme=='Brasil')g.Visible=j h.BackgroundTransparency=j and 1 or 0 h.Size=j and UDim2.fromOffset(24,24)or UDim2.fromOffset(20,20)h.BackgroundColor3=i'Accent'end})local i=ai('TextButton',{BackgroundTransparency=1,Text='',Size=UDim2.new(1,0,1,20),Position=UDim2.fromOffset(0,-10),AutoButtonColor=false})local j,k,l=ai('Frame',{BackgroundTransparency=1,Position=UDim2.fromOffset(7,0),Size=UDim2.new(1,-14,1,0)},{h,i}),ai('Frame',{Size=UDim2.new(0,0,1,0),ThemeTag={BackgroundColor3='Accent'}},{ai('UICorner',{CornerRadius=UDim.new(1,0)})}),ai('TextBox',{FontFace=Font.new('rbxassetid://12187372629',Enum.FontWeight.Bold),Text='Value',TextSize=16,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Right,BackgroundColor3=Color3.fromRGB(255,255,255),BackgroundTransparency=1,Size=UDim2.new(0,100,0,14),Position=UDim2.new(0,-4,0.5,0),AnchorPoint=Vector2.new(1,0.5),ClearTextOnFocus=false,ThemeTag={TextColor3='SubText'}})local m=ai('Frame',{Size=UDim2.new(1,0,0,6),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-10,0.5,0),BackgroundTransparency=0,Parent=f.Frame,ThemeTag={BackgroundColor3='SliderRail'}},{ai('UICorner',{CornerRadius=UDim.new(1,0)}),ai('UISizeConstraint',{MaxSize=Vector2.new(150,math.huge)}),l,k,j})ah.AddSignal(i.InputBegan,function(n)if n.UserInputType==Enum.UserInputType.MouseButton1 or n.UserInputType==Enum.UserInputType.Touch then e=true local o=math.clamp((n.Position.X-j.AbsolutePosition.X)/j.AbsoluteSize.X,0,1)d:SetValue(d.Min+((d.Max-d.Min)*o))end end)ah.AddSignal(h.InputBegan,function(n)if n.UserInputType==Enum.UserInputType.MouseButton1 or n.UserInputType==Enum.UserInputType.Touch then e=true end end)ah.AddSignal(af.InputEnded,function(n)if n.UserInputType==Enum.UserInputType.MouseButton1 or n.UserInputType==Enum.UserInputType.Touch then e=false end end)ah.AddSignal(af.InputChanged,function(n)if e and(n.UserInputType==Enum.UserInputType.MouseMovement or n.UserInputType==Enum.UserInputType.Touch)then local o=math.clamp((n.Position.X-j.AbsolutePosition.X)/j.AbsoluteSize.X,0,1)d:SetValue(d.Min+((d.Max-d.Min)*o))end end)ah.AddSignal(l.FocusLost,function(n)local o=tonumber(l.Text)if o then d:SetValue(o)else d:SetValue(d.Value)end end)function d.OnChanged(n,o)d.Changed=o o(d.Value)end function d.SetValue(n,o)n.Value=c:Round(math.clamp(o,d.Min,d.Max),d.Rounding)local p=(c.Theme=='Brasil')local q=p and-12 or-10 h.Position=UDim2.new((n.Value-d.Min)/(d.Max-d.Min),q,0.5,0)k.Size=UDim2.fromScale((n.Value-d.Min)/(d.Max-d.Min),1)l.Text=tostring(n.Value)local r=(n.Value-d.Min)/(d.Max-d.Min)g.Rotation=r*360*3 c:SafeCallback(d.Callback,n.Value)c:SafeCallback(d.Changed,n.Value)end function d.Destroy(n)f:Destroy()c.Options[am]=nil end d:SetValue(an.Default)c.Options[am]=d return d end return ak end,[27]=function()local aa,ab,ac,ad,ae=b(27)local af,ag=game:GetService'TweenService',ab.Parent.Parent local ah=ac(ag.Creator)local ai,aj,ak=ah.New,ag.Components,{}ak.__index=ak ak.__type='Toggle'function ak.New(al,am,an)local c=al.Library assert(an.Title,'Toggle - Missing Title')local d,e={Value=an.Default or false,Callback=an.Callback or function(d)end,Type='Toggle'},ac(aj.Element)(an.Title,an.Description,al.Container,true)e.DescLabel.Size=UDim2.new(1,-54,0,14)d.SetTitle=e.SetTitle d.SetDesc=e.SetDesc local f,g=ai('Frame',{AnchorPoint=Vector2.new(0,0.5),Size=UDim2.fromOffset(16,16),Position=UDim2.new(0,4,0.5,0),BackgroundColor3=Color3.new(1,1,1),ThemeTag={BackgroundColor3='ToggleSlider'}},{ai('UICorner',{CornerRadius=UDim.new(1,0)})}),ai('UIStroke',{Transparency=0,Thickness=2,ThemeTag={Color='ToggleSlider'}})local h=ai('Frame',{Size=UDim2.fromOffset(44,24),AnchorPoint=Vector2.new(1,0.5),Position=UDim2.new(1,-10,0.5,0),Parent=e.Frame,BackgroundTransparency=1,ThemeTag={BackgroundColor3='Accent'}},{ai('UICorner',{CornerRadius=UDim.new(1,0)}),g,f})function d.OnChanged(i,j)d.Changed=j j(d.Value)end function d.SetValue(i,j)j=not not j d.Value=j ah.OverrideTag(g,{Color=d.Value and'Accent'or'ToggleSlider'})g.Transparency=d.Value and 1 or 0 ah.OverrideTag(f,{BackgroundColor3=d.Value and'ToggleToggled'or'ToggleSlider'})local k=d.Value and 24 or 4 af:Create(f,TweenInfo.new(0.25,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{Position=UDim2.new(0,k,0.5,0),Size=UDim2.fromOffset(16,16)}):Play()af:Create(h,TweenInfo.new(0.25,Enum.EasingStyle.Quint,Enum.EasingDirection.Out),{BackgroundTransparency=d.Value and 0 or 1}):Play()c:SafeCallback(d.Callback,d.Value)c:SafeCallback(d.Changed,d.Value)end function d.Destroy(i)e:Destroy()c.Options[am]=nil end ah.AddSignal(e.Frame.MouseButton1Click,function()d:SetValue(not d.Value)end)d:SetValue(d.Value)c.Options[am]=d return d end return ak end,[28]=function()local aa,ab,ac,ad,ae=b(28)local af=(cloneref or clonereference or function(af)return af end)local ag,ah=af(game:GetService'RunService'),af(game:GetService'HttpService')local ai,aj=function(ai)if writefile and game.HttpGet then return game:HttpGet(ai)else return ah:GetAsync(ai)end end,{IconsType='lucide',New=nil,IconThemeTag=nil,IconURLs={lucide=[[https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/lucide/dist/Icons.lua]],solar=[[https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/solar/dist/Icons.lua]],craft=[[https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/craft/dist/Icons.lua]],geist=[[https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/geist/dist/Icons.lua]],sfsymbols=[[https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/sfsymbols/dist/Icons.lua]],gravity=[[https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/gravity/dist/Icons.lua]]},Icons={}}function aj.GetIconPack(ak)if not aj.Icons[ak]then local al=aj.IconURLs[ak]if al then aj.Icons[ak]=loadstring(ai(al))()end end return aj.Icons[ak]end local ak=function(ak)if type(ak)=='string'then local al=ak:find':'if al then local am,an=ak:sub(1,al-1),ak:sub(al+1)return am,an end end return nil,ak end function aj.AddIcons(al,am)if type(al)~='string'or type(am)~='table'then error'AddIcons: packName must be string, iconsData must be table'return end if not aj.Icons[al]then aj.Icons[al]={Icons={},Spritesheets={}}end for an,c in pairs(am)do if type(c)=='number'or(type(c)=='string'and c:match'^rbxassetid://')then local d=c if type(c)=='number'then d='rbxassetid://'..tostring(c)end aj.Icons[al].Icons[an]={Image=d,ImageRectSize=Vector2.new(0,0),ImageRectPosition=Vector2.new(0,0),Parts=nil}aj.Icons[al].Spritesheets[d]=d elseif type(c)=='table'then if c.Image and c.ImageRectSize and c.ImageRectPosition then local d=c.Image if type(d)=='number'then d='rbxassetid://'..tostring(d)end aj.Icons[al].Icons[an]={Image=d,ImageRectSize=c.ImageRectSize,ImageRectPosition=c.ImageRectPosition,Parts=c.Parts}if not aj.Icons[al].Spritesheets[d]then aj.Icons[al].Spritesheets[d]=d end else warn("AddIcons: Invalid spritesheet data format for icon '"..an.."'")end else warn("AddIcons: Unsupported data type for icon '"..an.."': "..type(c))end end end function aj.SetIconsType(al)aj.IconsType=al end function aj.Init(al,am)aj.New=al aj.IconThemeTag=am return aj end function aj.Icon(al,am,an)an=an~=false if type(al)=='table'then return al end if type(al)=='string'and(string.find(al,'rbxassetid://')or string.find(al,'rbxasset://')or string.find(al,'http://')or string.find(al,'https://'))then return an and{al,{ImageRectSize=Vector2.new(0,0),ImageRectPosition=Vector2.new(0,0)}}or al end local c,d=ak(al)local e,f=c or am or aj.IconsType,d local g=aj.GetIconPack(e)if g and g.Icons and g.Icons[f]then return{g.Spritesheets[tostring(g.Icons[f].Image)],g.Icons[f]}elseif g and type(g[f])=='string'and(string.find(g[f],'rbxassetid://')or string.find(g[f],'rbxasset://')or string.find(g[f],'http://')or string.find(g[f],'https://'))then return an and{g[f],{ImageRectSize=Vector2.new(0,0),ImageRectPosition=Vector2.new(0,0)}}or g[f]end return nil end function aj.GetIcon(al,am)return aj.Icon(al,am,false)end function aj.Icon2(al,am,an)return aj.Icon(al,am,true)end function aj.Image(al)local am,an={Icon=al.Icon or nil,Type=al.Type,Colors=al.Colors or{(aj.IconThemeTag or Color3.new(1,1,1)),Color3.new(1,1,1)},Size=al.Size or UDim2.new(0,24,0,24),IconFrame=nil},{}for c,d in next,am.Colors do an[c]={ThemeTag=typeof(d)=='string'and d,Color=typeof(d)=='Color3'and d}end local c=am.Icon and aj.Icon2(am.Icon,am.Type)or nil local d,e,f,g=typeof(c)=='string'and string.find(c,'rbxassetid://'),''if c then if d then e=c else e=c[1]or''if c[2]then f=c[2].ImageRectSize g=c[2].ImageRectPosition end end end if aj.New then local h=aj.New local i=h('ImageLabel',{Size=am.Size,BackgroundTransparency=1,ImageColor3=an[1].Color or nil,ThemeTag=an[1].ThemeTag and{ImageColor3=an[1].ThemeTag},Image=e,ImageRectSize=f,ImageRectOffset=g})if not d and c and c[2]and c[2].Parts then for j,k in next,c[2].Parts do local l=aj.Icon(k,am.Type)if l then local m=h('ImageLabel',{Size=UDim2.new(1,0,1,0),BackgroundTransparency=1,ImageColor3=an[1+j].Color or nil,ThemeTag=an[1+j].ThemeTag and{ImageColor3=an[1+j].ThemeTag},Image=l[1],ImageRectSize=l[2]and l[2].ImageRectSize or nil,ImageRectOffset=l[2]and l[2].ImageRectPosition or nil,Parent=i})end end end am.IconFrame=i else local h=Instance.new'ImageLabel'h.Size=am.Size h.BackgroundTransparency=1 h.ImageColor3=an[1].Color h.Image=e if f then h.ImageRectSize=f end if g then h.ImageRectOffset=g end if not d and c and c[2]and c[2].Parts then for i,j in next,c[2].Parts do local k=aj.Icon(j,am.Type)if k then local l=Instance.new'ImageLabel'l.Size=UDim2.new(1,0,1,0)l.BackgroundTransparency=1 l.ImageColor3=an[1+i].Color l.Image=k[1]if k[2]then l.ImageRectSize=k[2].ImageRectSize l.ImageRectOffset=k[2].ImageRectPosition end l.Parent=h end end end am.IconFrame=h end return am end return aj end,[30]=function()local aa,ab,ac,ad,ae=b(30)local af={SingleMotor=ac(ab.SingleMotor),GroupMotor=ac(ab.GroupMotor),Instant=ac(ab.Instant),Linear=ac(ab.Linear),Spring=ac(ab.Spring),isMotor=ac(ab.isMotor)}return af end,[31]=function()local aa,ab,ac,ad,ae=b(31)local af,ag,ah,ai=game:GetService'RunService',ac(ab.Parent.Signal),function()end,{}ai.__index=ai function ai.new()return setmetatable({_onStep=ag.new(),_onStart=ag.new(),_onComplete=ag.new()},ai)end function ai.onStep(aj,ak)return aj._onStep:connect(ak)end function ai.onStart(aj,ak)return aj._onStart:connect(ak)end function ai.onComplete(aj,ak)return aj._onComplete:connect(ak)end function ai.start(aj)if not aj._connection then aj._connection=af.RenderStepped:Connect(function(ak)aj:step(ak)end)end end function ai.stop(aj)if aj._connection then aj._connection:Disconnect()aj._connection=nil end end ai.destroy=ai.stop ai.step=ah ai.getValue=ah ai.setGoal=ah function ai.__tostring(aj)return'Motor'end return ai end,[32]=function()local aa,ab,ac,ad,ae=b(32)return function()local af,ag=game:GetService'RunService',ac(ab.Parent.BaseMotor)describe('connection management',function()local ah=ag.new()it('should hook up connections on :start()',function()ah:start()expect(typeof(ah._connection)).to.equal'RBXScriptConnection'end)it('should remove connections on :stop() or :destroy()',function()ah:stop()expect(ah._connection).to.equal(nil)end)end)it('should call :step() with deltaTime',function()local ah,ai=(ag.new())function ah.step(aj,...)ai={...}ah:stop()end ah:start()local aj=af.RenderStepped:Wait()af.RenderStepped:Wait()expect(ai).to.be.ok()expect(ai[1]).to.equal(aj)end)end end,[33]=function()local aa,ab,ac,ad,ae=b(33)local af,ag,ah=ac(ab.Parent.BaseMotor),ac(ab.Parent.SingleMotor),ac(ab.Parent.isMotor)local ai=setmetatable({},af)ai.__index=ai local aj=function(aj)if ah(aj)then return aj end local ak=typeof(aj)if ak=='number'then return ag.new(aj,false)elseif ak=='table'then return ai.new(aj,false)end error(('Unable to convert %q to motor; type %s is unsupported'):format(aj,ak),2)end function ai.new(ak,al)assert(ak,'Missing argument #1: initialValues')assert(typeof(ak)=='table','initialValues must be a table!')assert(not ak.step,[[initialValues contains disallowed property "step". Did you mean to put a table of values here?]])local am=setmetatable(af.new(),ai)if al~=nil then am._useImplicitConnections=al else am._useImplicitConnections=true end am._complete=true am._motors={}for an,c in pairs(ak)do am._motors[an]=aj(c)end return am end function ai.step(ak,al)if ak._complete then return true end local am=true for an,c in pairs(ak._motors)do local d=c:step(al)if not d then am=false end end ak._onStep:fire(ak:getValue())if am then if ak._useImplicitConnections then ak:stop()end ak._complete=true ak._onComplete:fire()end return am end function ai.setGoal(ak,al)assert(not al.step,[[goals contains disallowed property "step". Did you mean to put a table of goals here?]])ak._complete=false ak._onStart:fire()for am,an in pairs(al)do local c=assert(ak._motors[am],('Unknown motor for key %s'):format(am))c:setGoal(an)end if ak._useImplicitConnections then ak:start()end end function ai.getValue(ak)local al={}for am,an in pairs(ak._motors)do al[am]=an:getValue()end return al end function ai.__tostring(ak)return'Motor(Group)'end return ai end,[34]=function()local aa,ab,ac,ad,ae=b(34)return function()local af,ag,ah=ac(ab.Parent.GroupMotor),ac(ab.Parent.Instant),ac(ab.Parent.Spring)it('should complete when all child motors are complete',function()local ai=af.new({A=1,B=2},false)expect(ai._complete).to.equal(true)ai:setGoal{A=ag.new(3),B=ah.new(4,{frequency=7.5,dampingRatio=1})}expect(ai._complete).to.equal(false)ai:step(1.6666666666666665E-2)expect(ai._complete).to.equal(false)for aj=1,30 do ai:step(1.6666666666666665E-2)end expect(ai._complete).to.equal(true)end)it('should start when the goal is set',function()local ai,aj=af.new({A=0},false),false ai:onStart(function()aj=not aj end)ai:setGoal{A=ag.new(1)}expect(aj).to.equal(true)ai:setGoal{A=ag.new(1)}expect(aj).to.equal(false)end)it('should properly return all values',function()local ai=af.new({A=1,B=2},false)local aj=ai:getValue()expect(aj.A).to.equal(1)expect(aj.B).to.equal(2)end)it('should error when a goal is given to GroupMotor.new',function()local ai=pcall(function()af.new(ag.new(0))end)expect(ai).to.equal(false)end)it([[should error when a single goal is provided to GroupMotor:step]],function()local ai=pcall(function()af.new{a=1}:setGoal(ag.new(0))end)expect(ai).to.equal(false)end)end end,[35]=function()local aa,ab,ac,ad,ae=b(35)local af={}af.__index=af function af.new(ag)return setmetatable({_targetValue=ag},af)end function af.step(ag)return{complete=true,value=ag._targetValue}end return af end,[36]=function()local aa,ab,ac,ad,ae=b(36)return function()local af=ac(ab.Parent.Instant)it('should return a completed state with the provided value',function()local ag=af.new(1.23)local ah=ag:step(0.1,{value=0,complete=false})expect(ah.complete).to.equal(true)expect(ah.value).to.equal(1.23)end)end end,[37]=function()local aa,ab,ac,ad,ae=b(37)local af={}af.__index=af function af.new(ag,ah)assert(ag,'Missing argument #1: targetValue')ah=ah or{}return setmetatable({_targetValue=ag,_velocity=ah.velocity or 1},af)end function af.step(ag,ah,ai)local aj,ak,al=ah.value,ag._velocity,ag._targetValue local am=ai*ak local an=am>=math.abs(al-aj)aj=aj+am*(al>aj and 1 or-1)if an then aj=ag._targetValue ak=0 end return{complete=an,value=aj,velocity=ak}end return af end,[38]=function()local aa,ab,ac,ad,ae=b(38)return function()local af,ag=ac(ab.Parent.SingleMotor),ac(ab.Parent.Linear)describe('completed state',function()local ah,ai=af.new(0,false),ag.new(1,{velocity=1})ah:setGoal(ai)for aj=1,60 do ah:step(1.6666666666666665E-2)end it('should complete',function()expect(ah._state.complete).to.equal(true)end)it('should be exactly the goal value when completed',function()expect(ah._state.value).to.equal(1)end)end)describe('uncompleted state',function()local ah,ai=af.new(0,false),ag.new(1,{velocity=1})ah:setGoal(ai)for aj=1,59 do ah:step(1.6666666666666665E-2)end it('should be uncomplete',function()expect(ah._state.complete).to.equal(false)end)end)describe('negative velocity',function()local ah,ai=af.new(1,false),ag.new(0,{velocity=1})ah:setGoal(ai)for aj=1,60 do ah:step(1.6666666666666665E-2)end it('should complete',function()expect(ah._state.complete).to.equal(true)end)it('should be exactly the goal value when completed',function()expect(ah._state.value).to.equal(0)end)end)end end,[39]=function()local aa,ab,ac,ad,ae=b(39)local af={}af.__index=af function af.new(ag,ah)return setmetatable({signal=ag,connected=true,_handler=ah},af)end function af.disconnect(ag)if ag.connected then ag.connected=false for ah,ai in pairs(ag.signal._connections)do if ai==ag then table.remove(ag.signal._connections,ah)return end end end end local ag={}ag.__index=ag function ag.new()return setmetatable({_connections={},_threads={}},ag)end function ag.fire(ah,...)for ai,aj in pairs(ah._connections)do aj._handler(...)end for ai,aj in pairs(ah._threads)do coroutine.resume(aj,...)end ah._threads={}end function ag.connect(ah,ai)local aj=af.new(ah,ai)table.insert(ah._connections,aj)return aj end function ag.wait(ah)table.insert(ah._threads,coroutine.running())return coroutine.yield()end return ag end,[40]=function()local aa,ab,ac,ad,ae=b(40)return function()local af=ac(ab.Parent.Signal)it('should invoke all connections, instantly',function()local ag,ah,ai=(af.new())ag:connect(function(aj)ah=aj end)ag:connect(function(aj)ai=aj end)ag:fire'hello'expect(ah).to.equal'hello'expect(ai).to.equal'hello'end)it('should return values when :wait() is called',function()local ag=af.new()spawn(function()ag:fire(123,'hello')end)local ah,ai=ag:wait()expect(ah).to.equal(123)expect(ai).to.equal'hello'end)it('should properly handle disconnections',function()local ag,ah=af.new(),false local ai=ag:connect(function()ah=true end)ai:disconnect()ag:fire()expect(ah).to.equal(false)end)end end,[41]=function()local aa,ab,ac,ad,ae=b(41)local af=ac(ab.Parent.BaseMotor)local ag=setmetatable({},af)ag.__index=ag function ag.new(ah,ai)assert(ah,'Missing argument #1: initialValue')assert(typeof(ah)=='number','initialValue must be a number!')local aj=setmetatable(af.new(),ag)if ai~=nil then aj._useImplicitConnections=ai else aj._useImplicitConnections=true end aj._goal=nil aj._state={complete=true,value=ah}return aj end function ag.step(ah,ai)if ah._state.complete then return true end local aj=ah._goal:step(ah._state,ai)ah._state=aj ah._onStep:fire(aj.value)if aj.complete then if ah._useImplicitConnections then ah:stop()end ah._onComplete:fire()end return aj.complete end function ag.getValue(ah)return ah._state.value end function ag.setGoal(ah,ai)ah._state.complete=false ah._goal=ai ah._onStart:fire()if ah._useImplicitConnections then ah:start()end end function ag.__tostring(ah)return'Motor(Single)'end return ag end,[42]=function()local aa,ab,ac,ad,ae=b(42)return function()local af,ag=ac(ab.Parent.SingleMotor),ac(ab.Parent.Instant)it('should assign new state on step',function()local ah=af.new(0,false)ah:setGoal(ag.new(5))ah:step(1.6666666666666665E-2)expect(ah._state.complete).to.equal(true)expect(ah._state.value).to.equal(5)end)it([[should invoke onComplete listeners when the goal is completed]],function()local ah,ai=af.new(0,false),false ah:onComplete(function()ai=true end)ah:setGoal(ag.new(5))ah:step(1.6666666666666665E-2)expect(ai).to.equal(true)end)it('should start when the goal is set',function()local ah,ai=af.new(0,false),false ah:onStart(function()ai=not ai end)ah:setGoal(ag.new(5))expect(ai).to.equal(true)ah:setGoal(ag.new(5))expect(ai).to.equal(false)end)end end,[43]=function()local aa,ab,ac,ad,ae=b(43)local af,ag,ah,ai=0.001,0.001,0.0001,{}ai.__index=ai function ai.new(aj,ak)assert(aj,'Missing argument #1: targetValue')ak=ak or{}return setmetatable({_targetValue=aj,_frequency=ak.frequency or 4,_dampingRatio=ak.dampingRatio or 1},ai)end function ai.step(aj,ak,al)local am,an,c,d,e=aj._dampingRatio,aj._frequency*2*math.pi,aj._targetValue,ak.value,ak.velocity or 0 local f,g,h,i=d-c,(math.exp(-am*an*al))if am==1 then h=(f*(1+an*al)+e*al)*g+c i=(e*(1-an*al)-f*(an*an*al))*g elseif am<1 then local j=math.sqrt(1-am*am)local k,l,m=math.cos(an*j*al),(math.sin(an*j*al))if j>ah then m=l/j else local n=al*an m=n+((n*n)*(j*j)*(j*j)/20-j*j)*(n*n*n)/6 end local n if an*j>ah then n=l/(an*j)else local o=an*j n=al+((al*al)*(o*o)*(o*o)/20-o*o)*(al*al*al)/6 end h=(f*(k+am*m)+e*n)*g+c i=(e*(k-m*am)-f*(m*an))*g else local j=math.sqrt(am*am-1)local k,l=-an*(am-j),-an*(am+j)local m=(e-f*k)/(2*an*j)local n=f-m local o,p=n*math.exp(k*al),m*math.exp(l*al)h=o+p+c i=o*k+p*l end local j=math.abs(i)<af and math.abs(h-c)<ag return{complete=j,value=j and c or h,velocity=i}end return ai end,[44]=function()local aa,ab,ac,ad,ae=b(44)return function()local af,ag=ac(ab.Parent.SingleMotor),ac(ab.Parent.Spring)describe('completed state',function()local ah,ai=af.new(0,false),ag.new(1,{frequency=2,dampingRatio=0.75})ah:setGoal(ai)for aj=1,100 do ah:step(1.6666666666666665E-2)end it('should complete',function()expect(ah._state.complete).to.equal(true)end)it('should be exactly the goal value when completed',function()expect(ah._state.value).to.equal(1)end)end)it('should inherit velocity',function()local ah=af.new(0,false)ah._state={complete=false,value=0,velocity=-5}local ai=ag.new(1,{frequency=2,dampingRatio=1})ah:setGoal(ai)ah:step(1.6666666666666665E-2)expect(ah._state.velocity<0).to.equal(true)end)end end,[45]=function()local aa,ab,ac,ad,ae=b(45)local af=function(af)local ag=tostring(af):match'^Motor%((.+)%)$'if ag then return true,ag else return false end end return af end,[46]=function()local aa,ab,ac,ad,ae=b(46)return function()local af,ag,ah=ac(ab.Parent.isMotor),ac(ab.Parent.SingleMotor),ac(ab.Parent.GroupMotor)local ai,aj=ag.new(0),ah.new{}it('should properly detect motors',function()expect(af(ai)).to.equal(true)expect(af(aj)).to.equal(true)end)it("shouldn't detect things that aren't motors",function()expect(af{}).to.equal(false)end)it('should return the proper motor type',function()local ak,al=af(ai)local am,an=af(aj)expect(al).to.equal'Single'expect(an).to.equal'Group'end)end end,[47]=function()local aa,ab,ac,ad,ae=b(47)local af={Names={'Dark','Darker','Light','Aqua','Amethyst','Rose','Synthwave','Sakura','MidnightGold','Brasil','Emerald','Aero','Cosmic','Nord','Dracula'}}for ag,ah in next,ab:GetChildren()do local ai=ac(ah)af[ai.Name]=ai end return af end,[48]=function()local aa,ab,ac,ad,ae=b(48)return{Name='Aero',Accent=Color3.fromRGB(0,210,90),AcrylicMain=Color3.fromRGB(225,245,255),AcrylicBorder=Color3.fromRGB(180,225,245),AcrylicGradient=ColorSequence.new(Color3.fromRGB(240,250,255),Color3.fromRGB(205,235,250)),AcrylicNoise=0.97,TitleBarLine=Color3.fromRGB(180,220,240),Tab=Color3.fromRGB(20,50,70),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(180,220,240),InElementBorder=Color3.fromRGB(215,240,250),ElementTransparency=0.65,ToggleSlider=Color3.fromRGB(0,200,80),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(180,220,240),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(255,255,255),DropdownBorder=Color3.fromRGB(180,220,240),DropdownOption=Color3.fromRGB(20,50,70),Keybind=Color3.fromRGB(20,50,70),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(240,250,255),InputIndicator=Color3.fromRGB(20,50,70),Dialog=Color3.fromRGB(230,246,255),DialogHolder=Color3.fromRGB(240,250,255),DialogHolderLine=Color3.fromRGB(215,240,250),DialogButton=Color3.fromRGB(255,255,255),DialogButtonBorder=Color3.fromRGB(180,225,245),DialogBorder=Color3.fromRGB(160,215,240),DialogInput=Color3.fromRGB(255,255,255),DialogInputLine=Color3.fromRGB(20,50,70),Text=Color3.fromRGB(20,50,70),SubText=Color3.fromRGB(75,120,140),Hover=Color3.fromRGB(10,40,60),HoverChange=0.08,SidebarBackground=Color3.fromRGB(225,245,255),ContentBackground=Color3.fromRGB(235,248,255)}end,[49]=function()local aa,ab,ac,ad,ae=b(49)return{Name='Amethyst',Accent=Color3.fromRGB(180,110,255),AcrylicMain=Color3.fromRGB(18,12,28),AcrylicBorder=Color3.fromRGB(56,36,85),AcrylicGradient=ColorSequence.new(Color3.fromRGB(32,20,50),Color3.fromRGB(14,8,22)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(45,30,70),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(30,20,45),InElementBorder=Color3.fromRGB(75,50,110),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(165,150,180),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(48,32,72),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(22,14,34),DropdownBorder=Color3.fromRGB(36,24,56),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(14,8,22),InputIndicator=Color3.fromRGB(165,150,180),Dialog=Color3.fromRGB(26,18,40),DialogHolder=Color3.fromRGB(18,12,28),DialogHolderLine=Color3.fromRGB(34,22,52),DialogButton=Color3.fromRGB(34,22,52),DialogButtonBorder=Color3.fromRGB(60,40,92),DialogBorder=Color3.fromRGB(50,32,76),DialogInput=Color3.fromRGB(22,14,34),DialogInputLine=Color3.fromRGB(165,150,180),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(165,150,180),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(18,12,28),ContentBackground=Color3.fromRGB(26,18,40)}end,[50]=function()local aa,ab,ac,ad,ae=b(50)return{Name='Aqua',Accent=Color3.fromRGB(0,220,200),AcrylicMain=Color3.fromRGB(12,22,24),AcrylicBorder=Color3.fromRGB(32,64,70),AcrylicGradient=ColorSequence.new(Color3.fromRGB(20,42,46),Color3.fromRGB(8,18,20)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(26,52,58),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(22,45,50),InElementBorder=Color3.fromRGB(40,80,88),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(140,180,185),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(30,60,66),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(16,32,36),DropdownBorder=Color3.fromRGB(24,48,54),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(10,20,22),InputIndicator=Color3.fromRGB(140,180,185),Dialog=Color3.fromRGB(18,36,40),DialogHolder=Color3.fromRGB(12,24,28),DialogHolderLine=Color3.fromRGB(22,44,50),DialogButton=Color3.fromRGB(22,44,50),DialogButtonBorder=Color3.fromRGB(38,76,85),DialogBorder=Color3.fromRGB(32,64,70),DialogInput=Color3.fromRGB(15,30,34),DialogInputLine=Color3.fromRGB(140,180,185),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(145,170,175),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(12,22,24),ContentBackground=Color3.fromRGB(18,36,40)}end,[51]=function()local aa,ab,ac,ad,ae=b(51)return{Name='Brasil',Accent=Color3.fromRGB(255,220,0),AcrylicMain=Color3.fromRGB(8,36,16),AcrylicBorder=Color3.fromRGB(24,75,38),AcrylicGradient=ColorSequence.new(Color3.fromRGB(15,55,25),Color3.fromRGB(6,20,40)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(24,75,38),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(20,48,30),InElementBorder=Color3.fromRGB(220,190,40),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(255,220,0),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(15,55,25),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(6,26,12),DropdownBorder=Color3.fromRGB(20,48,30),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(6,20,40),InputIndicator=Color3.fromRGB(255,220,0),Dialog=Color3.fromRGB(10,32,24),DialogHolder=Color3.fromRGB(6,26,12),DialogHolderLine=Color3.fromRGB(24,75,38),DialogButton=Color3.fromRGB(20,48,30),DialogButtonBorder=Color3.fromRGB(36,90,52),DialogBorder=Color3.fromRGB(24,75,38),DialogInput=Color3.fromRGB(8,36,16),DialogInputLine=Color3.fromRGB(255,220,0),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(160,185,165),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(8,36,16),ContentBackground=Color3.fromRGB(14,52,26)}end,[52]=function()local aa,ab,ac,ad,ae=b(52)return{Name='Cosmic',Accent=Color3.fromRGB(255,210,80),AcrylicMain=Color3.fromRGB(12,10,24),AcrylicBorder=Color3.fromRGB(85,30,95),AcrylicGradient=ColorSequence.new(Color3.fromRGB(36,16,60),Color3.fromRGB(10,8,20)),AcrylicNoise=0.94,TitleBarLine=Color3.fromRGB(56,24,76),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(42,20,64),InElementBorder=Color3.fromRGB(110,40,120),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(170,150,190),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(56,24,76),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(16,12,32),DropdownBorder=Color3.fromRGB(48,20,72),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(10,8,20),InputIndicator=Color3.fromRGB(170,150,190),Dialog=Color3.fromRGB(22,16,40),DialogHolder=Color3.fromRGB(14,10,26),DialogHolderLine=Color3.fromRGB(38,22,60),DialogButton=Color3.fromRGB(38,22,60),DialogButtonBorder=Color3.fromRGB(68,32,90),DialogBorder=Color3.fromRGB(58,28,80),DialogInput=Color3.fromRGB(18,12,32),DialogInputLine=Color3.fromRGB(170,150,190),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(170,150,190),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(12,10,24),ContentBackground=Color3.fromRGB(20,16,38)}end,[53]=function()local aa,ab,ac,ad,ae=b(53)return{Name='Dark',Accent=Color3.fromRGB(0,162,255),AcrylicMain=Color3.fromRGB(32,32,35),AcrylicBorder=Color3.fromRGB(65,65,72),AcrylicGradient=ColorSequence.new(Color3.fromRGB(35,35,38),Color3.fromRGB(28,28,31)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(55,55,62),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(68,68,76),InElementBorder=Color3.fromRGB(78,78,88),ElementTransparency=0.92,ToggleSlider=Color3.fromRGB(180,180,190),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(60,60,68),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(48,48,54),DropdownBorder=Color3.fromRGB(58,58,66),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(28,28,32),InputIndicator=Color3.fromRGB(180,180,190),Dialog=Color3.fromRGB(45,45,52),DialogHolder=Color3.fromRGB(38,38,44),DialogHolderLine=Color3.fromRGB(50,50,58),DialogButton=Color3.fromRGB(50,50,58),DialogButtonBorder=Color3.fromRGB(68,68,76),DialogBorder=Color3.fromRGB(65,65,72),DialogInput=Color3.fromRGB(38,38,44),DialogInputLine=Color3.fromRGB(180,180,190),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(160,160,172),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(32,32,35),ContentBackground=Color3.fromRGB(38,38,42),SecondaryContainer=Color3.fromRGB(27,30,43),OnSecondaryContainer=Color3.fromRGB(255,255,255)}end,[54]=function()local aa,ab,ac,ad,ae=b(54)return{Name='Darker',Accent=Color3.fromRGB(10,180,255),AcrylicMain=Color3.fromRGB(10,10,10),AcrylicBorder=Color3.fromRGB(32,32,35),AcrylicGradient=ColorSequence.new(Color3.fromRGB(16,16,18),Color3.fromRGB(6,6,8)),AcrylicNoise=0.97,TitleBarLine=Color3.fromRGB(28,28,30),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(38,38,44),InElementBorder=Color3.fromRGB(50,50,58),ElementTransparency=0.93,ToggleSlider=Color3.fromRGB(150,150,160),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(40,40,45),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(20,20,22),DropdownBorder=Color3.fromRGB(28,28,30),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(12,12,14),InputIndicator=Color3.fromRGB(150,150,160),Dialog=Color3.fromRGB(18,18,20),DialogHolder=Color3.fromRGB(12,12,14),DialogHolderLine=Color3.fromRGB(24,24,26),DialogButton=Color3.fromRGB(24,24,26),DialogButtonBorder=Color3.fromRGB(40,40,45),DialogBorder=Color3.fromRGB(32,32,35),DialogInput=Color3.fromRGB(16,16,18),DialogInputLine=Color3.fromRGB(150,150,160),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(130,130,140),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(10,10,10),ContentBackground=Color3.fromRGB(18,18,22),SecondaryContainer=Color3.fromRGB(18,22,32),OnSecondaryContainer=Color3.fromRGB(255,255,255)}end,[55]=function()local aa,ab,ac,ad,ae=b(55)return{Name='Dracula',Accent=Color3.fromRGB(189,147,249),AcrylicMain=Color3.fromRGB(40,42,54),AcrylicBorder=Color3.fromRGB(98,114,164),AcrylicGradient=ColorSequence.new(Color3.fromRGB(40,42,54),Color3.fromRGB(24,25,33)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(68,71,90),Tab=Color3.fromRGB(248,248,242),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(68,71,90),InElementBorder=Color3.fromRGB(98,114,164),ElementTransparency=0.94,ToggleSlider=Color3.fromRGB(255,121,198),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(68,71,90),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(30,31,41),DropdownBorder=Color3.fromRGB(68,71,90),DropdownOption=Color3.fromRGB(248,248,242),Keybind=Color3.fromRGB(248,248,242),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(30,31,41),InputIndicator=Color3.fromRGB(255,121,198),Dialog=Color3.fromRGB(40,42,54),DialogHolder=Color3.fromRGB(30,31,41),DialogHolderLine=Color3.fromRGB(68,71,90),DialogButton=Color3.fromRGB(68,71,90),DialogButtonBorder=Color3.fromRGB(98,114,164),DialogBorder=Color3.fromRGB(68,71,90),DialogInput=Color3.fromRGB(30,31,41),DialogInputLine=Color3.fromRGB(255,121,198),Text=Color3.fromRGB(248,248,242),SubText=Color3.fromRGB(162,174,212),Hover=Color3.fromRGB(248,248,242),HoverChange=0.03,SidebarBackground=Color3.fromRGB(40,42,54),ContentBackground=Color3.fromRGB(48,50,65)}end,[56]=function()local aa,ab,ac,ad,ae=b(56)return{Name='Emerald',Accent=Color3.fromRGB(0,220,110),AcrylicMain=Color3.fromRGB(10,22,15),AcrylicBorder=Color3.fromRGB(30,65,45),AcrylicGradient=ColorSequence.new(Color3.fromRGB(20,45,30),Color3.fromRGB(8,16,12)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(24,50,34),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(20,40,28),InElementBorder=Color3.fromRGB(50,100,70),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(145,175,155),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(30,60,42),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(12,26,18),DropdownBorder=Color3.fromRGB(25,52,36),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(8,16,12),InputIndicator=Color3.fromRGB(145,175,155),Dialog=Color3.fromRGB(18,38,26),DialogHolder=Color3.fromRGB(12,26,18),DialogHolderLine=Color3.fromRGB(24,50,34),DialogButton=Color3.fromRGB(24,50,34),DialogButtonBorder=Color3.fromRGB(42,90,60),DialogBorder=Color3.fromRGB(34,72,48),DialogInput=Color3.fromRGB(14,30,20),DialogInputLine=Color3.fromRGB(145,175,155),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(145,175,155),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(10,22,15),ContentBackground=Color3.fromRGB(18,38,26)}end,[57]=function()local aa,ab,ac,ad,ae=b(57)return{Name='Light',Accent=Color3.fromRGB(0,103,192),AcrylicMain=Color3.fromRGB(200,200,200),AcrylicBorder=Color3.fromRGB(120,120,120),AcrylicGradient=ColorSequence.new(Color3.fromRGB(255,255,255),Color3.fromRGB(255,255,255)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(160,160,160),Tab=Color3.fromRGB(90,90,90),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(180,180,180),InElementBorder=Color3.fromRGB(150,150,150),ElementTransparency=0.65,ToggleSlider=Color3.fromRGB(40,40,40),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(40,40,40),DropdownFrame=Color3.fromRGB(200,200,200),DropdownHolder=Color3.fromRGB(240,240,240),DropdownBorder=Color3.fromRGB(200,200,200),DropdownOption=Color3.fromRGB(150,150,150),Keybind=Color3.fromRGB(120,120,120),Input=Color3.fromRGB(200,200,200),InputFocused=Color3.fromRGB(100,100,100),InputIndicator=Color3.fromRGB(80,80,80),Dialog=Color3.fromRGB(255,255,255),DialogHolder=Color3.fromRGB(240,240,240),DialogHolderLine=Color3.fromRGB(228,228,228),DialogButton=Color3.fromRGB(255,255,255),DialogButtonBorder=Color3.fromRGB(190,190,190),DialogBorder=Color3.fromRGB(140,140,140),DialogInput=Color3.fromRGB(250,250,250),DialogInputLine=Color3.fromRGB(160,160,160),Text=Color3.fromRGB(0,0,0),SubText=Color3.fromRGB(40,40,40),Hover=Color3.fromRGB(50,50,50),HoverChange=0.16,SidebarBackground=Color3.fromRGB(200,200,200),ContentBackground=Color3.fromRGB(230,230,230)}end,[58]=function()local aa,ab,ac,ad,ae=b(58)return{Name='MidnightGold',Accent=Color3.fromRGB(255,180,0),AcrylicMain=Color3.fromRGB(14,14,16),AcrylicBorder=Color3.fromRGB(60,55,45),AcrylicGradient=ColorSequence.new(Color3.fromRGB(24,22,18),Color3.fromRGB(10,10,11)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(42,38,32),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(32,30,26),InElementBorder=Color3.fromRGB(75,68,55),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(160,150,135),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(48,44,38),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(20,20,22),DropdownBorder=Color3.fromRGB(42,38,32),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(10,10,11),InputIndicator=Color3.fromRGB(160,150,135),Dialog=Color3.fromRGB(24,22,20),DialogHolder=Color3.fromRGB(16,16,18),DialogHolderLine=Color3.fromRGB(32,30,28),DialogButton=Color3.fromRGB(32,30,28),DialogButtonBorder=Color3.fromRGB(56,52,45),DialogBorder=Color3.fromRGB(48,44,38),DialogInput=Color3.fromRGB(18,18,20),DialogInputLine=Color3.fromRGB(160,150,135),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(160,150,135),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(14,14,16),ContentBackground=Color3.fromRGB(22,20,18)}end,[59]=function()local aa,ab,ac,ad,ae=b(59)return{Name='Nord',Accent=Color3.fromRGB(136,192,208),AcrylicMain=Color3.fromRGB(46,52,64),AcrylicBorder=Color3.fromRGB(76,86,106),AcrylicGradient=ColorSequence.new(Color3.fromRGB(46,52,64),Color3.fromRGB(36,41,51)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(59,66,82),Tab=Color3.fromRGB(236,239,244),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(59,66,82),InElementBorder=Color3.fromRGB(76,86,106),ElementTransparency=0.94,ToggleSlider=Color3.fromRGB(129,161,193),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(59,66,82),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(46,52,64),DropdownBorder=Color3.fromRGB(59,66,82),DropdownOption=Color3.fromRGB(236,239,244),Keybind=Color3.fromRGB(236,239,244),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(40,44,52),InputIndicator=Color3.fromRGB(129,161,193),Dialog=Color3.fromRGB(46,52,64),DialogHolder=Color3.fromRGB(36,41,51),DialogHolderLine=Color3.fromRGB(59,66,82),DialogButton=Color3.fromRGB(59,66,82),DialogButtonBorder=Color3.fromRGB(76,86,106),DialogBorder=Color3.fromRGB(59,66,82),DialogInput=Color3.fromRGB(40,44,52),DialogInputLine=Color3.fromRGB(129,161,193),Text=Color3.fromRGB(236,239,244),SubText=Color3.fromRGB(163,172,188),Hover=Color3.fromRGB(236,239,244),HoverChange=0.03,SidebarBackground=Color3.fromRGB(46,52,64),ContentBackground=Color3.fromRGB(54,60,74)}end,[60]=function()local aa,ab,ac,ad,ae=b(60)return{Name='Rose',Accent=Color3.fromRGB(255,65,110),AcrylicMain=Color3.fromRGB(24,14,18),AcrylicBorder=Color3.fromRGB(80,36,54),AcrylicGradient=ColorSequence.new(Color3.fromRGB(45,20,32),Color3.fromRGB(18,8,12)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(60,28,42),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(42,20,28),InElementBorder=Color3.fromRGB(105,48,72),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(180,150,160),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(68,30,46),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(30,12,20),DropdownBorder=Color3.fromRGB(50,22,34),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(18,8,12),InputIndicator=Color3.fromRGB(180,150,160),Dialog=Color3.fromRGB(36,18,26),DialogHolder=Color3.fromRGB(24,12,18),DialogHolderLine=Color3.fromRGB(48,24,34),DialogButton=Color3.fromRGB(48,24,34),DialogButtonBorder=Color3.fromRGB(88,42,62),DialogBorder=Color3.fromRGB(72,34,50),DialogInput=Color3.fromRGB(30,14,22),DialogInputLine=Color3.fromRGB(180,150,160),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(180,150,160),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(24,14,18),ContentBackground=Color3.fromRGB(34,18,26)}end,[61]=function()local aa,ab,ac,ad,ae=b(61)return{Name='Sakura',Accent=Color3.fromRGB(220,80,120),AcrylicMain=Color3.fromRGB(255,232,238),AcrylicBorder=Color3.fromRGB(235,195,205),AcrylicGradient=ColorSequence.new(Color3.fromRGB(255,245,248),Color3.fromRGB(255,222,230)),AcrylicNoise=0.96,TitleBarLine=Color3.fromRGB(230,180,190),Tab=Color3.fromRGB(120,70,85),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(235,205,212),InElementBorder=Color3.fromRGB(245,220,225),ElementTransparency=0.65,ToggleSlider=Color3.fromRGB(120,70,85),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(235,195,205),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(255,248,250),DropdownBorder=Color3.fromRGB(235,195,205),DropdownOption=Color3.fromRGB(120,70,85),Keybind=Color3.fromRGB(120,70,85),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(255,240,244),InputIndicator=Color3.fromRGB(120,70,85),Dialog=Color3.fromRGB(255,238,243),DialogHolder=Color3.fromRGB(255,248,250),DialogHolderLine=Color3.fromRGB(245,220,228),DialogButton=Color3.fromRGB(255,255,255),DialogButtonBorder=Color3.fromRGB(235,195,205),DialogBorder=Color3.fromRGB(220,175,185),DialogInput=Color3.fromRGB(255,252,253),DialogInputLine=Color3.fromRGB(120,70,85),Text=Color3.fromRGB(80,50,60),SubText=Color3.fromRGB(150,115,125),Hover=Color3.fromRGB(100,60,72),HoverChange=0.08,SidebarBackground=Color3.fromRGB(255,232,238),ContentBackground=Color3.fromRGB(255,242,246)}end,[62]=function()local aa,ab,ac,ad,ae=b(62)return{Name='Synthwave',Accent=Color3.fromRGB(255,0,127),AcrylicMain=Color3.fromRGB(15,10,25),AcrylicBorder=Color3.fromRGB(0,240,255),AcrylicGradient=ColorSequence.new(Color3.fromRGB(32,12,54),Color3.fromRGB(12,6,20)),AcrylicNoise=0.95,TitleBarLine=Color3.fromRGB(80,20,120),Tab=Color3.fromRGB(255,255,255),Element=Color3.fromRGB(255,255,255),ElementBorder=Color3.fromRGB(50,15,90),InElementBorder=Color3.fromRGB(120,0,180),ElementTransparency=0.95,ToggleSlider=Color3.fromRGB(0,240,255),ToggleToggled=Color3.fromRGB(255,255,255),SliderRail=Color3.fromRGB(60,20,100),DropdownFrame=Color3.fromRGB(255,255,255),DropdownHolder=Color3.fromRGB(18,12,32),DropdownBorder=Color3.fromRGB(60,20,110),DropdownOption=Color3.fromRGB(255,255,255),Keybind=Color3.fromRGB(255,255,255),Input=Color3.fromRGB(255,255,255),InputFocused=Color3.fromRGB(12,6,20),InputIndicator=Color3.fromRGB(0,240,255),Dialog=Color3.fromRGB(24,16,40),DialogHolder=Color3.fromRGB(15,10,25),DialogHolderLine=Color3.fromRGB(40,15,70),DialogButton=Color3.fromRGB(40,15,70),DialogButtonBorder=Color3.fromRGB(80,20,130),DialogBorder=Color3.fromRGB(0,240,255),DialogInput=Color3.fromRGB(18,12,32),DialogInputLine=Color3.fromRGB(0,240,255),Text=Color3.fromRGB(255,255,255),SubText=Color3.fromRGB(100,220,255),Hover=Color3.fromRGB(255,255,255),HoverChange=0.03,SidebarBackground=Color3.fromRGB(15,10,25),ContentBackground=Color3.fromRGB(22,14,38)}end}do local ab,ac,ad,ae,af,ag,ah,ai,aj,al,am,an,c,d,e,f=task,setmetatable,error,newproxy,getmetatable,next,table,unpack,coroutine,script,type,require,pcall,getfenv,setfenv,rawget local g,h,i,j,k,l,m,n,o,p,q=ah.insert,ah.remove,ah.freeze or function(g)return g end,ab and ab.defer or function(g,...)local h=aj.create(g)aj.resume(h,...)return h end,'0.0.0-venv',{},{},{},{},{},{}local r,s={GetChildren=function(r)local s,t=q[r],{}for u in ag,s do g(t,u)end return t end,FindFirstChild=function(r,s)if not s then ad('Argument 1 missing or nil',2)end for t in ag,q[r]do if t.Name==s then return t end end return end,GetFullName=function(r)local s,t=r.Name,r.Parent while t do s=t.Name..'.'..s t=t.Parent end return'VirtualEnv.'..s end},{}for t,u in ag,r do s[t]=function(v,...)if not q[v]then ad("Expected ':' not '.' calling member function "..t,1)end return u(v,...)end end local t=function(t,u,v)local w,x,y,z,A=ac({},{__mode='k'}),function(w)ad(w..' is not a valid (virtual) member of '..t..' "'..u..'"',1)end,function(w)ad('Unable to assign (virtual) property '..w..'. Property is read only',1)end,(ae(true))local B=af(z)B.__index=function(C,D)if D=='ClassName'then return t elseif D=='Name'then return u elseif D=='Parent'then return v elseif t=='StringValue'and D=='Value'then return A else local E=s[D]if E then return E end end for E in ag,w do if E.Name==D then return E end end x(D)end B.__newindex=function(C,D,E)if D=='ClassName'then y(D)elseif D=='Name'then u=E elseif D=='Parent'then if E==z then return end if v~=nil then q[v][z]=nil end v=E if E~=nil then q[E][z]=true end elseif t=='StringValue'and D=='Value'then A=E else x(D)end end B.__tostring=function()return u end q[z]=w if v~=nil then q[v][z]=true end return z end local function u(v,w)local x,y,z,A=v[1],v[2],v[3],v[4]local B=h(z,1)local C=t(y,B,w)l[x]=C if z then for D,E in ag,z do C[D]=E end end if A then for D,E in ag,A do u(E,C)end end return C end local v={}for w,x in ag,a do g(v,u(x))end for w,x in ag,aa do local y=l[w]m[y]=x local z=y.ClassName if z=='LocalScript'or z=='Script'then g(o,y)end end local w=function(w)local x,y=w.ClassName,n[w]if y and x=='ModuleScript'then return ai(y)end local z=m[w]if not z then return end if x=='LocalScript'or x=='Script'then z()return else local A={z()}n[w]=A return ai(A)end end function b(x)local y=l[x]local z=m[y]if not z then return end local A,B,C,D,E,F,G=false,i{Version=k,Script=al,Shared=p,GetScript=function()return al end,GetShared=function()return p end},y,function(A,...)if q[A]and A.ClassName=='ModuleScript'and m[A]then return w(A)end return an(A,...)end local H,I=function(H,...)if not A then G()end if am(H)=='number'and H>=0 then if H==0 then return F else H=H+1 local I,J=c(d,H)if I and J==E then return F end end end return d(H,...)end,function(H,I,...)if not A then G()end if am(H)=='number'and H>=0 then if H==0 then return e(F,I)else H=H+1 local J,K=c(d,H)if J and K==E then return e(F,I)end end end return e(H,I,...)end function G()E=d(0)local J={maui=B,script=C,require=D,getfenv=H,setfenv=I}F=ac({},{__index=function(K,L)local M=f(F,L)if M~=nil then return M end local N=J[L]if N~=nil then return N end return E[L]end})e(z,F)A=true end return B,C,D,H,I end for x,y in ag,o do j(w,y)end do local x for y,z in ag,v do if z.ClassName=='ModuleScript'and z.Name=='MainModule'then x=z break end end if x then return w(x)end end end
+-- Holds the actual DOM data
+local ObjectTree = {{1,"ModuleScript",{"MainModule"},{{2,"ModuleScript",{"Acrylic"},{{3,"ModuleScript",{"AcrylicBlur"}},{4,"ModuleScript",{"AcrylicPaint"}},{5,"ModuleScript",{"CreateAcrylic"}},{6,"ModuleScript",{"Utils"}}}},{7,"Folder",{"Components"},{{8,"ModuleScript",{"Button"}},{9,"ModuleScript",{"Dialog"}},{10,"ModuleScript",{"Element"}},{11,"ModuleScript",{"Notification"}},{12,"ModuleScript",{"Section"}},{13,"ModuleScript",{"Tab"}},{14,"ModuleScript",{"Textbox"}},{15,"ModuleScript",{"TitleBar"}},{16,"ModuleScript",{"Window"}}}},{17,"ModuleScript",{"Creator"}},{18,"ModuleScript",{"Elements"},{{19,"ModuleScript",{"Button"}},{20,"ModuleScript",{"Colorpicker"}},{21,"ModuleScript",{"Divider"}},{22,"ModuleScript",{"Dropdown"}},{23,"ModuleScript",{"Input"}},{24,"ModuleScript",{"Keybind"}},{25,"ModuleScript",{"Paragraph"}},{26,"ModuleScript",{"Slider"}},{27,"ModuleScript",{"Toggle"}}}},{28,"ModuleScript",{"Icons"}},{29,"Folder",{"Packages"},{{30,"ModuleScript",{"Flipper"},{{31,"ModuleScript",{"BaseMotor"}},{32,"ModuleScript",{"GroupMotor"}},{33,"ModuleScript",{"Instant"}},{34,"ModuleScript",{"isMotor"}},{35,"ModuleScript",{"Linear"}},{36,"ModuleScript",{"Signal"}},{37,"ModuleScript",{"SingleMotor"}},{38,"ModuleScript",{"Spring"}}}}}},{39,"ModuleScript",{"Themes"},{{40,"ModuleScript",{"Aero"}},{41,"ModuleScript",{"Amethyst"}},{42,"ModuleScript",{"Aqua"}},{43,"ModuleScript",{"Brasil"}},{44,"ModuleScript",{"Cosmic"}},{45,"ModuleScript",{"Dark"}},{46,"ModuleScript",{"Darker"}},{47,"ModuleScript",{"Dracula"}},{48,"ModuleScript",{"Emerald"}},{49,"ModuleScript",{"Glacier"}},{50,"ModuleScript",{"Light"}},{51,"ModuleScript",{"MidnightGold"}},{52,"ModuleScript",{"Nord"}},{53,"ModuleScript",{"Rose"}},{54,"ModuleScript",{"Sakura"}},{55,"ModuleScript",{"Synthwave"}}}}}}}
+
+-- Holds direct closure data
+local ClosureBindings = {[1]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(1)
+local RunService = game:GetService("RunService")
+local LocalPlayer = game:GetService("Players").LocalPlayer
+
+local Root = script
+local Creator = require(Root.Creator)
+local ElementsTable = require(Root.Elements)
+local Acrylic = require(Root.Acrylic)
+local Components = Root.Components
+local NotificationModule = require(Components.Notification)
+
+local New = Creator.New
+
+local ProtectGui = protectgui or (syn and syn.protect_gui) or function() end
+local GUI = New("ScreenGui", {
+	Parent = RunService:IsStudio() and LocalPlayer.PlayerGui or game:GetService("CoreGui"),
+})
+ProtectGui(GUI)
+NotificationModule:Init(GUI)
+
+local Library = {
+	Version = "0.2.0",
+
+	OpenFrames = {},
+	Options = {},
+	Themes = require(Root.Themes).Names,
+
+	Window = nil,
+	Unloaded = false,
+
+	Theme = "Dark",
+	DialogOpen = false,
+	UseAcrylic = false,
+	Acrylic = false,
+	Transparency = false,
+	MinimizeKeybind = nil,
+	MinimizeKey = Enum.KeyCode.LeftControl,
+
+	GUI = GUI,
+}
+
+function Library:SafeCallback(Function, ...)
+	if not Function then
+		return
+	end
+
+	local Success, Event = pcall(Function, ...)
+	if not Success then
+		local _, i = Event:find(":%d+: ")
+
+		if not i then
+			return Library:Notify({
+				Title = "Interface",
+				Content = "Callback error",
+				SubContent = Event,
+				Duration = 5,
+			})
+		end
+
+		return Library:Notify({
+			Title = "Interface",
+			Content = "Callback error",
+			SubContent = Event:sub(i + 1),
+			Duration = 5,
+		})
+	end
+end
+
+function Library:Round(Number, Factor)
+	if Factor == 0 then
+		return math.floor(Number)
+	end
+	Number = tostring(Number)
+	return Number:find("%.") and tonumber(Number:sub(1, Number:find("%.") + Factor)) or Number
+end
+
+local Icons = require(Root.Icons).Init(Creator.New, "Text")
+Library.Icons = Icons
+
+function Library:GetIcon(Name)
+	return Icons.GetIcon(Name)
+end
+
+local Elements = {}
+Elements.__index = Elements
+Elements.__namecall = function(Table, Key, ...)
+	return Elements[Key](...)
+end
+
+for _, ElementComponent in ipairs(ElementsTable) do
+	Elements["Add" .. ElementComponent.__type] = function(self, Idx, Config)
+		ElementComponent.Container = self.Container
+		ElementComponent.Type = self.Type
+		ElementComponent.ScrollFrame = self.ScrollFrame
+		ElementComponent.Library = Library
+
+		return ElementComponent:New(Idx, Config)
+	end
+end
+
+Library.Elements = Elements
+
+function Library:CreateWindow(Config)
+	assert(Config.Title, "Window - Missing Title")
+
+	if Library.Window then
+		print("You cannot create more than one window.")
+		return
+	end
+
+	Library.MinimizeKey = Config.MinimizeKey or Enum.KeyCode.LeftControl
+	Library.UseAcrylic = Config.Acrylic or false
+	Library.Acrylic = Config.Acrylic or false
+	Library.Theme = Config.Theme or "Dark"
+
+	Library.Transparency = Config.Transparency or false
+	if Config.Acrylic then
+		Acrylic.init()
+	end
+
+	local Window = require(Components.Window)({
+		Parent = GUI,
+		Size = Config.Size,
+		Title = Config.Title,
+		TitleColor = Config.TitleColor,
+		SubTitle = Config.SubTitle,
+		SubTitleColor = Config.SubTitleColor,
+		SubTitlePosition = Config.SubTitlePosition,
+		TabWidth = Config.TabWidth,
+		TabStyle = Config.TabStyle,
+		MinimizeButton = Config.MinimizeButton or false,
+		MinimizeButtonImage = Config.MinimizeButtonImage,
+		MinimizeButtonSize = Config.MinimizeButtonSize,
+	})
+
+	Library.Window = Window
+	Library:SetTheme(Library.Theme)
+	Library:ToggleTransparency(Library.Transparency)
+
+	return Window
+end
+
+function Library:SetTheme(Value)
+	if Library.Window and table.find(Library.Themes, Value) then
+		Library.Theme = Value
+		Creator.UpdateTheme()
+	end
+end
+
+function Library:Destroy()
+	if Library.Window then
+		Library.Unloaded = true
+		if Library.UseAcrylic then
+			Library.Window.AcrylicPaint.Model:Destroy()
+		end
+		if Library.Window.MinimizeGui then
+			Library.Window.MinimizeGui:Destroy()
+		end
+		Creator.Disconnect()
+		Library.GUI:Destroy()
+	end
+end
+
+function Library:ToggleAcrylic(Value)
+	if Library.Window then
+		if Library.UseAcrylic then
+			Library.Acrylic = Value
+			Library.Window.AcrylicPaint.Model.Transparency = Value and 0.98 or 1
+			if Value then
+				Acrylic.Enable()
+			else
+				Acrylic.Disable()
+			end
+		end
+	end
+end
+
+function Library:ToggleTransparency(Value)
+	if Library.Window then
+		Library.Window.AcrylicPaint.Frame.Background.BackgroundTransparency = Value and 0.35 or 0
+		
+		local sidebarTrans = Value and 1 or 0
+		local contentTrans = Value and 0.7 or 0
+
+		local function updateTrans(frame, trans)
+			if frame then
+				frame.BackgroundTransparency = trans
+				for _, child in ipairs(frame:GetChildren()) do
+					if child:IsA("Frame") and string.find(child.Name, "Cover") then
+						child.BackgroundTransparency = trans
+					end
+				end
+			end
+		end
+
+		updateTrans(Library.Window.SidebarBackground, sidebarTrans)
+		updateTrans(Library.Window.ContentBackground, contentTrans)
+	end
+end
+
+function Library:Notify(Config)
+	return NotificationModule:New(Config)
+end
+
+if getgenv then
+	getgenv().Fluent = Library
+end
+
+return Library
+
+end,[2]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(2)
+local Acrylic = {
+	AcrylicBlur = require(script.AcrylicBlur),
+	CreateAcrylic = require(script.CreateAcrylic),
+	AcrylicPaint = require(script.AcrylicPaint),
+}
+
+function Acrylic.init()
+	local baseEffect = Instance.new("DepthOfFieldEffect")
+	baseEffect.FarIntensity = 0
+	baseEffect.InFocusRadius = 0.1
+	baseEffect.NearIntensity = 1
+
+	local depthOfFieldDefaults = {}
+
+	function Acrylic.Enable()
+		for _, effect in pairs(depthOfFieldDefaults) do
+			effect.Enabled = false
+		end
+		baseEffect.Parent = game:GetService("Lighting")
+	end
+
+	function Acrylic.Disable()
+		for _, effect in pairs(depthOfFieldDefaults) do
+			effect.Enabled = effect.enabled
+		end
+		baseEffect.Parent = nil
+	end
+
+	local function registerDefaults()
+		local function register(object)
+			if object:IsA("DepthOfFieldEffect") then
+				depthOfFieldDefaults[object] = { enabled = object.Enabled }
+			end
+		end
+
+		for _, child in pairs(game:GetService("Lighting"):GetChildren()) do
+			register(child)
+		end
+
+		if game:GetService("Workspace").CurrentCamera then
+			for _, child in pairs(game:GetService("Workspace").CurrentCamera:GetChildren()) do
+				register(child)
+			end
+		end
+	end
+
+	registerDefaults()
+	Acrylic.Enable()
+end
+
+return Acrylic
+
+end,[3]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(3)
+local Creator = require(script.Parent.Parent.Creator)
+local createAcrylic = require(script.Parent.CreateAcrylic)
+local viewportPointToWorld, getOffset = unpack(require(script.Parent.Utils))
+local RunService = game:GetService("RunService")
+
+local BlurFolder = Instance.new("Folder", game:GetService("Workspace").CurrentCamera)
+
+local function createAcrylicBlur(distance)
+	local cleanups = {}
+
+	distance = distance or 0.001
+	local positions = {
+		topLeft = Vector2.new(),
+		topRight = Vector2.new(),
+		bottomRight = Vector2.new(),
+	}
+	local model = createAcrylic()
+	model.Parent = BlurFolder
+
+	local function updatePositions(size, position)
+		positions.topLeft = position
+		positions.topRight = position + Vector2.new(size.X, 0)
+		positions.bottomRight = position + size
+	end
+
+	local function render()
+		local res = game:GetService("Workspace").CurrentCamera
+		if res then
+			res = res.CFrame
+		end
+		local cond = res
+		if not cond then
+			cond = CFrame.new()
+		end
+
+		local camera = cond
+		local topLeft = positions.topLeft
+		local topRight = positions.topRight
+		local bottomRight = positions.bottomRight
+
+		local topLeft3D = viewportPointToWorld(topLeft, distance)
+		local topRight3D = viewportPointToWorld(topRight, distance)
+		local bottomRight3D = viewportPointToWorld(bottomRight, distance)
+
+		local width = (topRight3D - topLeft3D).Magnitude
+		local height = (topRight3D - bottomRight3D).Magnitude
+
+		model.CFrame =
+			CFrame.fromMatrix((topLeft3D + bottomRight3D) / 2, camera.XVector, camera.YVector, camera.ZVector)
+		model.Mesh.Scale = Vector3.new(width, height, 0)
+	end
+
+	local renderPending = false
+	local function onChange(rbx)
+		local offset = getOffset()
+		local size = rbx.AbsoluteSize - Vector2.new(offset, offset)
+		local position = rbx.AbsolutePosition + Vector2.new(offset / 2, offset / 2)
+
+		updatePositions(size, position)
+		if not renderPending then
+			renderPending = true
+			task.defer(function()
+				renderPending = false
+				render()
+			end)
+		end
+	end
+
+	local function renderOnChange()
+		local camera = game:GetService("Workspace").CurrentCamera
+		if not camera then
+			return
+		end
+
+		local cameraDirty = false
+		local function markCameraDirty()
+			cameraDirty = true
+		end
+
+		table.insert(cleanups, camera:GetPropertyChangedSignal("CFrame"):Connect(markCameraDirty))
+		table.insert(cleanups, camera:GetPropertyChangedSignal("ViewportSize"):Connect(markCameraDirty))
+		table.insert(cleanups, camera:GetPropertyChangedSignal("FieldOfView"):Connect(markCameraDirty))
+
+		local renderStepConn = RunService.RenderStepped:Connect(function()
+			if cameraDirty then
+				cameraDirty = false
+				render()
+			end
+		end)
+		table.insert(cleanups, renderStepConn)
+
+		task.spawn(render)
+	end
+
+	model.Destroying:Connect(function()
+		for _, item in cleanups do
+			pcall(function()
+				item:Disconnect()
+			end)
+		end
+	end)
+
+	renderOnChange()
+
+	return onChange, model
+end
+
+return function(distance)
+	local Blur = {}
+	local onChange, model = createAcrylicBlur(distance)
+
+	local comp = Creator.New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+	})
+
+	Creator.AddSignal(comp:GetPropertyChangedSignal("AbsolutePosition"), function()
+		onChange(comp)
+	end)
+
+	Creator.AddSignal(comp:GetPropertyChangedSignal("AbsoluteSize"), function()
+		onChange(comp)
+	end)
+
+	Blur.AddParent = function(Parent)
+		Creator.AddSignal(Parent:GetPropertyChangedSignal("Visible"), function()
+			Blur.SetVisibility(Parent.Visible)
+		end)
+	end
+
+	Blur.SetVisibility = function(Value)
+		model.Transparency = Value and 0.98 or 1
+	end
+
+	Blur.Frame = comp
+	Blur.Model = model
+
+	return Blur
+end
+
+end,[4]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(4)
+local Creator = require(script.Parent.Parent.Creator)
+local AcrylicBlur = require(script.Parent.AcrylicBlur)
+
+local New = Creator.New
+
+return function()
+	local AcrylicPaint = {}
+
+	AcrylicPaint.Frame = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 0.9,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BorderSizePixel = 0,
+	}, {
+		New("ImageLabel", {
+			Image = "rbxassetid://8992230677",
+			ScaleType = "Slice",
+			SliceCenter = Rect.new(Vector2.new(99, 99), Vector2.new(99, 99)),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Size = UDim2.new(1, 120, 1, 116),
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			BackgroundTransparency = 1,
+			ImageColor3 = Color3.fromRGB(0, 0, 0),
+			ImageTransparency = 0.7,
+		}),
+
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 14),
+		}),
+
+		New("Frame", {
+			BackgroundTransparency = 0.45,
+			Size = UDim2.fromScale(1, 1),
+			Name = "Background",
+			ThemeTag = {
+				BackgroundColor3 = "AcrylicMain",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 14),
+			}),
+		}),
+
+		New("Frame", {
+			BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+			BackgroundTransparency = 0.4,
+			Size = UDim2.fromScale(1, 1),
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 14),
+			}),
+
+			New("UIGradient", {
+				Rotation = 90,
+				ThemeTag = {
+					Color = "AcrylicGradient",
+				},
+			}),
+		}),
+
+		New("ImageLabel", {
+			Image = "rbxassetid://9968344105",
+			ImageTransparency = 0.98,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.new(0, 128, 0, 128),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 14),
+			}),
+		}),
+
+		New("ImageLabel", {
+			Image = "rbxassetid://9968344227",
+			ImageTransparency = 0.9,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.new(0, 128, 0, 128),
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ThemeTag = {
+				ImageTransparency = "AcrylicNoise",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 14),
+			}),
+		}),
+
+		New("Frame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 2,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 14),
+			}),
+			New("UIStroke", {
+				Transparency = 0.5,
+				Thickness = 1,
+				ThemeTag = {
+					Color = "AcrylicBorder",
+				},
+			}),
+		}),
+	})
+
+	local Blur
+
+	if require(script.Parent.Parent).UseAcrylic then
+		Blur = AcrylicBlur()
+		Blur.Frame.Parent = AcrylicPaint.Frame
+		AcrylicPaint.Model = Blur.Model
+		AcrylicPaint.AddParent = Blur.AddParent
+		AcrylicPaint.SetVisibility = Blur.SetVisibility
+	end
+
+	return AcrylicPaint
+end
+
+end,[5]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(5)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local function createAcrylic()
+	local Part = Creator.New("Part", {
+		Name = "Body",
+		Color = Color3.new(0, 0, 0),
+		Material = Enum.Material.Glass,
+		Size = Vector3.new(1, 1, 0),
+		Anchored = true,
+		CanCollide = false,
+		Locked = true,
+		CastShadow = false,
+		Transparency = 0.98,
+	}, {
+		Creator.New("SpecialMesh", {
+			MeshType = Enum.MeshType.Brick,
+			Offset = Vector3.new(0, 0, -0.000001),
+		}),
+	})
+
+	return Part
+end
+
+return createAcrylic
+
+end,[6]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(6)
+local function map(value, inMin, inMax, outMin, outMax)
+	return (value - inMin) * (outMax - outMin) / (inMax - inMin) + outMin
+end
+
+local function viewportPointToWorld(location, distance)
+	local unitRay = game:GetService("Workspace").CurrentCamera:ScreenPointToRay(location.X, location.Y)
+	return unitRay.Origin + unitRay.Direction * distance
+end
+
+local function getOffset()
+	local viewportSizeY = game:GetService("Workspace").CurrentCamera.ViewportSize.Y
+	return map(viewportSizeY, 0, 2560, 8, 56)
+end
+
+return { viewportPointToWorld, getOffset }
+
+end,[8]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(8)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local New = Creator.New
+
+return function(Parent, DialogCheck)
+	DialogCheck = DialogCheck or false
+	local Button = {}
+
+	Button.Title = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		RichText = true,
+		TextColor3 = Color3.fromRGB(244, 244, 246),
+		TextSize = 14,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	Button.HoverFrame = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			BackgroundColor3 = "Hover",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 10),
+		}),
+	})
+
+	Button.Stroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Transparency = 0.55,
+		ThemeTag = {
+			Color = "DialogButtonBorder",
+		},
+	})
+
+	Button.Frame = New("TextButton", {
+		Size = UDim2.new(0, 0, 0, 36),
+		Parent = Parent,
+		ThemeTag = {
+			BackgroundColor3 = "DialogButton",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 10),
+		}),
+		Button.Stroke,
+		Button.HoverFrame,
+		Button.Title,
+	})
+
+	Creator.CreateRipple(Button.Frame)
+	Creator.AttachPressable(Button.Frame, { PressScale = 0.965 })
+
+	local Motor, SetTransparency = Creator.SpringMotor(1, Button.HoverFrame, "BackgroundTransparency", DialogCheck)
+	Creator.AddSignal(Button.Frame.MouseEnter, function()
+		SetTransparency(0.93)
+		Creator.Tween(Button.Stroke, { Transparency = 0.2 }, Creator.Motion.Smooth)
+	end)
+	Creator.AddSignal(Button.Frame.MouseLeave, function()
+		SetTransparency(1)
+		Creator.Tween(Button.Stroke, { Transparency = 0.55 }, Creator.Motion.Smooth)
+	end)
+	Creator.AddSignal(Button.Frame.MouseButton1Down, function()
+		SetTransparency(0.88)
+	end)
+	Creator.AddSignal(Button.Frame.MouseButton1Up, function()
+		SetTransparency(0.93)
+	end)
+
+	return Button
+end
+
+end,[9]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(9)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local New = Creator.New
+
+local Dialog = {
+	Window = nil,
+}
+
+function Dialog:Init(Window)
+	Dialog.Window = Window
+	return Dialog
+end
+
+function Dialog:Create()
+	local NewDialog = {
+		Buttons = 0,
+	}
+
+	NewDialog.TintFrame = New("TextButton", {
+		Text = "",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
+		BackgroundTransparency = 1,
+		Parent = Dialog.Window.Root,
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 14),
+		}),
+	})
+
+	local TintMotor, TintTransparency = Creator.SpringMotor(1, NewDialog.TintFrame, "BackgroundTransparency", true)
+
+	NewDialog.ButtonHolder = New("Frame", {
+		Size = UDim2.new(1, -40, 1, -40),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		BackgroundTransparency = 1,
+	}, {
+		New("UIListLayout", {
+			Padding = UDim.new(0, 10),
+			FillDirection = Enum.FillDirection.Horizontal,
+			HorizontalAlignment = Enum.HorizontalAlignment.Right,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		}),
+	})
+
+	NewDialog.ButtonHolderFrame = New("Frame", {
+		Size = UDim2.new(1, 0, 0, 70),
+		Position = UDim2.new(0, 0, 1, -70),
+		BackgroundTransparency = 1,
+	}, {
+		NewDialog.ButtonHolder,
+	})
+
+	NewDialog.Title = New("TextLabel", {
+		FontFace = Font.new(
+			"rbxassetid://12187372629",
+			Enum.FontWeight.Bold,
+			Enum.FontStyle.Normal
+		),
+		Text = "Dialog",
+		TextColor3 = Color3.fromRGB(240, 240, 240),
+		TextSize = 22,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, 0, 0, 24),
+		Position = UDim2.fromOffset(24, 24),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	NewDialog.Scale = New("UIScale", {
+		Scale = 1,
+	})
+
+	local ScaleMotor, Scale = Creator.SpringMotor(0.95, NewDialog.Scale, "Scale", true, false, { frequency = 9, dampingRatio = 0.85 })
+
+	NewDialog.Root = New("CanvasGroup", {
+		Size = UDim2.fromOffset(300, 165),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		GroupTransparency = 1,
+		Parent = NewDialog.TintFrame,
+		ThemeTag = {
+			BackgroundColor3 = "Dialog",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 14),
+		}),
+		New("UIStroke", {
+			Transparency = 0.5,
+			ThemeTag = {
+				Color = "DialogBorder",
+			},
+		}),
+		NewDialog.Scale,
+		NewDialog.Title,
+		NewDialog.ButtonHolderFrame,
+	})
+
+	local RootMotor, RootTransparency = Creator.SpringMotor(1, NewDialog.Root, "GroupTransparency")
+
+	function NewDialog:Open()
+		require(Root).DialogOpen = true
+		NewDialog.Scale.Scale = 0.94
+		TintTransparency(0.62)
+		RootTransparency(0)
+		Scale(1)
+	end
+
+	function NewDialog:Close()
+		require(Root).DialogOpen = false
+		TintTransparency(1)
+		RootTransparency(1)
+		Scale(0.95)
+		if NewDialog.Root:FindFirstChild("UIStroke") then
+			NewDialog.Root.UIStroke:Destroy()
+		end
+		task.wait(0.16)
+		NewDialog.TintFrame:Destroy()
+	end
+
+	function NewDialog:Button(Title, Callback)
+		NewDialog.Buttons = NewDialog.Buttons + 1
+		Title = Title or "Button"
+		Callback = Callback or function() end
+
+		local Button = require(Root.Components.Button)(NewDialog.ButtonHolder, true)
+		Button.Title.Text = Title
+
+		for _, Btn in next, NewDialog.ButtonHolder:GetChildren() do
+			if Btn:IsA("TextButton") then
+				Btn.Size =
+					UDim2.new(1 / NewDialog.Buttons, -(((NewDialog.Buttons - 1) * 10) / NewDialog.Buttons), 0, 36)
+			end
+		end
+
+		Creator.AddSignal(Button.Frame.MouseButton1Click, function()
+			require(Root):SafeCallback(Callback)
+			pcall(function()
+				NewDialog:Close()
+			end)
+		end)
+
+		return Button
+	end
+
+	return NewDialog
+end
+
+return Dialog
+
+end,[10]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(10)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local New = Creator.New
+
+return function(Title, Desc, Parent, Hover, StyleConfig)
+	StyleConfig = StyleConfig or {}
+	local Element = {}
+
+	Element.TitleLabel = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		Text = Title,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(244, 244, 246),
+		TextSize = 15,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, 0, 0, 16),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	Element.DescLabel = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		Text = Desc,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(167, 167, 174),
+		TextSize = 13,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 14),
+		ThemeTag = {
+			TextColor3 = "SubText",
+		},
+	})
+
+	Element.LabelHolder = New("Frame", {
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(14, 0),
+		Size = UDim2.new(1, -32, 0, 0),
+	}, {
+		New("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 2),
+		}),
+		New("UIPadding", {
+			PaddingBottom = UDim.new(0, 12),
+			PaddingTop = UDim.new(0, 12),
+		}),
+		Element.TitleLabel,
+		Element.DescLabel,
+	})
+
+	Element.Border = New("UIStroke", {
+		Transparency = 0.45,
+		Thickness = 1,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Color = Color3.fromRGB(45, 45, 53),
+		ThemeTag = {
+			Color = "ElementBorder",
+		},
+	})
+
+	Element.Frame = New("TextButton", {
+		Size = UDim2.new(1, 0, 0, 0),
+		BackgroundTransparency = 0.94,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		Parent = Parent,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Text = "",
+		LayoutOrder = 7,
+		ThemeTag = {
+			BackgroundColor3 = "Element",
+			BackgroundTransparency = "ElementTransparency",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 11),
+		}),
+		Element.Border,
+		Element.LabelHolder,
+	})
+
+	function Element:SetTitle(Set)
+		Element.TitleLabel.Text = Set
+	end
+
+	function Element:SetDesc(Set)
+		if Set == nil then
+			Set = ""
+		end
+		if Set == "" then
+			Element.DescLabel.Visible = false
+		else
+			Element.DescLabel.Visible = true
+		end
+		Element.DescLabel.Text = Set
+	end
+
+	function Element:SetTitleColor(Color)
+		Creator.ApplyCustomColor(Element.TitleLabel, "TextColor3", Color, "Text")
+	end
+
+	function Element:SetDescColor(Color)
+		Creator.ApplyCustomColor(Element.DescLabel, "TextColor3", Color, "SubText")
+	end
+
+	function Element:Destroy()
+		Element.Frame:Destroy()
+	end
+
+	Element:SetTitle(Title)
+	Element:SetDesc(Desc)
+
+	if StyleConfig.TitleColor then
+		Element:SetTitleColor(StyleConfig.TitleColor)
+	end
+	if StyleConfig.DescriptionColor or StyleConfig.DescColor or StyleConfig.ContentColor then
+		Element:SetDescColor(StyleConfig.DescriptionColor or StyleConfig.DescColor or StyleConfig.ContentColor)
+	end
+
+	if Hover then
+		Creator.CreateRipple(Element.Frame)
+		Element.Scale = Creator.AttachPressable(Element.Frame, {
+			PressScale = StyleConfig.PressScale or 0.985,
+		})
+
+		local Motor, SetTransparency = Creator.SpringMotor(
+			Creator.GetThemeProperty("ElementTransparency"),
+			Element.Frame,
+			"BackgroundTransparency",
+			false,
+			true,
+			{ frequency = 10, dampingRatio = 0.9 }
+		)
+		Element._SetTransparency = SetTransparency
+
+		local Hovering = false
+
+		Creator.AddSignal(Element.Frame.MouseEnter, function()
+			Hovering = true
+			local base = Creator.GetThemeProperty("ElementTransparency")
+			local change = Creator.GetThemeProperty("HoverChange")
+			SetTransparency(math.clamp(base - change * 1.15, 0, 1))
+			Creator.Tween(Element.Border, { Transparency = 0.16 }, Creator.Motion.Smooth)
+		end)
+		Creator.AddSignal(Element.Frame.MouseLeave, function()
+			Hovering = false
+			SetTransparency(Creator.GetThemeProperty("ElementTransparency"))
+			Creator.Tween(Element.Border, { Transparency = 0.45 }, Creator.Motion.Smooth)
+		end)
+		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
+			local base = Creator.GetThemeProperty("ElementTransparency")
+			local change = Creator.GetThemeProperty("HoverChange")
+			SetTransparency(math.clamp(base - change * 1.65, 0, 1))
+			Creator.Tween(Element.Border, { Transparency = 0.05 }, Creator.Motion.Fast)
+		end)
+		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
+			local base = Creator.GetThemeProperty("ElementTransparency")
+			local change = Creator.GetThemeProperty("HoverChange")
+			SetTransparency(Hovering and math.clamp(base - change * 1.15, 0, 1) or base)
+			Creator.Tween(Element.Border, { Transparency = Hovering and 0.16 or 0.45 }, Creator.Motion.Smooth)
+		end)
+	end
+
+	return Element
+end
+
+end,[11]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(11)
+local Root = script.Parent.Parent
+local Flipper = require(Root.Packages.Flipper)
+local Creator = require(Root.Creator)
+local Icons = require(Root.Icons)
+local TweenService = game:GetService("TweenService")
+
+local Spring = Flipper.Spring.new
+local New = Creator.New
+
+local Notification = {}
+
+function Notification:Init(GUI)
+	Notification.Holder = New("Frame", {
+		Position = UDim2.new(1, -30, 1, -30),
+		Size = UDim2.new(0, 310, 1, -30),
+		AnchorPoint = Vector2.new(1, 1),
+		BackgroundTransparency = 1,
+		Parent = GUI,
+	}, {
+		New("UIListLayout", {
+			HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Bottom,
+			Padding = UDim.new(0, 20),
+		}),
+	})
+end
+
+function Notification:New(Config)
+	Config.Title = Config.Title or "Title"
+	Config.Content = Config.Content or "Content"
+	Config.SubContent = Config.SubContent or ""
+	Config.Duration = Config.Duration or nil
+	Config.Buttons = Config.Buttons or {}
+	local NewNotification = {
+		Closed = false,
+	}
+
+	NewNotification.Title = New("TextLabel", {
+		Position = UDim2.new(0, 14, 0, 17),
+		Text = Config.Title,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(255, 255, 255),
+		TextTransparency = 0,
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold),
+		TextSize = 15,
+		TextXAlignment = "Left",
+		TextYAlignment = "Center",
+		Size = UDim2.new(1, -12, 0, 12),
+		TextWrapped = true,
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	NewNotification.ContentLabel = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+		Text = Config.Content,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(240, 240, 240),
+		TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 14),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		TextWrapped = true,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	NewNotification.SubContentLabel = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+		Text = Config.SubContent,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(167, 167, 174),
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Size = UDim2.new(1, 0, 0, 14),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		TextWrapped = true,
+		ThemeTag = {
+			TextColor3 = "SubText",
+		},
+	})
+
+	if Config.TitleColor then
+		Creator.ApplyCustomColor(NewNotification.Title, "TextColor3", Config.TitleColor, "Text")
+	end
+	if Config.ContentColor then
+		Creator.ApplyCustomColor(NewNotification.ContentLabel, "TextColor3", Config.ContentColor, "Text")
+	end
+	if Config.SubContentColor then
+		Creator.ApplyCustomColor(NewNotification.SubContentLabel, "TextColor3", Config.SubContentColor, "SubText")
+	end
+
+	NewNotification.LabelHolder = New("Frame", {
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(14, 40),
+		Size = UDim2.new(1, -28, 0, 0),
+	}, {
+		New("UIListLayout", {
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 3),
+		}),
+		NewNotification.ContentLabel,
+		NewNotification.SubContentLabel,
+	})
+
+	NewNotification.CloseButton = New("TextButton", {
+		Text = "",
+		Position = UDim2.new(1, -14, 0, 13),
+		Size = UDim2.fromOffset(20, 20),
+		AnchorPoint = Vector2.new(1, 0),
+		BackgroundTransparency = 1,
+	}, {
+		(function()
+			local CloseIcon = Icons.Image({
+				Icon = "lucide:x",
+				Size = UDim2.fromOffset(16, 16),
+				Colors = { "Text" },
+			})
+			CloseIcon.IconFrame.Position = UDim2.fromScale(0.5, 0.5)
+			CloseIcon.IconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+			return CloseIcon.IconFrame
+		end)(),
+	})
+
+	NewNotification.Root = New("Frame", {
+		BackgroundTransparency = 0,
+		Size = UDim2.new(1, 0, 1, 0),
+		Position = UDim2.fromScale(1, 0),
+		ThemeTag = {
+			BackgroundColor3 = "Dialog",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 12),
+		}),
+		New("UIStroke", {
+			Transparency = 0.5,
+			ThemeTag = {
+				Color = "DialogBorder",
+			},
+		}),
+		NewNotification.Title,
+		NewNotification.CloseButton,
+		NewNotification.LabelHolder,
+	})
+
+	if Config.Content == "" then
+		NewNotification.ContentLabel.Visible = false
+	end
+
+	if Config.SubContent == "" then
+		NewNotification.SubContentLabel.Visible = false
+	end
+
+	NewNotification.Holder = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 200),
+		Parent = Notification.Holder,
+	}, {
+		NewNotification.Root,
+	})
+
+	local ProgressTrack = New("Frame", {
+		Size = UDim2.new(1, -28, 0, 4),
+		Position = UDim2.new(0, 14, 1, -12),
+		BorderSizePixel = 0,
+		BackgroundTransparency = 0.8,
+		Parent = NewNotification.Root,
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
+	local ProgressBar = New("Frame", {
+		Size = UDim2.new(1, 0, 1, 0),
+		BorderSizePixel = 0,
+		Parent = ProgressTrack,
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
+	local RootMotor = Flipper.GroupMotor.new({
+		Scale = 1,
+		Offset = 60,
+	})
+
+	RootMotor:onStep(function(Values)
+		NewNotification.Root.Position = UDim2.new(Values.Scale, Values.Offset, 0, 0)
+	end)
+
+	Creator.AddSignal(NewNotification.CloseButton.MouseButton1Click, function()
+		NewNotification:Close()
+	end)
+
+	function NewNotification:Open()
+		local ContentSize = NewNotification.LabelHolder.AbsoluteSize.Y
+		NewNotification.Holder.Size = UDim2.new(1, 0, 0, 64 + ContentSize)
+
+		RootMotor:setGoal({
+			Scale = Spring(0, { frequency = 5 }),
+			Offset = Spring(0, { frequency = 5 }),
+		})
+	end
+
+	function NewNotification:Close()
+		if not NewNotification.Closed then
+			NewNotification.Closed = true
+			task.spawn(function()
+				RootMotor:setGoal({
+					Scale = Spring(1, { frequency = 5 }),
+					Offset = Spring(60, { frequency = 5 }),
+				})
+				task.wait(0.4)
+				NewNotification.Holder:Destroy()
+			end)
+		end
+	end
+
+	NewNotification:Open()
+	if Config.Duration then
+		local Tween = TweenService:Create(ProgressBar, TweenInfo.new(Config.Duration, Enum.EasingStyle.Linear), {
+			Size = UDim2.new(0, 0, 1, 0),
+		})
+		Tween:Play()
+
+		task.delay(Config.Duration, function()
+			NewNotification:Close()
+		end)
+	else
+		ProgressTrack.Visible = false
+	end
+	return NewNotification
+end
+
+return Notification
+
+end,[12]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(12)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local New = Creator.New
+
+return function(Title, Parent, Justify, Config)
+	Config = Config or {}
+	local Section = {}
+
+	local JustifyMap = {
+		Left = "Left",
+		Center = "Center",
+		Right = "Right",
+	}
+
+	Justify = JustifyMap[Justify] or JustifyMap.Left
+
+	Section.Layout = New("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
+	Section.Container = New("Frame", {
+		Size = UDim2.new(1, 0, 0, 26),
+		Position = UDim2.fromOffset(0, 28),
+		BackgroundTransparency = 1,
+	}, {
+		Section.Layout,
+	})
+
+	Section.TitleLabel = New("TextLabel", {
+		RichText = true,
+		Text = Title,
+		TextTransparency = 0,
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+		TextSize = 15,
+		TextXAlignment = Justify,
+		TextYAlignment = "Center",
+		Size = UDim2.new(1, -12, 0, 20),
+		Position = UDim2.fromOffset(2, 3),
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	local CustomTitleColor = Config.TitleColor or Config.Color
+	if CustomTitleColor then
+		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", CustomTitleColor, "Text")
+	end
+
+	Section.Root = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 28),
+		LayoutOrder = 7,
+		Parent = Parent,
+	}, {
+		Section.TitleLabel,
+		Section.Container,
+	})
+
+	function Section:SetTitle(NewTitle)
+		Section.TitleLabel.Text = NewTitle
+	end
+
+	function Section:SetTitleColor(Color)
+		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", Color, "Text")
+	end
+
+	Creator.AddSignal(Section.Layout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+		Section.Container.Size = UDim2.new(1, 0, 0, Section.Layout.AbsoluteContentSize.Y)
+		Section.Root.Size = UDim2.new(1, 0, 0, Section.Layout.AbsoluteContentSize.Y + 32)
+	end)
+	return Section
+end
+
+end,[13]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(13)
+local Root = script.Parent.Parent
+local Flipper = require(Root.Packages.Flipper)
+local Creator = require(Root.Creator)
+local Icons = require(Root.Icons)
+local TweenService = game:GetService("TweenService")
+
+local New = Creator.New
+local Components = Root.Components
+
+local TabModule = {
+	Window = nil,
+	Tabs = {},
+	Containers = {},
+	SelectedTab = 0,
+	TabCount = 0,
+}
+
+function TabModule:Init(Window)
+	TabModule.Window = Window
+	TabModule.Tabs = {}
+	TabModule.Containers = {}
+	TabModule.SelectedTab = 0
+	TabModule.TabCount = 0
+	return TabModule
+end
+
+function TabModule:GetCurrentTabPos()
+	local TabHolderPos = TabModule.Window.TabHolder.AbsolutePosition.Y
+	local TabPos = TabModule.Tabs[TabModule.SelectedTab].Frame.AbsolutePosition.Y
+
+	return TabPos - TabHolderPos
+end
+
+function TabModule:New(Title, Icon, Parent, TabConfig)
+	TabConfig = TabConfig or {}
+	local Library = require(Root)
+	local Window = TabModule.Window
+	local Elements = Library.Elements
+
+	TabModule.TabCount = TabModule.TabCount + 1
+	local TabIndex = TabModule.TabCount
+
+	local Tab = {
+		Selected = false,
+		Name = Title,
+		Type = "Tab",
+		CustomTitleColor = Creator.ResolveColor(TabConfig.TitleColor),
+		CustomIconColor = Creator.ResolveColor(TabConfig.IconColor),
+		CustomHeaderColor = Creator.ResolveColor(TabConfig.HeaderColor or TabConfig.TitleColor),
+		SubTabs = {},
+		SubTabOrder = {},
+		SelectedSubTab = nil,
+		HasSubTabs = false,
+	}
+
+	local IsIconMode = Window.TabStyle == "Icons"
+
+	local IconObject = Icons.Image({
+		Icon = Icon,
+		Size = UDim2.fromOffset(16, 16),
+		Colors = { Tab.CustomIconColor or "Tab" },
+	})
+	local IconFrame = IconObject.IconFrame
+	IconFrame.Name = "IconFrame"
+	IconFrame.AnchorPoint = IsIconMode and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
+	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 12, 0.5, 0)
+
+	local LabelOffset = Icon and 34 or 12
+	local LabelRightPadding = 10
+	local TextLabel = not IsIconMode and New("TextLabel", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, LabelOffset, 0.5, 0),
+		Text = Title,
+		RichText = true,
+		TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(244, 244, 246),
+		TextTransparency = 0,
+		FontFace = Font.new(
+			"rbxassetid://12187372629",
+			Enum.FontWeight.Medium,
+			Enum.FontStyle.Normal
+		),
+		TextSize = 13,
+		TextXAlignment = "Left",
+		TextYAlignment = "Center",
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		Size = UDim2.new(1, -LabelOffset - LabelRightPadding, 1, 0),
+		BackgroundTransparency = 1,
+		ThemeTag = not Tab.CustomTitleColor and {
+			TextColor3 = "Tab",
+		} or nil,
+	}) or nil
+
+	local TabStroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Thickness = 1,
+		Transparency = 1,
+		ThemeTag = {
+			Color = "ElementBorder",
+		},
+	})
+
+	Tab.TextLabel = TextLabel
+	Tab.IconFrame = IconFrame
+	Tab.Stroke = TabStroke
+
+	Tab.Frame = New("TextButton", {
+		Size = UDim2.new(1, 0, 0, 36),
+		BackgroundTransparency = 1,
+		Parent = Parent,
+		ThemeTag = {
+			BackgroundColor3 = "SelectedTabBackground",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 10),
+		}),
+		TabStroke,
+		TextLabel,
+		IconFrame,
+	})
+
+	Tab.Hovered = false
+
+	local function UpdateTextLabelSize()
+		if not TextLabel then return end
+		if Tab.Badge and Tab.Badge.Frame then
+			local BadgeWidth = Tab.Badge.Frame.AbsoluteSize.X
+			TextLabel.Size = UDim2.new(1, -LabelOffset - LabelRightPadding - BadgeWidth - 6, 1, 0)
+		else
+			TextLabel.Size = UDim2.new(1, -LabelOffset - LabelRightPadding, 1, 0)
+		end
+	end
+
+	-- Outer wrapper for this Tab's page so normal tabs AND SubTab-enabled tabs animate cleanly
+	Tab.PageFrame = New("Frame", {
+		Name = "TabPage_" .. tostring(TabIndex),
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ClipsDescendants = true,
+		Parent = Window.ContainerHolder,
+	})
+
+	local ContainerLayout = New("UIListLayout", {
+		Padding = UDim.new(0, 6),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
+	local TabTitleLabel = New("TextLabel", {
+		RichText = true,
+		Text = Title,
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+		TextSize = 21,
+		TextXAlignment = "Left",
+		TextYAlignment = "Center",
+		Size = UDim2.new(1, 0, 0, 30),
+		BackgroundTransparency = 1,
+		LayoutOrder = -1,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+	if Tab.CustomHeaderColor then
+		Creator.ApplyCustomColor(TabTitleLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
+	end
+	Tab.HeaderLabel = TabTitleLabel
+
+	Tab.ContainerFrame = New("ScrollingFrame", {
+		Size = UDim2.new(1, 0, 1, -16),
+		Position = UDim2.fromOffset(0, 8),
+		BackgroundTransparency = 1,
+		Parent = Tab.PageFrame,
+		Visible = true,
+		BottomImage = "rbxassetid://6889812791",
+		MidImage = "rbxassetid://6889812721",
+		TopImage = "rbxassetid://6276641225",
+		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
+		ScrollBarImageTransparency = 0.88,
+		ScrollBarThickness = 3,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromScale(0, 0),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+	}, {
+		ContainerLayout,
+		TabTitleLabel,
+		New("UIPadding", {
+			PaddingRight = UDim.new(0, 10),
+			PaddingLeft = UDim.new(0, 2),
+			PaddingTop = UDim.new(0, 8),
+			PaddingBottom = UDim.new(0, 12),
+		}),
+	})
+
+	Creator.AddSignal(ContainerLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+		Tab.ContainerFrame.CanvasSize = UDim2.new(0, 0, 0, ContainerLayout.AbsoluteContentSize.Y + 24)
+	end)
+
+	Tab.Motor, Tab.SetTransparency = Creator.SpringMotor(1, Tab.Frame, "BackgroundTransparency")
+
+	Creator.CreateRipple(Tab.Frame)
+	Creator.AttachPressable(Tab.Frame, { PressScale = 0.97 })
+
+	Creator.AddSignal(Tab.Frame.MouseEnter, function()
+		Tab.Hovered = true
+		if not Tab.Selected then
+			Tab.SetTransparency(0.93)
+			Creator.Tween(TabStroke, { Transparency = 0.72 }, Creator.Motion.Smooth)
+		end
+	end)
+	Creator.AddSignal(Tab.Frame.MouseLeave, function()
+		Tab.Hovered = false
+		if not Tab.Selected then
+			Tab.SetTransparency(1)
+			Creator.Tween(TabStroke, { Transparency = 1 }, Creator.Motion.Smooth)
+		end
+	end)
+	Creator.AddSignal(Tab.Frame.MouseButton1Down, function()
+		if not Tab.Selected then
+			Tab.SetTransparency(0.87)
+		end
+	end)
+	Creator.AddSignal(Tab.Frame.MouseButton1Up, function()
+		if not Tab.Selected then
+			Tab.SetTransparency(Tab.Hovered and 0.93 or 1)
+		end
+	end)
+	Creator.AddSignal(Tab.Frame.MouseButton1Click, function()
+		TabModule:SelectTab(TabIndex)
+	end)
+
+	TabModule.Containers[TabIndex] = Tab.PageFrame
+	TabModule.Tabs[TabIndex] = Tab
+
+	Tab.Container = Tab.ContainerFrame
+	Tab.ScrollFrame = Tab.Container
+
+	function Tab:SetTitleColor(Color)
+		Tab.CustomTitleColor = Creator.ResolveColor(Color)
+		if TextLabel then
+			Creator.ApplyCustomColor(TextLabel, "TextColor3", Color, "Tab")
+		end
+	end
+
+	function Tab:SetHeaderColor(Color)
+		Tab.CustomHeaderColor = Creator.ResolveColor(Color)
+		if Tab.HeaderLabel then
+			Creator.ApplyCustomColor(Tab.HeaderLabel, "TextColor3", Color, "Text")
+		end
+		if Tab.SubTabHeaderLabel then
+			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Color, "Text")
+		end
+	end
+
+	function Tab:SetIconColor(Color)
+		Tab.CustomIconColor = Creator.ResolveColor(Color)
+		if IconFrame then
+			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, Tab.Selected and "Accent" or "Tab")
+		end
+	end
+
+	function Tab:AddSection(Config)
+		if type(Config) == "string" then
+			Config = { Title = Config }
+		end
+
+		local SectionFrame = require(Components.Section)(Config.Title, Tab.Container, Config.Justify, Config)
+		local Section = { Type = "Section" }
+		Section.Container = SectionFrame.Container
+		Section.ScrollFrame = Tab.Container
+		Section.Root = SectionFrame.Root
+		Section.TitleLabel = SectionFrame.TitleLabel
+		Section.SetTitle = SectionFrame.SetTitle
+		Section.SetTitleColor = SectionFrame.SetTitleColor
+
+		setmetatable(Section, Elements)
+		return Section
+	end
+
+	----------------------------------------------------------------
+	-- SUBTABS (Segmented Pill Bar inside a Tab — PasteBlox+ Style)
+	----------------------------------------------------------------
+	local function EnsureSubTabShell()
+		if Tab.HasSubTabs then
+			return
+		end
+		Tab.HasSubTabs = true
+		Tab.ContainerFrame.Visible = false
+
+		-- Fixed header title above SubTabBar
+		Tab.SubTabHeaderLabel = New("TextLabel", {
+			Name = "TabFixedHeader",
+			RichText = true,
+			Text = Title,
+			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+			TextSize = 20,
+			TextXAlignment = "Left",
+			TextYAlignment = "Center",
+			Size = UDim2.new(1, -10, 0, 26),
+			Position = UDim2.fromOffset(2, 12),
+			BackgroundTransparency = 1,
+			Parent = Tab.PageFrame,
+			ThemeTag = {
+				TextColor3 = "Text",
+			},
+		})
+		if Tab.CustomHeaderColor then
+			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
+		end
+
+		-- Animated sliding active pill behind the selected SubTab button
+		Tab.SubTabPill = New("Frame", {
+			Name = "ActivePill",
+			Size = UDim2.fromOffset(0, 28),
+			Position = UDim2.fromOffset(0, 0),
+			BackgroundTransparency = 0,
+			ZIndex = 1,
+			ThemeTag = {
+				BackgroundColor3 = "SubTabActive",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			New("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = 1,
+				Transparency = 0.45,
+				ThemeTag = {
+					Color = "InElementBorder",
+				},
+			}),
+		})
+
+		Tab.SubTabListLayout = New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 4),
+		})
+
+		Tab.SubTabButtonHolder = New("Frame", {
+			Name = "Buttons",
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+		}, {
+			Tab.SubTabListLayout,
+		})
+
+		Tab.SubTabScroll = New("ScrollingFrame", {
+			Name = "SubTabScroll",
+			Size = UDim2.new(1, -8, 1, -8),
+			Position = UDim2.fromOffset(4, 4),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ScrollBarThickness = 0,
+			ScrollBarImageTransparency = 1,
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			AutomaticCanvasSize = Enum.AutomaticSize.X,
+			CanvasSize = UDim2.fromScale(0, 0),
+			ClipsDescendants = true,
+		}, {
+			Tab.SubTabPill,
+			Tab.SubTabButtonHolder,
+		})
+
+		Tab.SubTabBarFrame = New("Frame", {
+			Name = "SubTabBar",
+			Size = UDim2.new(1, -10, 0, 36),
+			Position = UDim2.fromOffset(2, 44),
+			BackgroundTransparency = 0.08,
+			ClipsDescendants = true,
+			Parent = Tab.PageFrame,
+			ThemeTag = {
+				BackgroundColor3 = "SubTabBackground",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 11),
+			}),
+			New("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = 1,
+				Transparency = 0.38,
+				ThemeTag = {
+					Color = "SubTabBorder",
+				},
+			}),
+			Tab.SubTabScroll,
+		})
+
+		Tab.SubTabContentHolder = New("Frame", {
+			Name = "SubTabContentHolder",
+			Size = UDim2.new(1, 0, 1, -90),
+			Position = UDim2.fromOffset(0, 88),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+			Parent = Tab.PageFrame,
+		})
+	end
+
+	function Tab:_UpdateSubTabPill(Instant)
+		local Active = Tab.SelectedSubTab
+		if not Active or not Tab.SubTabPill or not Active.Button then
+			return
+		end
+		local btn = Active.Button
+		local relX = btn.AbsolutePosition.X - Tab.SubTabButtonHolder.AbsolutePosition.X
+		local width = btn.AbsoluteSize.X
+		if width <= 0 then
+			return
+		end
+
+		if Instant then
+			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 0)
+			Tab.SubTabPill.Size = UDim2.fromOffset(width, 28)
+		else
+			Creator.Tween(Tab.SubTabPill, {
+				Position = UDim2.fromOffset(relX, 0),
+				Size = UDim2.fromOffset(width, 28),
+			}, Creator.Motion.Smooth)
+		end
+	end
+
+	function Tab:SelectSubTab(Target, Instant)
+		if not Tab.HasSubTabs then
+			return
+		end
+
+		local SubTabObj = nil
+		if type(Target) == "number" then
+			SubTabObj = Tab.SubTabOrder[Target]
+		elseif type(Target) == "string" then
+			SubTabObj = Tab.SubTabs[Target]
+		elseif type(Target) == "table" then
+			SubTabObj = Target
+		end
+
+		if not SubTabObj then
+			return
+		end
+		if Tab.SelectedSubTab == SubTabObj and not Instant then
+			return
+		end
+
+		local prevIndex = Tab.SelectedSubTab and Tab.SelectedSubTab.Index or 0
+		Tab.SelectedSubTab = SubTabObj
+
+		for _, other in ipairs(Tab.SubTabOrder) do
+			local isActive = (other == SubTabObj)
+			other.Selected = isActive
+			if other.Label then
+				if other.CustomTitleColor then
+					other.Label.TextColor3 = other.CustomTitleColor
+					other.Label.TextTransparency = isActive and 0 or 0.32
+				else
+					other.Label.TextTransparency = 0
+					Creator.OverrideTag(other.Label, { TextColor3 = isActive and "Text" or "SubText" })
+				end
+			end
+			if other.IconFrame then
+				if other.CustomIconColor then
+					other.IconFrame.ImageColor3 = other.CustomIconColor
+					other.IconFrame.ImageTransparency = isActive and 0 or 0.35
+				else
+					other.IconFrame.ImageTransparency = 0
+					Creator.OverrideTag(other.IconFrame, { ImageColor3 = isActive and "Accent" or "SubText" })
+				end
+			end
+
+			if isActive then
+				other.ContainerFrame.Visible = true
+				if not Instant and prevIndex > 0 then
+					local dir = (other.Index >= prevIndex) and 10 or -10
+					other.ContainerFrame.Position = UDim2.fromOffset(dir, 0)
+					Creator.Tween(other.ContainerFrame, {
+						Position = UDim2.fromOffset(0, 0),
+					}, Creator.Motion.Smooth)
+				else
+					other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
+				end
+			else
+				other.ContainerFrame.Visible = false
+			end
+		end
+
+		task.defer(function()
+			Tab:_UpdateSubTabPill(Instant)
+		end)
+	end
+
+	function Tab:AddSubTab(SubConfig)
+		if type(SubConfig) == "string" then
+			SubConfig = { Title = SubConfig }
+		end
+		SubConfig = SubConfig or {}
+		local SubTitle = SubConfig.Title or ("SubTab " .. tostring(#Tab.SubTabOrder + 1))
+
+		EnsureSubTabShell()
+
+		local SubIndex = #Tab.SubTabOrder + 1
+		local CustomTitleColor = Creator.ResolveColor(SubConfig.TitleColor)
+		local CustomIconColor = Creator.ResolveColor(SubConfig.IconColor)
+
+		local SubIconFrame = nil
+		if SubConfig.Icon then
+			local SubIconObj = Icons.Image({
+				Icon = SubConfig.Icon,
+				Size = UDim2.fromOffset(14, 14),
+				Colors = { CustomIconColor or "SubText" },
+			})
+			SubIconFrame = SubIconObj.IconFrame
+			SubIconFrame.LayoutOrder = 1
+		end
+
+		local SubLabel = New("TextLabel", {
+			RichText = true,
+			Text = SubTitle,
+			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+			TextSize = 13,
+			TextColor3 = CustomTitleColor or Color3.fromRGB(167, 167, 174),
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			LayoutOrder = 2,
+			ThemeTag = not CustomTitleColor and {
+				TextColor3 = "SubText",
+			} or nil,
+		})
+
+		local ButtonChildren = {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}),
+			New("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 6),
+			}),
+			SubLabel,
+		}
+		if SubIconFrame then
+			table.insert(ButtonChildren, SubIconFrame)
+		end
+
+		local SubButton = New("TextButton", {
+			Name = "SubTab_" .. SubTitle,
+			Size = UDim2.new(0, 0, 0, 28),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = "",
+			LayoutOrder = SubIndex,
+			ZIndex = 3,
+			Parent = Tab.SubTabButtonHolder,
+			ThemeTag = {
+				BackgroundColor3 = "Hover",
+			},
+		}, ButtonChildren)
+
+		Creator.AttachPressable(SubButton, { PressScale = 0.96 })
+
+		local SubLayout = New("UIListLayout", {
+			Padding = UDim.new(0, 6),
+			SortOrder = Enum.SortOrder.LayoutOrder,
+		})
+
+		local SubContainerFrame = New("ScrollingFrame", {
+			Name = "SubTabContent_" .. SubTitle,
+			Size = UDim2.fromScale(1, 1),
+			Position = UDim2.fromOffset(0, 0),
+			BackgroundTransparency = 1,
+			Parent = Tab.SubTabContentHolder,
+			Visible = false,
+			BottomImage = "rbxassetid://6889812791",
+			MidImage = "rbxassetid://6889812721",
+			TopImage = "rbxassetid://6276641225",
+			ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
+			ScrollBarImageTransparency = 0.88,
+			ScrollBarThickness = 3,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.fromScale(0, 0),
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+		}, {
+			SubLayout,
+			New("UIPadding", {
+				PaddingRight = UDim.new(0, 10),
+				PaddingLeft = UDim.new(0, 2),
+				PaddingTop = UDim.new(0, 2),
+				PaddingBottom = UDim.new(0, 12),
+			}),
+		})
+
+		Creator.AddSignal(SubLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			SubContainerFrame.CanvasSize = UDim2.new(0, 0, 0, SubLayout.AbsoluteContentSize.Y + 20)
+		end)
+
+		local SubTab = {
+			Name = SubTitle,
+			Index = SubIndex,
+			Type = "SubTab",
+			Selected = false,
+			Button = SubButton,
+			Label = SubLabel,
+			IconFrame = SubIconFrame,
+			CustomTitleColor = CustomTitleColor,
+			CustomIconColor = CustomIconColor,
+			ContainerFrame = SubContainerFrame,
+			Container = SubContainerFrame,
+			ScrollFrame = SubContainerFrame,
+		}
+
+		function SubTab:SetTitle(NewText)
+			SubTab.Name = NewText
+			SubLabel.Text = NewText
+			task.defer(function()
+				if SubTab.Selected then
+					Tab:_UpdateSubTabPill(false)
+				end
+			end)
+		end
+
+		function SubTab:SetTitleColor(Color)
+			SubTab.CustomTitleColor = Creator.ResolveColor(Color)
+			Creator.ApplyCustomColor(SubLabel, "TextColor3", Color, SubTab.Selected and "Text" or "SubText")
+			SubLabel.TextTransparency = (SubTab.CustomTitleColor and not SubTab.Selected) and 0.32 or 0
+		end
+
+		function SubTab:SetIconColor(Color)
+			SubTab.CustomIconColor = Creator.ResolveColor(Color)
+			if SubIconFrame then
+				Creator.ApplyCustomColor(SubIconFrame, "ImageColor3", Color, SubTab.Selected and "Accent" or "SubText")
+				SubIconFrame.ImageTransparency = (SubTab.CustomIconColor and not SubTab.Selected) and 0.35 or 0
+			end
+		end
+
+		function SubTab:AddSection(Config)
+			if type(Config) == "string" then
+				Config = { Title = Config }
+			end
+
+			local SectionFrame = require(Components.Section)(Config.Title, SubTab.Container, Config.Justify, Config)
+			local Section = { Type = "Section" }
+			Section.Container = SectionFrame.Container
+			Section.ScrollFrame = SubTab.Container
+			Section.Root = SectionFrame.Root
+			Section.TitleLabel = SectionFrame.TitleLabel
+			Section.SetTitle = SectionFrame.SetTitle
+			Section.SetTitleColor = SectionFrame.SetTitleColor
+
+			setmetatable(Section, Elements)
+			return Section
+		end
+
+		Creator.AddSignal(SubButton.MouseEnter, function()
+			if not SubTab.Selected then
+				Creator.Tween(SubButton, { BackgroundTransparency = 0.93 }, Creator.Motion.Fast)
+				if not SubTab.CustomTitleColor then
+					Creator.OverrideTag(SubLabel, { TextColor3 = "Text" })
+				else
+					SubLabel.TextTransparency = 0.12
+				end
+			end
+		end)
+
+		Creator.AddSignal(SubButton.MouseLeave, function()
+			if not SubTab.Selected then
+				Creator.Tween(SubButton, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+				if not SubTab.CustomTitleColor then
+					Creator.OverrideTag(SubLabel, { TextColor3 = "SubText" })
+				else
+					SubLabel.TextTransparency = 0.32
+				end
+			end
+		end)
+
+		Creator.AddSignal(SubButton.MouseButton1Click, function()
+			SubButton.BackgroundTransparency = 1
+			Tab:SelectSubTab(SubTab)
+		end)
+
+		Creator.AddSignal(SubButton:GetPropertyChangedSignal("AbsoluteSize"), function()
+			if SubTab.Selected then
+				Tab:_UpdateSubTabPill(true)
+			end
+		end)
+
+		setmetatable(SubTab, Elements)
+		Tab.SubTabs[SubTitle] = SubTab
+		table.insert(Tab.SubTabOrder, SubTab)
+
+		if SubIndex == 1 then
+			Tab:SelectSubTab(SubTab, true)
+		end
+
+		return SubTab
+	end
+
+	function Tab:AddSubTabBar(BarConfig)
+		BarConfig = BarConfig or {}
+		local List = BarConfig.SubTabs or BarConfig
+		local Map = {}
+
+		for _, Entry in ipairs(List) do
+			local SubObj = Tab:AddSubTab(Entry)
+			Map[SubObj.Name] = SubObj
+		end
+
+		if BarConfig.Default and Map[BarConfig.Default] then
+			Tab:SelectSubTab(Map[BarConfig.Default], true)
+		elseif #Tab.SubTabOrder > 0 then
+			Tab:SelectSubTab(1, true)
+		end
+
+		return Map
+	end
+
+	function Tab:AddBadge(Config)
+		if self.Badge then
+			self.Badge:Destroy()
+		end
+
+		Config = Config or {}
+
+		local BgColor = Config.Color
+		local TextColor = Config.TextColor
+		local UseTheme = (BgColor == nil)
+		local IsGradient = typeof(BgColor) == "ColorSequence"
+
+		if not UseTheme and not TextColor then
+			if IsGradient then
+				local Total = 0
+				local Keypoints = BgColor.Keypoints
+				for _, Keypoint in ipairs(Keypoints) do
+					local C = Keypoint.Value
+					Total = Total + (0.299 * C.R + 0.587 * C.G + 0.114 * C.B)
+				end
+				local AvgLuminance = Total / #Keypoints
+				if AvgLuminance > 0.55 then
+					TextColor = Color3.fromRGB(30, 30, 30)
+				else
+					TextColor = Color3.fromRGB(255, 255, 255)
+				end
+			else
+				local r, g, b = BgColor.R, BgColor.G, BgColor.B
+				local luminance = 0.299 * r + 0.587 * g + 0.114 * b
+				if luminance > 0.55 then
+					TextColor = Color3.fromRGB(30, 30, 30)
+				else
+					TextColor = Color3.fromRGB(255, 255, 255)
+				end
+			end
+		end
+
+		local Children = {
+			New("UICorner", {
+				CornerRadius = UDim.new(1, 0),
+			}),
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 5),
+				PaddingRight = UDim.new(0, 5),
+				PaddingTop = UDim.new(0, 2),
+				PaddingBottom = UDim.new(0, 2),
+			}),
+			New("UIListLayout", {
+				Padding = UDim.new(0, 3),
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			}),
+		}
+
+		if IsGradient then
+			table.insert(Children, New("UIGradient", {
+				Color = BgColor,
+				Rotation = Config.Rotation or 0,
+			}))
+		end
+
+		if Config.Icon then
+			local IconObject = Icons.Image({
+				Icon = Config.Icon,
+				Size = UDim2.fromOffset(10, 10),
+				Colors = { TextColor or (UseTheme and "Accent") or Color3.fromRGB(255, 255, 255) },
+			})
+			table.insert(Children, IconObject.IconFrame)
+		end
+
+		local LabelColor, LabelThemeTag
+		if TextColor then
+			LabelColor = TextColor
+			LabelThemeTag = nil
+		elseif UseTheme then
+			LabelColor = Creator.GetThemeProperty("Accent")
+			LabelThemeTag = { TextColor3 = "Accent" }
+		else
+			LabelColor = Color3.fromRGB(255, 255, 255)
+			LabelThemeTag = nil
+		end
+
+		table.insert(Children, New("TextLabel", {
+			Text = Config.Title or "",
+			FontFace = Font.new(
+				"rbxassetid://12187372629",
+				Enum.FontWeight.Bold,
+				Enum.FontStyle.Normal
+			),
+			TextSize = 11,
+			TextColor3 = LabelColor,
+			ThemeTag = LabelThemeTag,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+		}))
+
+		local TargetPosition
+		local TargetAnchorPoint
+		if IsIconMode then
+			TargetAnchorPoint = Vector2.new(1, 0)
+			TargetPosition = UDim2.new(1, -4, 0, 4)
+		else
+			TargetAnchorPoint = Vector2.new(1, 0.5)
+			TargetPosition = UDim2.new(1, -8, 0.5, 0)
+		end
+
+		local TagFrame
+		if UseTheme then
+			TagFrame = New("Frame", {
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				BackgroundColor3 = Creator.GetThemeProperty("Accent"),
+				BackgroundTransparency = 0.88,
+				ThemeTag = {
+					BackgroundColor3 = "Accent",
+				},
+				AnchorPoint = TargetAnchorPoint,
+				Position = TargetPosition,
+				Parent = self.Frame,
+			}, Children)
+		else
+			TagFrame = New("Frame", {
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				BackgroundColor3 = IsGradient and Color3.fromRGB(255, 255, 255) or BgColor,
+				BackgroundTransparency = Config.BackgroundTransparency or 0,
+				AnchorPoint = TargetAnchorPoint,
+				Position = TargetPosition,
+				Parent = self.Frame,
+			}, Children)
+		end
+
+		local Tag = {
+			Frame = TagFrame,
+		}
+
+		function Tag:Destroy()
+			TagFrame:Destroy()
+			if Tab.Badge == Tag then
+				Tab.Badge = nil
+			end
+			UpdateTextLabelSize()
+		end
+
+		function Tag:SetTitle(Text)
+			local BadgeLabel = TagFrame:FindFirstChildOfClass("TextLabel")
+			if BadgeLabel then
+				BadgeLabel.Text = Text
+			end
+		end
+
+		function Tag:SetColor(ColorData)
+			local TargetColor
+			local Rotation = 0
+			local IsColorSequence = false
+
+			if typeof(ColorData) == "Color3" then
+				TargetColor = ColorData
+			elseif typeof(ColorData) == "ColorSequence" then
+				TargetColor = ColorData
+				IsColorSequence = true
+			elseif typeof(ColorData) == "table" then
+				TargetColor = ColorData.Color
+				Rotation = ColorData.Rotation or 0
+				IsColorSequence = typeof(TargetColor) == "ColorSequence"
+			end
+
+			if not TargetColor then return end
+
+			local Gradient = TagFrame:FindFirstChildOfClass("UIGradient")
+			local ComputedTextColor
+
+			if IsColorSequence then
+				local Total = 0
+				local Keypoints = TargetColor.Keypoints
+				for _, Keypoint in ipairs(Keypoints) do
+					local C = Keypoint.Value
+					Total = Total + (0.299 * C.R + 0.587 * C.G + 0.114 * C.B)
+				end
+				local AvgLuminance = Total / #Keypoints
+				ComputedTextColor = AvgLuminance > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
+
+				if not Gradient then
+					Gradient = New("UIGradient", { Parent = TagFrame })
+				end
+				Gradient.Enabled = true
+				Gradient.Color = TargetColor
+				Gradient.Rotation = Rotation
+				TagFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+				TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
+			else
+				if Gradient then
+					Gradient.Enabled = false
+				end
+
+				local luminance = 0.299 * TargetColor.R + 0.587 * TargetColor.G + 0.114 * TargetColor.B
+				ComputedTextColor = luminance > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
+
+				TagFrame.BackgroundColor3 = TargetColor
+				TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
+			end
+
+			local BadgeLabel = TagFrame:FindFirstChildOfClass("TextLabel")
+			if BadgeLabel then
+				BadgeLabel.TextColor3 = ComputedTextColor
+				if Creator.Registry[BadgeLabel] then
+					Creator.Registry[BadgeLabel].Properties.TextColor3 = nil
+				end
+			end
+
+			local ImageLabel = TagFrame:FindFirstChildOfClass("ImageLabel")
+			if ImageLabel then
+				ImageLabel.ImageColor3 = ComputedTextColor
+				if Creator.Registry[ImageLabel] then
+					Creator.Registry[ImageLabel].Properties.ImageColor3 = nil
+				end
+			end
+
+			if Creator.Registry[TagFrame] then
+				Creator.Registry[TagFrame].Properties.BackgroundColor3 = nil
+			end
+		end
+
+		self.Badge = Tag
+
+		Creator.AddSignal(TagFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
+			UpdateTextLabelSize()
+		end)
+
+		UpdateTextLabelSize()
+
+		return Tag
+	end
+
+	setmetatable(Tab, Elements)
+	return Tab
+end
+
+function TabModule:SelectTab(Tab)
+	local Window = TabModule.Window
+
+	if not TabModule.Tabs[Tab] then
+		return
+	end
+	if TabModule.SelectedTab == Tab then
+		return
+	end
+
+	TabModule.SelectedTab = Tab
+
+	for _, TabObject in next, TabModule.Tabs do
+		TabObject.SetTransparency(1)
+		TabObject.Selected = false
+		Creator.OverrideTag(TabObject.Frame, { BackgroundColor3 = "SelectedTabBackground" })
+		if TabObject.Stroke then
+			Creator.Tween(TabObject.Stroke, { Transparency = 1 }, Creator.Motion.Smooth)
+		end
+
+		if TabObject.TextLabel then
+			if TabObject.CustomTitleColor then
+				TabObject.TextLabel.TextColor3 = TabObject.CustomTitleColor
+			else
+				Creator.OverrideTag(TabObject.TextLabel, { TextColor3 = "SubText" })
+			end
+		end
+		if TabObject.IconFrame then
+			if TabObject.CustomIconColor then
+				TabObject.IconFrame.ImageColor3 = TabObject.CustomIconColor
+			else
+				Creator.OverrideTag(TabObject.IconFrame, { ImageColor3 = "SubText" })
+			end
+		end
+	end
+
+	local SelectedTab = TabModule.Tabs[Tab]
+	Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Accent" })
+	SelectedTab.SetTransparency(0.86)
+	SelectedTab.Selected = true
+	if SelectedTab.Stroke then
+		Creator.OverrideTag(SelectedTab.Stroke, { Color = "Accent" })
+		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.65 }, Creator.Motion.Smooth)
+	end
+
+	if SelectedTab.TextLabel then
+		if SelectedTab.CustomTitleColor then
+			SelectedTab.TextLabel.TextColor3 = SelectedTab.CustomTitleColor
+		else
+			Creator.OverrideTag(SelectedTab.TextLabel, { TextColor3 = "Text" })
+		end
+	end
+	if SelectedTab.IconFrame then
+		if SelectedTab.CustomIconColor then
+			SelectedTab.IconFrame.ImageColor3 = SelectedTab.CustomIconColor
+		else
+			Creator.OverrideTag(SelectedTab.IconFrame, { ImageColor3 = "Accent" })
+		end
+	end
+
+	-- Animate shared sidebar indicator smoothly (PasteBlox cubic-bezier / Quint feel)
+	if Window.SidebarIndicator then
+		task.defer(function()
+			local tabFrame = SelectedTab.Frame
+			if not tabFrame or not Window.Root then return end
+			local tabAbsY = tabFrame.AbsolutePosition.Y
+			local windowAbsY = Window.Root.AbsolutePosition.Y
+			local relY = tabAbsY - windowAbsY + tabFrame.AbsoluteSize.Y / 2
+			TweenService:Create(
+				Window.SidebarIndicator,
+				TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+				{ Position = UDim2.fromOffset(0, relY), BackgroundTransparency = 0 }
+			):Play()
+		end)
+	end
+
+	for _, Container in next, TabModule.Containers do
+		Container.Visible = false
+	end
+
+	local ActivePage = TabModule.Containers[Tab]
+	ActivePage.Visible = true
+	ActivePage.Position = UDim2.fromOffset(0, 8)
+	Creator.Tween(ActivePage, { Position = UDim2.fromOffset(0, 0) }, Creator.Motion.Smooth)
+
+	if SelectedTab.HasSubTabs then
+		task.defer(function()
+			SelectedTab:_UpdateSubTabPill(true)
+		end)
+	end
+end
+
+return TabModule
+
+end,[14]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(14)
+local TextService = game:GetService("TextService")
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local New = Creator.New
+
+return function(Parent, Acrylic)
+	Acrylic = Acrylic or false
+	local Textbox = {}
+
+	Textbox.Input = New("TextBox", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		TextColor3 = Color3.fromRGB(200, 200, 200),
+		TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(10, 0),
+		ThemeTag = {
+			TextColor3 = "Text",
+			PlaceholderColor3 = "SubText",
+		},
+	})
+
+	Textbox.Container = New("Frame", {
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Position = UDim2.new(0, 8, 0, 0),
+		Size = UDim2.new(1, -16, 1, 0),
+	}, {
+		Textbox.Input,
+	})
+
+	Textbox.Indicator = New("Frame", {
+		Size = UDim2.new(1, -20, 0, 1),
+		Position = UDim2.new(0.5, 0, 1, -1),
+		AnchorPoint = Vector2.new(0.5, 1),
+		BackgroundTransparency = Acrylic and 0.65 or 0.25,
+		ThemeTag = {
+			BackgroundColor3 = Acrylic and "InputIndicator" or "DialogInputLine",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+	})
+
+	Textbox.Stroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Transparency = Acrylic and 0.45 or 0.55,
+		ThemeTag = {
+			Color = Acrylic and "InElementBorder" or "DialogButtonBorder",
+		},
+	})
+
+	Textbox.Frame = New("Frame", {
+		Size = UDim2.new(0, 0, 0, 32),
+		BackgroundTransparency = Acrylic and 0.92 or 0,
+		Parent = Parent,
+		ThemeTag = {
+			BackgroundColor3 = Acrylic and "Input" or "DialogInput",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 10),
+		}),
+		Textbox.Stroke,
+		Textbox.Indicator,
+		Textbox.Container,
+	})
+
+	local function MeasureTextWidth(subtext)
+		local fontEnum = Textbox.Input.Font
+		if fontEnum == Enum.Font.Unknown then
+			fontEnum = Enum.Font.GothamMedium
+		end
+		local ok, size = pcall(function()
+			return TextService:GetTextSize(
+				subtext,
+				Textbox.Input.TextSize,
+				fontEnum,
+				Vector2.new(math.huge, math.huge)
+			)
+		end)
+		if ok and size then
+			return size.X
+		end
+		return #subtext * (Textbox.Input.TextSize * 0.52)
+	end
+
+	local updatePending = false
+	local function Update()
+		updatePending = false
+		local PADDING = 2
+		local Reveal = Textbox.Container.AbsoluteSize.X
+
+		if not Textbox.Input:IsFocused() or Textbox.Input.TextBounds.X <= Reveal - 2 * PADDING then
+			Textbox.Input.Position = UDim2.new(0, PADDING, 0, 0)
+		else
+			local Cursor = Textbox.Input.CursorPosition
+			if Cursor ~= -1 then
+				local subtext = string.sub(Textbox.Input.Text, 1, Cursor - 1)
+				local width = MeasureTextWidth(subtext)
+
+				local CurrentCursorPos = Textbox.Input.Position.X.Offset + width
+				if CurrentCursorPos < PADDING then
+					Textbox.Input.Position = UDim2.fromOffset(PADDING - width, 0)
+				elseif CurrentCursorPos > Reveal - PADDING - 1 then
+					Textbox.Input.Position = UDim2.fromOffset(Reveal - width - PADDING - 1, 0)
+				end
+			end
+		end
+	end
+
+	local function ScheduleUpdate()
+		if not updatePending then
+			updatePending = true
+			task.defer(Update)
+		end
+	end
+
+	task.spawn(Update)
+
+	Creator.AddSignal(Textbox.Input:GetPropertyChangedSignal("Text"), ScheduleUpdate)
+	Creator.AddSignal(Textbox.Input:GetPropertyChangedSignal("CursorPosition"), ScheduleUpdate)
+
+	Creator.AddSignal(Textbox.Input.Focused, function()
+		Update()
+		Creator.Tween(Textbox.Indicator, {
+			Size = UDim2.new(1, -14, 0, 2),
+			BackgroundTransparency = 0,
+		}, Creator.Motion.Smooth)
+		Creator.Tween(Textbox.Stroke, { Transparency = 0.15 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(Textbox.Frame, { BackgroundColor3 = Acrylic and "InputFocused" or "DialogHolder" })
+		Creator.OverrideTag(Textbox.Indicator, { BackgroundColor3 = "Accent" })
+		Creator.OverrideTag(Textbox.Stroke, { Color = "Accent" })
+	end)
+
+	Creator.AddSignal(Textbox.Input.FocusLost, function()
+		Update()
+		Creator.Tween(Textbox.Indicator, {
+			Size = UDim2.new(1, -20, 0, 1),
+			BackgroundTransparency = Acrylic and 0.65 or 0.25,
+		}, Creator.Motion.Smooth)
+		Creator.Tween(Textbox.Stroke, { Transparency = Acrylic and 0.45 or 0.55 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(Textbox.Frame, { BackgroundColor3 = Acrylic and "Input" or "DialogInput" })
+		Creator.OverrideTag(Textbox.Indicator, { BackgroundColor3 = Acrylic and "InputIndicator" or "DialogInputLine" })
+		Creator.OverrideTag(Textbox.Stroke, { Color = Acrylic and "InElementBorder" or "DialogButtonBorder" })
+	end)
+
+	return Textbox
+end
+
+end,[15]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(15)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local Icons = require(Root.Icons)
+
+local New = Creator.New
+local AddSignal = Creator.AddSignal
+
+return function(Config)
+	local TitleBar = {}
+
+	TitleBar.TagsFrame = New("Frame", {
+		Name = "Tags",
+		Size = UDim2.fromScale(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		BackgroundTransparency = 1,
+		LayoutOrder = 3,
+	}, {
+		New("UIListLayout", {
+			Padding = UDim.new(0, 6),
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
+	})
+
+	local Library = require(Root)
+
+	local SubTitleBelow = Config.SubTitlePosition == "Below"
+	local BarHeight = 40
+
+	TitleBar.TitleLabel = New("TextLabel", {
+		RichText = true,
+		Text = Config.Title,
+		FontFace = Font.new(
+			"rbxassetid://12187372629",
+			Enum.FontWeight.Bold,
+			Enum.FontStyle.Normal
+		),
+		TextSize = Config.TitleSize or 16,
+		TextXAlignment = "Left",
+		TextYAlignment = "Center",
+		Size = SubTitleBelow and UDim2.new(0, 0, 0, 16) or UDim2.fromScale(0, 1),
+		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+	if Config.TitleColor then
+		Creator.ApplyCustomColor(TitleBar.TitleLabel, "TextColor3", Config.TitleColor, "Text")
+	end
+
+	TitleBar.SubTitleLabel = New("TextLabel", {
+		RichText = true,
+		Text = Config.SubTitle or "",
+		TextTransparency = Config.SubTitleColor and 0 or 0.4,
+		FontFace = Font.new(
+			"rbxassetid://12187372629",
+			Enum.FontWeight.Medium,
+			Enum.FontStyle.Normal
+		),
+		TextSize = SubTitleBelow and 12 or 14,
+		TextXAlignment = "Left",
+		TextYAlignment = "Center",
+		Size = SubTitleBelow and UDim2.new(0, 0, 0, 12) or UDim2.fromScale(0, 1),
+		AutomaticSize = SubTitleBelow and Enum.AutomaticSize.X or Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			TextColor3 = "SubText",
+		},
+	})
+	if Config.SubTitleColor then
+		Creator.ApplyCustomColor(TitleBar.SubTitleLabel, "TextColor3", Config.SubTitleColor, "SubText")
+	end
+
+	local function SetIconFrame(IconFrame, Icon)
+		local IconLabel = Icons.Icon2(Icon)
+		if IconLabel then
+			local isrbxassetid = typeof(IconLabel) == "string" and string.find(IconLabel, "rbxassetid://")
+			if isrbxassetid then
+				IconFrame.Image = IconLabel
+				IconFrame.ImageRectSize = Vector2.new(0, 0)
+				IconFrame.ImageRectOffset = Vector2.new(0, 0)
+			else
+				IconFrame.Image = IconLabel[1] or ""
+				if IconLabel[2] then
+					IconFrame.ImageRectSize = IconLabel[2].ImageRectSize
+					IconFrame.ImageRectOffset = IconLabel[2].ImageRectPosition
+				end
+			end
+		end
+	end
+
+	local function BarButton(Icon, Pos, Parent, Callback, IsClose, IconSize)
+		local Button = {
+			Callback = Callback or function() end,
+		}
+
+		local IconObject = Icons.Image({
+			Icon = Icon,
+			Size = UDim2.fromOffset(IconSize or 14, IconSize or 14),
+			Colors = { "Text" },
+		})
+		local IconFrame = IconObject.IconFrame
+		IconFrame.Position = UDim2.fromScale(0.5, 0.5)
+		IconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		IconFrame.Name = "Icon"
+
+		Button.SetIcon = function(NewIcon)
+			SetIconFrame(IconFrame, NewIcon)
+		end
+
+		Button.Frame = New("TextButton", {
+			Size = UDim2.new(0, 30, 1, -12),
+			AnchorPoint = Vector2.new(1, 0),
+			BackgroundTransparency = 1,
+			Parent = Parent,
+			Position = Pos,
+			Text = "",
+			ThemeTag = {
+				BackgroundColor3 = "Text",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(1, 0), -- MD3 circular hover states
+			}),
+			IconFrame,
+		})
+
+		local Motor, SetTransparency = Creator.SpringMotor(1, Button.Frame, "BackgroundTransparency")
+		Creator.AttachPressable(Button.Frame, { PressScale = 0.9 })
+
+		if IsClose then
+			AddSignal(Button.Frame.MouseEnter, function()
+				Button.Frame.BackgroundColor3 = Color3.fromRGB(232, 17, 35)
+				Button.Frame.Icon.ImageColor3 = Color3.fromRGB(255, 255, 255)
+				SetTransparency(0)
+			end)
+			AddSignal(Button.Frame.MouseLeave, function()
+				SetTransparency(1, true)
+				task.delay(0.15, function()
+					if Button.Frame.BackgroundTransparency >= 0.99 then
+						Button.Frame.BackgroundColor3 = Creator.GetThemeProperty("Text")
+						Button.Frame.Icon.ImageColor3 = Creator.GetThemeProperty("Text")
+					end
+				end)
+			end)
+			AddSignal(Button.Frame.MouseButton1Down, function()
+				Button.Frame.BackgroundColor3 = Color3.fromRGB(175, 10, 25)
+				SetTransparency(0)
+			end)
+			AddSignal(Button.Frame.MouseButton1Up, function()
+				Button.Frame.BackgroundColor3 = Color3.fromRGB(232, 17, 35)
+				SetTransparency(0)
+			end)
+		else
+			AddSignal(Button.Frame.MouseEnter, function()
+				SetTransparency(0.92)
+			end)
+			AddSignal(Button.Frame.MouseLeave, function()
+				SetTransparency(1, true)
+			end)
+			AddSignal(Button.Frame.MouseButton1Down, function()
+				SetTransparency(0.88)
+			end)
+			AddSignal(Button.Frame.MouseButton1Up, function()
+				SetTransparency(0.92)
+			end)
+		end
+
+		AddSignal(Button.Frame.MouseButton1Click, Button.Callback)
+
+		Button.SetCallback = function(Func)
+			Button.Callback = Func
+		end
+
+		return Button
+	end
+
+	TitleBar.Frame = New("Frame", {
+		Size = UDim2.new(1, 0, 0, BarHeight),
+		BackgroundTransparency = 1,
+		Parent = Config.Parent,
+	}, {
+		New("Frame", {
+			Size = UDim2.new(1, -110, 1, 0),
+			Position = UDim2.new(0, 16, 0, 0),
+			BackgroundTransparency = 1,
+			ClipsDescendants = true,
+		}, {
+			New("UIListLayout", {
+				Padding = UDim.new(0, 10),
+				FillDirection = Enum.FillDirection.Horizontal,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+			}),
+			New("Frame", {
+				Size = SubTitleBelow and UDim2.new(0, 0, 1, -4) or UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+			}, {
+				New("UIListLayout", {
+					Padding = UDim.new(0, SubTitleBelow and 2 or 6),
+					FillDirection = SubTitleBelow and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+				}),
+				TitleBar.TitleLabel,
+				TitleBar.SubTitleLabel,
+
+			}),
+			TitleBar.TagsFrame,
+		})
+	})
+
+	TitleBar.CloseButton = BarButton("lucide:x", UDim2.new(1, -4, 0, 4), TitleBar.Frame, function()
+		Library.Window:Dialog({
+			Title = "Close",
+			Content = "Are you sure you want to unload the interface?",
+			Buttons = {
+				{
+					Title = "Yes",
+					Callback = function()
+						Library:Destroy()
+					end,
+				},
+				{
+					Title = "No",
+				},
+			},
+		})
+	end, true)
+	TitleBar.MaxButton = BarButton("lucide:square", UDim2.new(1, -38, 0, 4), TitleBar.Frame, function()
+		Config.Window.Maximize(not Config.Window.Maximized)
+	end, false, 12)
+	TitleBar.MinButton = BarButton("lucide:minus", UDim2.new(1, -72, 0, 4), TitleBar.Frame, function()
+		Library.Window:Minimize()
+	end)
+
+	function TitleBar:AddTag(Config)
+		Config = Config or {}
+
+		local BgColor = Config.Color
+		local TextColor = Config.TextColor
+		local UseTheme = (BgColor == nil)
+		local IsGradient = typeof(BgColor) == "ColorSequence"
+		local IsTransparent = Config.Transparent or Config.BackgroundTransparency == 1
+
+		-- Automatically compute text contrast color for custom backgrounds
+		if not UseTheme and not TextColor and not IsTransparent then
+			if IsGradient then
+				local Total = 0
+				local Keypoints = BgColor.Keypoints
+				for _, Keypoint in ipairs(Keypoints) do
+					local C = Keypoint.Value
+					Total = Total + (0.299 * C.R + 0.587 * C.G + 0.114 * C.B)
+				end
+				local AvgLuminance = Total / #Keypoints
+				if AvgLuminance > 0.55 then
+					TextColor = Color3.fromRGB(30, 30, 30)
+				else
+					TextColor = Color3.fromRGB(255, 255, 255)
+				end
+			else
+				local r, g, b = BgColor.R, BgColor.G, BgColor.B
+				local luminance = 0.299 * r + 0.587 * g + 0.114 * b
+				if luminance > 0.55 then
+					TextColor = Color3.fromRGB(30, 30, 30)
+				else
+					TextColor = Color3.fromRGB(255, 255, 255)
+				end
+			end
+		end
+
+		local Radius = math.clamp(Config.Radius or 4, 0, 10)
+
+
+
+		local Children = {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, Radius),
+			}),
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 6),
+				PaddingRight = UDim.new(0, 6),
+				PaddingTop = UDim.new(0, 3),
+				PaddingBottom = UDim.new(0, 3),
+			}),
+			New("UIListLayout", {
+				Padding = UDim.new(0, 4),
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+			}),
+		}
+
+		if IsGradient and not IsTransparent then
+			table.insert(Children, New("UIGradient", {
+				Color = BgColor,
+				Rotation = Config.Rotation or 0,
+			}))
+		end
+
+
+
+		-- Only show icon if not transparent, or if explicitly requested to show on transparent
+		if Config.Icon and (not IsTransparent or Config.ShowIconOnTransparent) then
+			local IconObject = Icons.Image({
+				Icon = Config.Icon,
+				Size = UDim2.fromOffset(12, 12),
+				Colors = { TextColor or (UseTheme and "Accent") or Color3.fromRGB(255, 255, 255) }
+			})
+			table.insert(Children, IconObject.IconFrame)
+		end
+
+		local LabelColor, LabelThemeTag
+		local TextChildren = {}
+
+		if IsTransparent then
+			if IsGradient then
+				LabelColor = Color3.fromRGB(255, 255, 255)
+				LabelThemeTag = nil
+				table.insert(TextChildren, New("UIGradient", {
+					Color = BgColor,
+					Rotation = Config.Rotation or 0,
+				}))
+			else
+				LabelColor = BgColor or Creator.GetThemeProperty("Accent")
+				LabelThemeTag = (BgColor == nil) and { TextColor3 = "Accent" } or nil
+			end
+		else
+			if TextColor then
+				LabelColor = TextColor
+				LabelThemeTag = nil
+			elseif UseTheme then
+				LabelColor = Creator.GetThemeProperty("Accent")
+				LabelThemeTag = { TextColor3 = "Accent" }
+			else
+				LabelColor = Color3.fromRGB(255, 255, 255)
+				LabelThemeTag = nil
+			end
+		end
+
+		table.insert(Children, New("TextLabel", {
+			Text = Config.Title or "",
+			FontFace = Font.new(
+				"rbxassetid://12187372629",
+				Enum.FontWeight.Bold,
+				Enum.FontStyle.Normal
+			),
+			TextSize = 13,
+			TextColor3 = LabelColor,
+			ThemeTag = LabelThemeTag,
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+		}, TextChildren))
+
+		local TagFrame
+		if IsTransparent then
+			TagFrame = New("Frame", {
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				BackgroundTransparency = 1,
+				Parent = self.TagsFrame,
+			}, Children)
+		elseif UseTheme then
+			-- Accent-tinted pill for default theme tags
+			TagFrame = New("Frame", {
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				BackgroundColor3 = Creator.GetThemeProperty("Accent"),
+				BackgroundTransparency = 0.85,
+				ThemeTag = {
+					BackgroundColor3 = "Accent",
+				},
+				Parent = self.TagsFrame,
+			}, Children)
+		else
+			TagFrame = New("Frame", {
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				BackgroundColor3 = IsGradient and Color3.fromRGB(255, 255, 255) or BgColor,
+				BackgroundTransparency = Config.BackgroundTransparency or 0,
+				Parent = self.TagsFrame,
+			}, Children)
+		end
+
+		local Tag = {
+			Frame = TagFrame,
+		}
+
+		function Tag:Destroy()
+			TagFrame:Destroy()
+		end
+
+		function Tag:SetTitle(Text)
+			local TextLabel = TagFrame:FindFirstChildOfClass("TextLabel")
+			if TextLabel then
+				TextLabel.Text = Text
+			end
+		end
+
+		function Tag:SetColor(ColorData)
+			local TargetColor
+			local Rotation = 0
+			local IsColorSequence = false
+
+			if typeof(ColorData) == "Color3" then
+				TargetColor = ColorData
+			elseif typeof(ColorData) == "ColorSequence" then
+				TargetColor = ColorData
+				IsColorSequence = true
+			elseif typeof(ColorData) == "table" then
+				TargetColor = ColorData.Color
+				Rotation = ColorData.Rotation or 0
+				IsColorSequence = typeof(TargetColor) == "ColorSequence"
+			end
+
+			if not TargetColor then return end
+
+			local TextLabel = TagFrame:FindFirstChildOfClass("TextLabel")
+
+			if IsTransparent then
+				TagFrame.BackgroundTransparency = 1
+				if TextLabel then
+					local textGradient = TextLabel:FindFirstChildOfClass("UIGradient")
+					if IsColorSequence then
+						if not textGradient then
+							textGradient = New("UIGradient", {
+								Parent = TextLabel,
+							})
+						end
+						textGradient.Enabled = true
+						textGradient.Color = TargetColor
+						textGradient.Rotation = Rotation
+						TextLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+					else
+						if textGradient then
+							textGradient.Enabled = false
+						end
+						TextLabel.TextColor3 = TargetColor
+					end
+					if Creator.Registry[TextLabel] then
+						Creator.Registry[TextLabel].Properties.TextColor3 = nil
+					end
+				end
+			else
+				local Gradient = TagFrame:FindFirstChildOfClass("UIGradient")
+				local TextColor
+				local StrokeColor
+
+				if IsColorSequence then
+					local Total = 0
+					local Keypoints = TargetColor.Keypoints
+					for _, Keypoint in ipairs(Keypoints) do
+						local C = Keypoint.Value
+						Total = Total + (0.299 * C.R + 0.587 * C.G + 0.114 * C.B)
+					end
+					local AvgLuminance = Total / #Keypoints
+
+					if AvgLuminance > 0.55 then
+						TextColor = Color3.fromRGB(30, 30, 30)
+					else
+						TextColor = Color3.fromRGB(255, 255, 255)
+					end
+					StrokeColor = TextColor
+
+					if not Gradient then
+						Gradient = New("UIGradient", {
+							Parent = TagFrame,
+						})
+					end
+					Gradient.Enabled = true
+					Gradient.Color = TargetColor
+					Gradient.Rotation = Rotation
+					TagFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+					TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
+				else
+					if Gradient then
+						Gradient.Enabled = false
+					end
+
+					local r, g, b = TargetColor.R, TargetColor.G, TargetColor.B
+					local luminance = 0.299 * r + 0.587 * g + 0.114 * b
+					if luminance > 0.55 then
+						TextColor = Color3.fromRGB(30, 30, 30)
+					else
+						TextColor = Color3.fromRGB(255, 255, 255)
+					end
+					StrokeColor = TextColor
+
+					TagFrame.BackgroundColor3 = TargetColor
+					TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
+				end
+
+				-- Update elements and detach ThemeTag updates to prevent overrides
+				if TextLabel then
+					TextLabel.TextColor3 = TextColor
+					if Creator.Registry[TextLabel] then
+						Creator.Registry[TextLabel].Properties.TextColor3 = nil
+					end
+				end
+
+				local ImageLabel = TagFrame:FindFirstChildOfClass("ImageLabel")
+				if ImageLabel then
+					ImageLabel.ImageColor3 = TextColor
+					if Creator.Registry[ImageLabel] then
+						Creator.Registry[ImageLabel].Properties.ImageColor3 = nil
+					end
+				end
+
+
+
+				if Creator.Registry[TagFrame] then
+					Creator.Registry[TagFrame].Properties.BackgroundColor3 = nil
+				end
+			end
+		end
+
+		return Tag
+	end
+
+	function TitleBar:SetTitle(Text)
+		if self.TitleLabel then
+			self.TitleLabel.Text = Text
+		end
+	end
+
+	function TitleBar:SetSubtitle(Text)
+		if self.SubTitleLabel then
+			self.SubTitleLabel.Text = Text
+		end
+	end
+
+	function TitleBar:SetTitleColor(Color)
+		Creator.ApplyCustomColor(self.TitleLabel, "TextColor3", Color, "Text")
+	end
+
+	function TitleBar:SetSubtitleColor(Color)
+		if self.SubTitleLabel then
+			self.SubTitleLabel.TextTransparency = Color and 0 or 0.4
+			Creator.ApplyCustomColor(self.SubTitleLabel, "TextColor3", Color, "SubText")
+		end
+	end
+
+	return TitleBar
+end
+
+end,[16]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(16)
+-- i will rewrite this someday
+local UserInputService = game:GetService("UserInputService")
+local Mouse = game:GetService("Players").LocalPlayer:GetMouse()
+local Camera = game:GetService("Workspace").CurrentCamera
+
+local Root = script.Parent.Parent
+local Flipper = require(Root.Packages.Flipper)
+local Creator = require(Root.Creator)
+local Acrylic = require(Root.Acrylic)
+local Components = script.Parent
+
+local Spring = Flipper.Spring.new
+local Instant = Flipper.Instant.new
+local New = Creator.New
+
+return function(Config)
+	local Library = require(Root)
+
+	local BarOffset = 0
+
+	local Window = {
+		Minimized = false,
+		Maximized = false,
+		Size = Config.Size,
+		CurrentPos = 0,
+		TabWidth = 0,
+		TabStyle = Config.TabStyle or "Tabs",
+
+		Position = UDim2.fromOffset(
+			Camera.ViewportSize.X / 2 - Config.Size.X.Offset / 2,
+			Camera.ViewportSize.Y / 2 - Config.Size.Y.Offset / 2
+		),
+	}
+
+	local Dragging, DragInput, MousePos, StartPos = false
+	local Resizing, ResizePos = false
+	local MinimizeNotif = false
+
+	Window.AcrylicPaint = Acrylic.AcrylicPaint()
+	local DefaultTabWidth = Window.TabStyle == "Icons" and 36 or 120
+	Window.TabWidth = Config.TabWidth or DefaultTabWidth
+
+	local ResizeStartFrame = New("Frame", {
+		Size = UDim2.fromOffset(20, 20),
+		BackgroundTransparency = 1,
+		Position = UDim2.new(1, -20, 1, -20),
+	})
+
+	Window.TabHolder = New("ScrollingFrame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ScrollBarImageTransparency = 1,
+		ScrollBarThickness = 0,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromScale(0, 0),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+	}, {
+		New("UIListLayout", {
+			Padding = UDim.new(0, 4),
+		}),
+		New("UIPadding", {
+			PaddingLeft = UDim.new(0, 1),
+			PaddingRight = UDim.new(0, 1),
+			PaddingTop = UDim.new(0, 1),
+			PaddingBottom = UDim.new(0, 1),
+		}),
+	})
+
+	local TabFrame = New("Frame", {
+		Size = UDim2.new(0, Window.TabWidth, 1, -(64 + BarOffset)),
+		Position = UDim2.new(0, 12, 0, 52 + BarOffset),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+	}, {
+		Window.TabHolder
+	})
+
+	-- TabDisplay removed: tab name is now rendered inside the scrollable content of each tab
+
+	Window.ContainerHolder = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+	})
+
+	Window.ContainerCanvas = New("Frame", {
+		Size = UDim2.new(1, -Window.TabWidth - 48, 1, -(40 + BarOffset)),
+		Position = UDim2.fromOffset(Window.TabWidth + 36, 40 + BarOffset),
+		BackgroundTransparency = 1,
+	}, {
+		Window.ContainerHolder
+	})
+
+	-- Shared indicator that slides along the sidebar left edge
+	Window.SidebarIndicator = New("Frame", {
+		Name = "SidebarIndicator",
+		Size = UDim2.fromOffset(3, 18),
+		Position = UDim2.fromOffset(0, 52 + BarOffset),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+	})
+
+	-- Horizontal Divider under the Titlebar
+	local TitleBarDivider = New("Frame", {
+		Name = "TitleBarDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "TitleBarLine",
+		},
+	})
+
+	-- Vertical Divider between Sidebar and Content
+	local SidebarDivider = New("Frame", {
+		Name = "SidebarDivider",
+		Size = UDim2.new(0, 1, 1, -40),
+		Position = UDim2.new(0, Window.TabWidth + 24, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "TitleBarLine",
+		},
+	})
+
+	-- Sidebar solid background (rounded bottom-left corner)
+	local SidebarBackground = New("Frame", {
+		Name = "SidebarBackground",
+		Size = UDim2.new(0, Window.TabWidth + 24, 1, -40),
+		Position = UDim2.new(0, 0, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "SidebarBackground",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 14),
+		}),
+		-- Corner covers to make specific corners square instead of rounded
+		New("Frame", {
+			Name = "SidebarBackgroundCoverTopLeft",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.fromOffset(0, 0),
+			BorderSizePixel = 0,
+			ThemeTag = {
+				BackgroundColor3 = "SidebarBackground",
+			},
+		}),
+		New("Frame", {
+			Name = "SidebarBackgroundCoverTopRight",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(1, -14, 0, 0),
+			BorderSizePixel = 0,
+			ThemeTag = {
+				BackgroundColor3 = "SidebarBackground",
+			},
+		}),
+		New("Frame", {
+			Name = "SidebarBackgroundCoverBottomRight",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(1, -14, 1, -14),
+			BorderSizePixel = 0,
+			ThemeTag = {
+				BackgroundColor3 = "SidebarBackground",
+			},
+		}),
+	})
+	Window.SidebarBackground = SidebarBackground
+
+	-- Content solid background (rounded bottom-right corner)
+	local ContentBackground = New("Frame", {
+		Name = "ContentBackground",
+		Size = UDim2.new(1, -(Window.TabWidth + 25), 1, -40),
+		Position = UDim2.new(0, Window.TabWidth + 25, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 14),
+		}),
+		-- Corner covers to make specific corners square instead of rounded
+		New("Frame", {
+			Name = "ContentBackgroundCoverTopLeft",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.fromOffset(0, 0),
+			BorderSizePixel = 0,
+			ThemeTag = {
+				BackgroundColor3 = "ContentBackground",
+			},
+		}),
+		New("Frame", {
+			Name = "ContentBackgroundCoverBottomLeft",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(0, 0, 1, -14),
+			BorderSizePixel = 0,
+			ThemeTag = {
+				BackgroundColor3 = "ContentBackground",
+			},
+		}),
+		New("Frame", {
+			Name = "ContentBackgroundCoverTopRight",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(1, -14, 0, 0),
+			BorderSizePixel = 0,
+			ThemeTag = {
+				BackgroundColor3 = "ContentBackground",
+			},
+		}),
+	})
+	Window.ContentBackground = ContentBackground
+
+	Window.RootScale = New("UIScale", {
+		Scale = 0.94,
+	})
+
+	Window.Root = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = Window.Size,
+		Position = Window.Position,
+		Parent = Config.Parent,
+	}, {
+		Window.RootScale,
+		Window.AcrylicPaint.Frame,
+		SidebarBackground,
+		ContentBackground,
+		TitleBarDivider,
+		SidebarDivider,
+		Window.SidebarIndicator,
+		Window.ContainerCanvas,
+		TabFrame,
+		ResizeStartFrame,
+	})
+
+	-- Smooth web-style entrance animation
+	Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
+
+	Window.TitleBar = require(script.Parent.TitleBar)({
+		Title = Config.Title,
+		TitleColor = Config.TitleColor,
+		SubTitle = Config.SubTitle,
+		SubTitleColor = Config.SubTitleColor,
+		SubTitlePosition = Config.SubTitlePosition,
+		Parent = Window.Root,
+		Window = Window,
+	})
+
+	if require(Root).UseAcrylic then
+		Window.AcrylicPaint.AddParent(Window.Root)
+	end
+
+	local SizeMotor = Flipper.GroupMotor.new({
+		X = Window.Size.X.Offset,
+		Y = Window.Size.Y.Offset,
+	})
+
+	local PosMotor = Flipper.GroupMotor.new({
+		X = Window.Position.X.Offset,
+		Y = Window.Position.Y.Offset,
+	})
+
+	SizeMotor:onStep(function(values)
+		Window.Root.Size = UDim2.new(0, values.X, 0, values.Y)
+	end)
+
+	PosMotor:onStep(function(values)
+		Window.Root.Position = UDim2.new(0, values.X, 0, values.Y)
+	end)
+
+	local OldSizeX
+	local OldSizeY
+	Window.Maximize = function(Value, NoPos, Instant)
+		Window.Maximized = Value
+		Window.TitleBar.MaxButton.SetIcon(Value and "lucide:copy" or "lucide:square")
+
+		if Value then
+			OldSizeX = Window.Size.X.Offset
+			OldSizeY = Window.Size.Y.Offset
+		end
+		local SizeX = Value and Camera.ViewportSize.X or OldSizeX
+		local SizeY = Value and Camera.ViewportSize.Y or OldSizeY
+		SizeMotor:setGoal({
+			X = Flipper[Instant and "Instant" or "Spring"].new(SizeX, { frequency = 6 }),
+			Y = Flipper[Instant and "Instant" or "Spring"].new(SizeY, { frequency = 6 }),
+		})
+		Window.Size = UDim2.fromOffset(SizeX, SizeY)
+
+		if not NoPos then
+			PosMotor:setGoal({
+				X = Spring(Value and 0 or Window.Position.X.Offset, { frequency = 6 }),
+				Y = Spring(Value and 0 or Window.Position.Y.Offset, { frequency = 6 }),
+			})
+		end
+	end
+
+	Creator.AddSignal(Window.TitleBar.Frame.InputBegan, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			Dragging = true
+			MousePos = Input.Position
+			StartPos = Window.Root.Position
+
+			if Window.Maximized then
+				StartPos = UDim2.fromOffset(
+					Mouse.X - (Mouse.X * ((OldSizeX - 100) / Window.Root.AbsoluteSize.X)),
+					Mouse.Y - (Mouse.Y * (OldSizeY / Window.Root.AbsoluteSize.Y))
+				)
+			end
+
+			local DragConnection
+			DragConnection = Input.Changed:Connect(function()
+				if Input.UserInputState == Enum.UserInputState.End then
+					Dragging = false
+					if DragConnection then
+						DragConnection:Disconnect()
+					end
+				end
+			end)
+		end
+	end)
+
+	Creator.AddSignal(Window.TitleBar.Frame.InputChanged, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseMovement
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			DragInput = Input
+		end
+	end)
+
+	Creator.AddSignal(ResizeStartFrame.InputBegan, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			Resizing = true
+			ResizePos = Input.Position
+		end
+	end)
+
+	Creator.AddSignal(UserInputService.InputChanged, function(Input)
+		if Input == DragInput and Dragging then
+			local Delta = Input.Position - MousePos
+			Window.Position = UDim2.fromOffset(StartPos.X.Offset + Delta.X, StartPos.Y.Offset + Delta.Y)
+			PosMotor:setGoal({
+				X = Instant(Window.Position.X.Offset),
+				Y = Instant(Window.Position.Y.Offset),
+			})
+
+			if Window.Maximized then
+				Window.Maximize(false, true, true)
+			end
+		end
+
+		if
+			(Input.UserInputType == Enum.UserInputType.MouseMovement or Input.UserInputType == Enum.UserInputType.Touch)
+			and Resizing
+		then
+			local Delta = Input.Position - ResizePos
+			local StartSize = Window.Size
+
+			local TargetSize = Vector3.new(StartSize.X.Offset, StartSize.Y.Offset, 0) + Vector3.new(1, 1, 0) * Delta
+			local TargetSizeClamped =
+				Vector2.new(math.clamp(TargetSize.X, 470, 2048), math.clamp(TargetSize.Y, 380, 2048))
+
+			SizeMotor:setGoal({
+				X = Flipper.Instant.new(TargetSizeClamped.X),
+				Y = Flipper.Instant.new(TargetSizeClamped.Y),
+			})
+		end
+	end)
+
+	Creator.AddSignal(UserInputService.InputEnded, function(Input)
+		if Resizing == true or Input.UserInputType == Enum.UserInputType.Touch then
+			Resizing = false
+			Window.Size = UDim2.fromOffset(SizeMotor:getValue().X, SizeMotor:getValue().Y)
+		end
+	end)
+
+	Creator.AddSignal(Window.TabHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+		Window.TabHolder.CanvasSize = UDim2.new(0, 0, 0, Window.TabHolder.UIListLayout.AbsoluteContentSize.Y)
+	end)
+
+	Creator.AddSignal(UserInputService.InputBegan, function(Input)
+		if Input.UserInputType ~= Enum.UserInputType.Keyboard then return end
+		if UserInputService:GetFocusedTextBox() then return end
+
+		if
+			type(Library.MinimizeKeybind) == "table"
+			and Library.MinimizeKeybind.Type == "Keybind"
+		then
+			if Input.KeyCode.Name == Library.MinimizeKeybind.Value then
+				Window:Minimize()
+			end
+		elseif Input.KeyCode == Library.MinimizeKey then
+			Window:Minimize()
+		end
+	end)
+
+	local MinimizeToken = 0
+	function Window:Minimize()
+		Window.Minimized = not Window.Minimized
+		MinimizeToken = MinimizeToken + 1
+		local myToken = MinimizeToken
+
+		if Window.Minimized then
+			-- Close any open dropdown overlays cleanly when minimizing
+			for _, frame in next, Library.OpenFrames do
+				if frame and frame.Parent then
+					frame.Visible = false
+				end
+			end
+			local exitTween = Creator.Tween(Window.RootScale, { Scale = 0.94 }, Creator.Motion.Exit)
+			if exitTween then
+				exitTween.Completed:Connect(function()
+					if myToken == MinimizeToken and Window.Minimized then
+						Window.Root.Visible = false
+					end
+				end)
+			else
+				Window.Root.Visible = false
+			end
+		else
+			Window.RootScale.Scale = 0.94
+			Window.Root.Visible = true
+			Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
+		end
+
+		if not MinimizeNotif then
+			MinimizeNotif = true
+			local Key = Library.MinimizeKeybind and Library.MinimizeKeybind.Value or Library.MinimizeKey.Name
+			Library:Notify({
+				Title = "Interface",
+				Content = "Press " .. Key .. " to toggle the interface.",
+				Duration = 6
+			})
+		end
+	end
+
+	function Window:Destroy()
+		Library.Unloaded = true
+		if require(Root).UseAcrylic and Window.AcrylicPaint and Window.AcrylicPaint.Model then
+			pcall(function() Window.AcrylicPaint.Model:Destroy() end)
+		end
+		for _, frame in next, Library.OpenFrames do
+			if frame and frame.Parent then
+				pcall(function() frame:Destroy() end)
+			end
+		end
+		table.clear(Library.OpenFrames)
+		if Window.Root then
+			pcall(function() Window.Root:Destroy() end)
+		end
+		if Window.MinimizeGui then
+			pcall(function() Window.MinimizeGui:Destroy() end)
+		end
+		Creator.Disconnect()
+		if Library.GUI and Library.GUI.Parent then
+			pcall(function() Library.GUI:Destroy() end)
+		end
+		Library.Window = nil
+	end
+
+	----------------------------------------------------------------
+	-- MINIMIZE BUTTON
+	----------------------------------------------------------------
+	if Config.MinimizeButton then
+		local RunService = game:GetService("RunService")
+		local LocalPlayer = game:GetService("Players").LocalPlayer
+
+		local COREGUI = nil
+		if not RunService:IsStudio() then
+			local ok, cg = pcall(game.GetService, game, "CoreGui")
+			if ok and cg then
+				COREGUI = cg
+			end
+		end
+
+		local guiParent = COREGUI or LocalPlayer:WaitForChild("PlayerGui")
+
+		local MINIMIZE_GUI_NAME = "zM_GUI"
+		local MINIMIZE_BUTTON_NAME = "zM_BTN"
+
+		local MinButtonImage = Config.MinimizeButtonImage or "rbxassetid://72031513619068"
+		local MinButtonSize = Config.MinimizeButtonSize or 50
+
+		-- Create or reuse the ScreenGui
+		local screenGui = guiParent:FindFirstChild(MINIMIZE_GUI_NAME)
+		if not screenGui then
+			screenGui = Instance.new("ScreenGui")
+			screenGui.Name = MINIMIZE_GUI_NAME
+			screenGui.ResetOnSpawn = false
+			screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+			screenGui.DisplayOrder = 999
+			screenGui.Parent = guiParent
+		elseif screenGui.Parent ~= guiParent then
+			screenGui.Parent = guiParent
+		end
+
+		-- Create or reuse the button
+		local frame = screenGui:FindFirstChild(MINIMIZE_BUTTON_NAME)
+		if not frame then
+			frame = Instance.new("ImageButton")
+			frame.Name = MINIMIZE_BUTTON_NAME
+			frame.Size = UDim2.new(0, MinButtonSize, 0, MinButtonSize)
+			frame.Image = MinButtonImage
+			frame.ScaleType = Enum.ScaleType.Stretch
+			frame.BackgroundTransparency = 1
+			frame.Parent = screenGui
+
+			local uiCorner = Instance.new("UICorner")
+			uiCorner.CornerRadius = UDim.new(0, 8)
+			uiCorner.Parent = frame
+
+			local uiStroke = Instance.new("UIStroke")
+			uiStroke.Thickness = 1.8
+			uiStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			uiStroke.Parent = frame
+		end
+
+		-- Position persistence
+		local framePosition = UDim2.new(0, 100, 0, 100)
+		if getgenv and getgenv().MFP then
+			framePosition = getgenv().MFP
+		end
+		frame.Position = framePosition
+
+		if getgenv then
+			getgenv().MG = screenGui
+		end
+
+		Window.MinimizeGui = screenGui
+
+		-- Theme-aware border colors
+		local cachedStroke = frame:FindFirstChildOfClass("UIStroke")
+		local function getAccentColor()
+			return Creator.GetThemeProperty("Accent")
+		end
+
+		local function brighten(color, factor)
+			local r = math.clamp(color.R + factor, 0, 1)
+			local g = math.clamp(color.G + factor, 0, 1)
+			local b = math.clamp(color.B + factor, 0, 1)
+			return Color3.new(r, g, b)
+		end
+
+		local function setBorderColor(color)
+			if cachedStroke then
+				cachedStroke.Color = color
+			end
+		end
+
+		-- Set initial accent color
+		setBorderColor(getAccentColor())
+
+		-- Register the stroke with the theme system so it updates on theme change
+		Creator.AddThemeObject(cachedStroke, {
+			Color = function(GetTheme)
+				-- Only update if not hovering/dragging (base state)
+				if not Window._minBtnHovering and not Window._minBtnDragging then
+					cachedStroke.Color = GetTheme("Accent")
+				end
+			end,
+		})
+
+		-- Drag state
+		local dragging = false
+		local isHovering = false
+		local dragStart = nil
+		local startPos = nil
+		local totalDragDistance = 0
+		local DRAG_THRESHOLD = 5
+		local LERP_SPEED = 0.5
+		local targetPosition = frame.Position
+
+		Window._minBtnHovering = false
+		Window._minBtnDragging = false
+
+		Creator.AddSignal(frame.MouseEnter, function()
+			isHovering = true
+			Window._minBtnHovering = true
+			setBorderColor(brighten(getAccentColor(), 0.2))
+		end)
+
+		Creator.AddSignal(frame.MouseLeave, function()
+			isHovering = false
+			Window._minBtnHovering = false
+			if not dragging then
+				setBorderColor(getAccentColor())
+			end
+		end)
+
+		Creator.AddSignal(frame.InputBegan, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				dragging = true
+				Window._minBtnDragging = true
+				dragStart = Vector2.new(input.Position.X, input.Position.Y)
+				startPos = frame.Position
+				totalDragDistance = 0
+				setBorderColor(brighten(getAccentColor(), 0.35))
+			end
+		end)
+
+		Creator.AddSignal(UserInputService.InputChanged, function(input)
+			if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+				local currentPos = Vector2.new(input.Position.X, input.Position.Y)
+				local delta = currentPos - dragStart
+				totalDragDistance = delta.Magnitude
+
+				targetPosition = UDim2.new(
+					startPos.X.Scale,
+					startPos.X.Offset + delta.X,
+					startPos.Y.Scale,
+					startPos.Y.Offset + delta.Y
+				)
+			end
+		end)
+
+		Creator.AddSignal(UserInputService.InputEnded, function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if dragging then
+					dragging = false
+					Window._minBtnDragging = false
+					if totalDragDistance < DRAG_THRESHOLD then
+						Window:Minimize()
+					end
+
+					-- Clamp to viewport so the button can't be lost off-screen
+					local vpSize = Camera.ViewportSize
+					local clampedX = math.clamp(targetPosition.X.Offset, 0, vpSize.X - MinButtonSize)
+					local clampedY = math.clamp(targetPosition.Y.Offset, 0, vpSize.Y - MinButtonSize)
+					framePosition = UDim2.new(0, clampedX, 0, clampedY)
+
+					if getgenv then
+						getgenv().MFP = framePosition
+					end
+					frame.Position = framePosition
+					setBorderColor(isHovering and brighten(getAccentColor(), 0.2) or getAccentColor())
+				end
+			end
+		end)
+
+		Creator.AddSignal(RunService.RenderStepped, function()
+			if dragging then
+				local currentPos = frame.Position
+				local newX = currentPos.X.Offset + (targetPosition.X.Offset - currentPos.X.Offset) * LERP_SPEED
+				local newY = currentPos.Y.Offset + (targetPosition.Y.Offset - currentPos.Y.Offset) * LERP_SPEED
+
+				frame.Position = UDim2.new(
+					targetPosition.X.Scale,
+					newX,
+					targetPosition.Y.Scale,
+					newY
+				)
+			end
+		end)
+
+		Creator.AddSignal(frame.AncestryChanged, function()
+			if not frame:IsDescendantOf(game) then
+				Window.MinimizeGui = nil
+			end
+		end)
+	end
+
+	local DialogModule = require(Components.Dialog):Init(Window)
+	function Window:Dialog(Config)
+		local Dialog = DialogModule:Create()
+		Dialog.Title.Text = Config.Title
+
+		local Content = New("TextLabel", {
+			FontFace = Font.new(
+				"rbxassetid://12187372629",
+				Enum.FontWeight.Regular,
+				Enum.FontStyle.Normal
+			),
+			Text = Config.Content,
+			TextColor3 = Color3.fromRGB(240, 240, 240),
+			TextSize = 16,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Top,
+			Size = UDim2.new(1, -48, 1, 0),
+			Position = UDim2.fromOffset(24, 64),
+			BackgroundTransparency = 1,
+			Parent = Dialog.Root,
+			ClipsDescendants = false,
+			ThemeTag = {
+				TextColor3 = "SubText", -- MD3 Body uses OnSurfaceVariant (SubText)
+			},
+		})
+
+		New("UISizeConstraint", {
+			MinSize = Vector2.new(300, 165),
+			MaxSize = Vector2.new(620, math.huge),
+			Parent = Dialog.Root,
+		})
+
+		local dialogWidth = math.clamp(Content.TextBounds.X + 48, 300, math.max(300, Window.Size.X.Offset - 120))
+		Content.Size = UDim2.new(0, dialogWidth - 48, 0, 0)
+		Content.TextWrapped = true
+		
+		local dialogHeight = math.max(165, Content.TextBounds.Y + 150)
+		Dialog.Root.Size = UDim2.fromOffset(dialogWidth, dialogHeight)
+		Content.Size = UDim2.new(1, -48, 0, Content.TextBounds.Y)
+
+		for _, Button in next, Config.Buttons do
+			Dialog:Button(Button.Title, Button.Callback)
+		end
+
+		Dialog:Open()
+	end
+
+	function Window:Tag(Config)
+		return self.TitleBar:AddTag(Config)
+	end
+
+	function Window:SetTitle(Text)
+		self.TitleBar:SetTitle(Text)
+	end
+
+	function Window:SetSubtitle(Text)
+		self.TitleBar:SetSubtitle(Text)
+	end
+
+	function Window:SetTitleColor(Color)
+		self.TitleBar:SetTitleColor(Color)
+	end
+
+	function Window:SetSubtitleColor(Color)
+		self.TitleBar:SetSubtitleColor(Color)
+	end
+
+	local TabModule = require(Components.Tab):Init(Window)
+	function Window:AddTab(TabConfig)
+		local Tab = TabModule:New(TabConfig.Title, TabConfig.Icon, Window.TabHolder, TabConfig)
+		if TabConfig.Badge then
+			Tab:AddBadge(TabConfig.Badge)
+		end
+		return Tab
+	end
+
+	function Window:SelectTab(Tab)
+		TabModule:SelectTab(Tab)
+	end
+
+	return Window
+end
+
+end,[17]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(17)
+local Root = script.Parent
+local Themes = require(Root.Themes)
+local Flipper = require(Root.Packages.Flipper)
+local TweenService = game:GetService("TweenService")
+
+local Creator = {
+	Registry = {},
+	Signals = {},
+	TransparencyMotors = {},
+	DefaultProperties = {
+		ScreenGui = {
+			ResetOnSpawn = false,
+			ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		},
+		Frame = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+		},
+		ScrollingFrame = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			ScrollBarImageColor3 = Color3.new(0, 0, 0),
+		},
+		TextLabel = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			Font = Enum.Font.Roboto,
+			Text = "",
+			TextColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 1,
+			TextSize = 16,
+		},
+		TextButton = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			AutoButtonColor = false,
+			Font = Enum.Font.Roboto,
+			Text = "",
+			TextColor3 = Color3.new(0, 0, 0),
+			TextSize = 16,
+		},
+		TextBox = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			ClearTextOnFocus = false,
+			Font = Enum.Font.Roboto,
+			Text = "",
+			TextColor3 = Color3.new(0, 0, 0),
+			TextSize = 16,
+		},
+		ImageLabel = {
+			BackgroundTransparency = 1,
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+		},
+		ImageButton = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			AutoButtonColor = false,
+		},
+		CanvasGroup = {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BorderColor3 = Color3.new(0, 0, 0),
+			BorderSizePixel = 0,
+		},
+	},
+}
+
+Creator.Typography = {
+	Display = { Font = Enum.Font.Roboto, Size = 36 },
+	Headline = { Font = Enum.Font.Roboto, Size = 24 },
+	Title = { Font = Enum.Font.Roboto, Size = 16, Weight = Enum.FontWeight.Medium },
+	Label = { Font = Enum.Font.Roboto, Size = 14, Weight = Enum.FontWeight.Medium },
+	Body = { Font = Enum.Font.Roboto, Size = 14 },
+}
+
+-- Web-inspired animation curves (PasteBlox cubic-bezier(.22, 1, .36, 1) & spring feel)
+Creator.Motion = {
+	Fast = TweenInfo.new(0.12, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+	Smooth = TweenInfo.new(0.22, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Snappy = TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Spring = TweenInfo.new(0.32, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+	Entrance = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+}
+
+function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
+	if not Object then
+		return nil
+	end
+	local Info
+	if typeof(InfoOrDuration) == "TweenInfo" then
+		Info = InfoOrDuration
+	elseif type(InfoOrDuration) == "number" then
+		Info = TweenInfo.new(
+			InfoOrDuration,
+			Style or Enum.EasingStyle.Quint,
+			Direction or Enum.EasingDirection.Out
+		)
+	else
+		Info = Creator.Motion.Smooth
+	end
+	local Tween = TweenService:Create(Object, Info, Properties)
+	Tween:Play()
+	return Tween
+end
+
+function Creator.ResolveColor(Color)
+	if typeof(Color) == "Color3" then
+		return Color
+	elseif type(Color) == "string" then
+		local cleaned = Color:gsub("^#", "")
+		if #cleaned == 6 then
+			local ok, parsed = pcall(Color3.fromHex, cleaned)
+			if ok and typeof(parsed) == "Color3" then
+				return parsed
+			end
+		end
+	elseif type(Color) == "table" and Color[1] and Color[2] and Color[3] then
+		return Color3.fromRGB(Color[1], Color[2], Color[3])
+	end
+	return nil
+end
+
+function Creator.ApplyCustomColor(Object, Property, CustomColor, FallbackThemeTag)
+	if not Object then
+		return
+	end
+	local Resolved = Creator.ResolveColor(CustomColor)
+	if Resolved then
+		Object[Property] = Resolved
+		if Creator.Registry[Object] and Creator.Registry[Object].Properties then
+			Creator.Registry[Object].Properties[Property] = nil
+		end
+	elseif FallbackThemeTag then
+		if Creator.Registry[Object] and Creator.Registry[Object].Properties then
+			Creator.Registry[Object].Properties[Property] = FallbackThemeTag
+			Object[Property] = Creator.GetThemeProperty(FallbackThemeTag)
+		else
+			Creator.AddThemeObject(Object, { [Property] = FallbackThemeTag })
+		end
+	end
+end
+
+function Creator.AttachPressable(Button, Options)
+	Options = Options or {}
+	local PressScale = Options.PressScale or 0.975
+	local HoverScale = Options.HoverScale or 1
+	local ScaleObj = Button:FindFirstChildOfClass("UIScale")
+	if not ScaleObj then
+		ScaleObj = Instance.new("UIScale")
+		ScaleObj.Scale = 1
+		ScaleObj.Parent = Button
+	end
+
+	local Hovering = false
+	local Pressing = false
+
+	Creator.AddSignal(Button.MouseEnter, function()
+		Hovering = true
+		if not Pressing and HoverScale ~= 1 then
+			Creator.Tween(ScaleObj, { Scale = HoverScale }, Creator.Motion.Smooth)
+		end
+	end)
+
+	Creator.AddSignal(Button.MouseLeave, function()
+		Hovering = false
+		Pressing = false
+		Creator.Tween(ScaleObj, { Scale = 1 }, Creator.Motion.Smooth)
+	end)
+
+	Creator.AddSignal(Button.MouseButton1Down, function()
+		Pressing = true
+		Creator.Tween(ScaleObj, { Scale = PressScale }, Creator.Motion.Fast)
+	end)
+
+	Creator.AddSignal(Button.MouseButton1Up, function()
+		Pressing = false
+		Creator.Tween(ScaleObj, { Scale = Hovering and HoverScale or 1 }, Creator.Motion.Spring)
+	end)
+
+	return ScaleObj
+end
+
+function Creator.CreateRipple(Button)
+	Creator.AddSignal(Button.MouseButton1Down, function()
+		local parentCorner = Button:FindFirstChildOfClass("UICorner")
+		local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
+
+		local Overlay = Creator.New("Frame", {
+			Name = "ClickIndicator",
+			Parent = Button,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			Position = UDim2.fromScale(0.5, 0.5),
+			Size = UDim2.fromScale(0.96, 0.92),
+			BackgroundTransparency = 0.86,
+			ZIndex = 100,
+		})
+		Creator.New("UICorner", { CornerRadius = cornerRadius, Parent = Overlay })
+		Creator.AddThemeObject(Overlay, { BackgroundColor3 = "Hover" })
+
+		local Tween = TweenService:Create(
+			Overlay,
+			TweenInfo.new(0.32, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(1, 1),
+			}
+		)
+		Tween:Play()
+
+		Tween.Completed:Connect(function()
+			Creator.Registry[Overlay] = nil
+			Overlay:Destroy()
+		end)
+	end)
+end
+
+local function ApplyCustomProps(Object, Props)
+	if Props and Props.ThemeTag then
+		Creator.AddThemeObject(Object, Props.ThemeTag)
+	end
+end
+
+function Creator.AddSignal(Signal, Function)
+	local Conn = Signal:Connect(Function)
+	table.insert(Creator.Signals, Conn)
+	return Conn
+end
+
+function Creator.Disconnect()
+	for Idx = #Creator.Signals, 1, -1 do
+		local Connection = table.remove(Creator.Signals, Idx)
+		pcall(function()
+			Connection:Disconnect()
+		end)
+	end
+
+	for Idx = #Creator.TransparencyMotors, 1, -1 do
+		table.remove(Creator.TransparencyMotors, Idx)
+	end
+end
+
+function Creator.GetThemeProperty(Property)
+	local ThemeTable = Themes[require(Root).Theme] or Themes["Dark"]
+	if ThemeTable[Property] ~= nil then
+		return ThemeTable[Property]
+	end
+
+	-- Fallbacks for structural & PasteBlox-inspired surface tokens
+	if Property == "SidebarBackground" then
+		return ThemeTable.DialogHolder or ThemeTable.AcrylicMain
+	elseif Property == "ContentBackground" then
+		return ThemeTable.AcrylicMain or ThemeTable.Dialog
+	elseif Property == "SelectedTabBackground" then
+		return ThemeTable.Dialog
+	elseif Property == "SelectedTabText" then
+		return ThemeTable.Accent or ThemeTable.Text
+	elseif Property == "SubTabBackground" then
+		return ThemeTable.SidebarBackground or ThemeTable.DialogHolder or ThemeTable.AcrylicMain
+	elseif Property == "SubTabActive" then
+		return ThemeTable.DialogButton or ThemeTable.Dialog or ThemeTable.Accent
+	elseif Property == "SubTabBorder" then
+		return ThemeTable.ElementBorder or ThemeTable.TitleBarLine
+	elseif Property == "ButtonSurface" then
+		return ThemeTable.DialogButton or ThemeTable.Element
+	elseif Property == "ButtonHover" then
+		return ThemeTable.Hover or Color3.fromRGB(255, 255, 255)
+	elseif Property == "Success" then
+		return Color3.fromRGB(52, 211, 153)
+	elseif Property == "Danger" then
+		return Color3.fromRGB(248, 113, 113)
+	elseif Property == "Warning" then
+		return Color3.fromRGB(245, 184, 61)
+	end
+
+	return Themes["Dark"][Property]
+end
+
+function Creator.UpdateTheme()
+	for Instance, Object in next, Creator.Registry do
+		if Instance and Instance.Parent ~= nil then
+			for Property, ColorIdx in next, Object.Properties do
+				if type(ColorIdx) == "function" then
+					pcall(ColorIdx, Creator.GetThemeProperty)
+				else
+					pcall(function()
+						Instance[Property] = Creator.GetThemeProperty(ColorIdx)
+					end)
+				end
+			end
+		end
+	end
+
+	for _, Motor in next, Creator.TransparencyMotors do
+		Motor:setGoal(Flipper.Instant.new(Creator.GetThemeProperty("ElementTransparency")))
+	end
+end
+
+local function ApplyThemeToObject(Object, Properties)
+	for Property, ColorIdx in next, Properties do
+		if type(ColorIdx) == "function" then
+			ColorIdx(Creator.GetThemeProperty)
+		else
+			Object[Property] = Creator.GetThemeProperty(ColorIdx)
+		end
+	end
+end
+
+function Creator.AddThemeObject(Object, Properties)
+	local Data = {
+		Object = Object,
+		Properties = Properties,
+	}
+
+	Creator.Registry[Object] = Data
+	ApplyThemeToObject(Object, Properties)
+	return Object
+end
+
+function Creator.OverrideTag(Object, Properties)
+	if not Creator.Registry[Object] then
+		Creator.Registry[Object] = { Object = Object, Properties = {} }
+	end
+	Creator.Registry[Object].Properties = Properties
+	for Property, ColorIdx in next, Properties do
+		if type(ColorIdx) == "function" then
+			ColorIdx(Creator.GetThemeProperty)
+		else
+			Object[Property] = Creator.GetThemeProperty(ColorIdx)
+		end
+	end
+end
+
+function Creator.New(Name, Properties, Children)
+	local Object = Instance.new(Name)
+
+	-- Default properties
+	for PropName, Value in next, Creator.DefaultProperties[Name] or {} do
+		Object[PropName] = Value
+	end
+
+	-- Properties
+	for PropName, Value in next, Properties or {} do
+		if PropName ~= "ThemeTag" then
+			Object[PropName] = Value
+		end
+	end
+
+	-- Children
+	for _, Child in next, Children or {} do
+		Child.Parent = Object
+	end
+
+	ApplyCustomProps(Object, Properties)
+	return Object
+end
+
+function Creator.SpringMotor(Initial, Instance, Prop, IgnoreDialogCheck, ResetOnThemeChange, SpringOptions)
+	IgnoreDialogCheck = IgnoreDialogCheck or false
+	ResetOnThemeChange = ResetOnThemeChange or false
+	SpringOptions = SpringOptions or { frequency = 9, dampingRatio = 0.88 }
+	local Motor = Flipper.SingleMotor.new(Initial)
+	Motor:onStep(function(value)
+		Instance[Prop] = value
+	end)
+
+	if ResetOnThemeChange then
+		table.insert(Creator.TransparencyMotors, Motor)
+		Instance.Destroying:Connect(function()
+			for i = #Creator.TransparencyMotors, 1, -1 do
+				if Creator.TransparencyMotors[i] == Motor then
+					table.remove(Creator.TransparencyMotors, i)
+					break
+				end
+			end
+		end)
+	end
+
+	local function SetValue(Value, Ignore)
+		Ignore = Ignore or false
+		if not IgnoreDialogCheck then
+			if not Ignore then
+				if Prop == "BackgroundTransparency" and require(Root).DialogOpen then
+					return
+				end
+			end
+		end
+		Motor:setGoal(Flipper.Spring.new(Value, SpringOptions))
+	end
+
+	return Motor, SetValue
+end
+
+return Creator
+
+end,[18]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(18)
+local Elements = {}
+
+for _, Theme in next, script:GetChildren() do
+	table.insert(Elements, require(Theme))
+end
+
+return Elements
+
+end,[19]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(19)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local Icons = require(Root.Icons)
+
+local New = Creator.New
+local Components = Root.Components
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Button"
+
+function Element:New(Config)
+	assert(Config.Title, "Button - Missing Title")
+	Config.Callback = Config.Callback or function() end
+	Config.IconPosition = Config.IconPosition or "end"
+
+	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+		PressScale = 0.975,
+	})
+
+	-- Softer pill-inspired surface & corner radius for buttons
+	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
+	if Corner then
+		Corner.CornerRadius = UDim.new(0, 12)
+	end
+
+	-- Optional accent/semantic variants or custom surface color
+	local Variant = Config.Variant
+	local CustomBg = Creator.ResolveColor(Config.Color)
+	if Variant == "Primary" or Variant == "Accent" then
+		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
+		ButtonFrame.Frame.BackgroundTransparency = 0.84
+		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
+		ButtonFrame.Border.Transparency = 0.45
+		if not Config.TitleColor then
+			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
+		end
+	elseif Variant == "Success" then
+		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
+		ButtonFrame.Frame.BackgroundTransparency = 0.86
+		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
+		ButtonFrame.Border.Transparency = 0.5
+		if not Config.TitleColor then
+			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
+		end
+	elseif Variant == "Danger" then
+		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
+		ButtonFrame.Frame.BackgroundTransparency = 0.86
+		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
+		ButtonFrame.Border.Transparency = 0.5
+		if not Config.TitleColor then
+			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
+		end
+	elseif CustomBg then
+		if Creator.Registry[ButtonFrame.Frame] then
+			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
+		end
+		ButtonFrame.Frame.BackgroundColor3 = CustomBg
+		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.82
+		if Creator.Registry[ButtonFrame.Border] then
+			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
+		end
+		ButtonFrame.Border.Color = CustomBg
+		ButtonFrame.Border.Transparency = 0.45
+	end
+
+	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press
+	local DefaultIcon = Config.Title:lower():find("refresh") and "refresh-cw" or "chevron-right"
+	local IconValue = Config.Icon ~= false and (Config.Icon or DefaultIcon) or nil
+	local IconFrame = nil
+	local IconPill = nil
+	local BaseIconPos = nil
+
+	if IconValue then
+		local IconColor = Creator.ResolveColor(Config.IconColor)
+			or (Variant == "Primary" or Variant == "Accent") and "Accent"
+			or (Variant == "Success") and "Success"
+			or (Variant == "Danger") and "Danger"
+			or "SubText"
+
+		local IconObject = Icons.Image({
+			Icon = IconValue,
+			Size = UDim2.fromOffset(15, 15),
+			Colors = { IconColor },
+		})
+		IconFrame = IconObject.IconFrame
+		IconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
+		IconFrame.Position = UDim2.fromScale(0.5, 0.5)
+
+		IconPill = New("Frame", {
+			Size = UDim2.fromOffset(28, 28),
+			BackgroundTransparency = 0.92,
+			ThemeTag = {
+				BackgroundColor3 = "Hover",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 9),
+			}),
+			IconFrame,
+		})
+
+		if Config.IconPosition == "start" then
+			IconPill.AnchorPoint = Vector2.new(0, 0.5)
+			BaseIconPos = UDim2.new(0, 12, 0.5, 0)
+			IconPill.Position = BaseIconPos
+			ButtonFrame.LabelHolder.Position = UDim2.fromOffset(50, 0)
+			ButtonFrame.LabelHolder.Size = UDim2.new(1, -64, 0, 0)
+		else
+			IconPill.AnchorPoint = Vector2.new(1, 0.5)
+			BaseIconPos = UDim2.new(1, -12, 0.5, 0)
+			IconPill.Position = BaseIconPos
+			ButtonFrame.LabelHolder.Size = UDim2.new(1, -56, 0, 0)
+		end
+
+		IconPill.Parent = ButtonFrame.Frame
+
+		local IconScale = Instance.new("UIScale")
+		IconScale.Scale = 1
+		IconScale.Parent = IconFrame
+
+		Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
+			local shiftX = Config.IconPosition == "start" and 0 or 2
+			Creator.Tween(IconPill, {
+				Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
+				BackgroundTransparency = 0.84,
+			}, Creator.Motion.Smooth)
+			Creator.Tween(IconScale, { Scale = 1.08 }, Creator.Motion.Spring)
+			if not Creator.ResolveColor(Config.IconColor) and not Variant then
+				Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
+			end
+		end)
+
+		Creator.AddSignal(ButtonFrame.Frame.MouseLeave, function()
+			Creator.Tween(IconPill, {
+				Position = BaseIconPos,
+				BackgroundTransparency = 0.92,
+			}, Creator.Motion.Smooth)
+			Creator.Tween(IconScale, { Scale = 1 }, Creator.Motion.Smooth)
+			if not Creator.ResolveColor(Config.IconColor) and not Variant then
+				Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
+			end
+		end)
+
+		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Down, function()
+			Creator.Tween(IconScale, { Scale = 0.88 }, Creator.Motion.Fast)
+		end)
+
+		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Up, function()
+			Creator.Tween(IconScale, { Scale = 1.08 }, Creator.Motion.Spring)
+		end)
+	end
+
+	function ButtonFrame:SetIconColor(Color)
+		if IconFrame then
+			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, "SubText")
+		end
+	end
+
+	Creator.AddSignal(ButtonFrame.Frame.MouseButton1Click, function()
+		self.Library:SafeCallback(Config.Callback)
+	end)
+
+	return ButtonFrame
+end
+
+return Element
+
+end,[20]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(20)
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Players = game:GetService("Players")
+
+local RenderStepped = RunService.RenderStepped
+local LocalPlayer = Players.LocalPlayer
+local Mouse = LocalPlayer:GetMouse()
+
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local New = Creator.New
+local Components = Root.Components
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Colorpicker"
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+	assert(Config.Title, "Colorpicker - Missing Title")
+	assert(Config.Default, "AddColorPicker: Missing default value.")
+
+	local Colorpicker = {
+		Value = Config.Default,
+		Transparency = Config.Transparency or 0,
+		Type = "Colorpicker",
+		Title = type(Config.Title) == "string" and Config.Title or "Colorpicker",
+		Callback = Config.Callback or function(Color) end,
+	}
+
+	function Colorpicker:SetHSVFromRGB(Color)
+		local H, S, V = Color3.toHSV(Color)
+		Colorpicker.Hue = H
+		Colorpicker.Sat = S
+		Colorpicker.Vib = V
+	end
+
+	Colorpicker:SetHSVFromRGB(Colorpicker.Value)
+
+	local ColorpickerFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+
+	Colorpicker.SetTitle = ColorpickerFrame.SetTitle
+	Colorpicker.SetDesc = ColorpickerFrame.SetDesc
+	Colorpicker.SetTitleColor = ColorpickerFrame.SetTitleColor
+	Colorpicker.SetDescColor = ColorpickerFrame.SetDescColor
+
+	local DisplayFrameColor = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Colorpicker.Value,
+		Parent = ColorpickerFrame.Frame,
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 8),
+		}),
+	})
+
+	local DisplayFrame = New("ImageLabel", {
+		Size = UDim2.fromOffset(26, 26),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Parent = ColorpickerFrame.Frame,
+		Image = "http://www.roblox.com/asset/?id=14204231522",
+		ImageTransparency = 0.45,
+		ScaleType = Enum.ScaleType.Tile,
+		TileSize = UDim2.fromOffset(40, 40),
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 8),
+		}),
+		DisplayFrameColor,
+	})
+
+	local function CreateColorDialog()
+		local Dialog = require(Components.Dialog):Create()
+		Dialog.Title.Text = Colorpicker.Title
+		Dialog.Root.Size = UDim2.fromOffset(430, 330)
+
+		local Hue, Sat, Vib = Colorpicker.Hue, Colorpicker.Sat, Colorpicker.Vib
+		local Transparency = Colorpicker.Transparency
+
+		local function CreateInput()
+			local Box = require(Components.Textbox)()
+			Box.Frame.Parent = Dialog.Root
+			Box.Frame.Size = UDim2.new(0, 90, 0, 32)
+
+			return Box
+		end
+
+		local function CreateInputLabel(Text, Pos)
+			return New("TextLabel", {
+				FontFace = Font.new(
+					"rbxasset://fonts/families/Roboto.json",
+					Enum.FontWeight.Medium,
+					Enum.FontStyle.Normal
+				),
+				Text = Text,
+				TextColor3 = Color3.fromRGB(240, 240, 240),
+				TextSize = 14,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Size = UDim2.new(1, 0, 0, 32),
+				Position = Pos,
+				BackgroundTransparency = 1,
+				Parent = Dialog.Root,
+				ThemeTag = {
+					TextColor3 = "Text",
+				},
+			})
+		end
+
+		local function GetRGB()
+			local Value = Color3.fromHSV(Hue, Sat, Vib)
+			return { R = math.floor(Value.r * 255), G = math.floor(Value.g * 255), B = math.floor(Value.b * 255) }
+		end
+
+		local SatCursor = New("ImageLabel", {
+			Size = UDim2.new(0, 18, 0, 18),
+			ScaleType = Enum.ScaleType.Fit,
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 1,
+			Image = "http://www.roblox.com/asset/?id=4805639000",
+		})
+
+		local SatVibMap = New("ImageLabel", {
+			Size = UDim2.fromOffset(180, 160),
+			Position = UDim2.fromOffset(20, 55),
+			Image = "rbxassetid://4155801252",
+			BackgroundColor3 = Colorpicker.Value,
+			BackgroundTransparency = 0,
+			Parent = Dialog.Root,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			SatCursor,
+		})
+
+		local OldColorFrame = New("Frame", {
+			BackgroundColor3 = Colorpicker.Value,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = Colorpicker.Transparency,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+		})
+
+		local OldColorFrameChecker = New("ImageLabel", {
+			Image = "http://www.roblox.com/asset/?id=14204231522",
+			ImageTransparency = 0.45,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(40, 40),
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(112, 220),
+			Size = UDim2.fromOffset(88, 24),
+			Parent = Dialog.Root,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			New("UIStroke", {
+				Thickness = 2,
+				Transparency = 0.75,
+			}),
+			OldColorFrame,
+		})
+
+		local DialogDisplayFrame = New("Frame", {
+			BackgroundColor3 = Colorpicker.Value,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+		})
+
+		local DialogDisplayFrameChecker = New("ImageLabel", {
+			Image = "http://www.roblox.com/asset/?id=14204231522",
+			ImageTransparency = 0.45,
+			ScaleType = Enum.ScaleType.Tile,
+			TileSize = UDim2.fromOffset(40, 40),
+			BackgroundTransparency = 1,
+			Position = UDim2.fromOffset(20, 220),
+			Size = UDim2.fromOffset(88, 24),
+			Parent = Dialog.Root,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			New("UIStroke", {
+				Thickness = 2,
+				Transparency = 0.75,
+			}),
+			DialogDisplayFrame,
+		})
+
+		local SequenceTable = {}
+
+		for Color = 0, 1, 0.1 do
+			table.insert(SequenceTable, ColorSequenceKeypoint.new(Color, Color3.fromHSV(Color, 1, 1)))
+		end
+
+		local HueSliderGradient = New("UIGradient", {
+			Color = ColorSequence.new(SequenceTable),
+			Rotation = 90,
+		})
+
+		local HueDragHolder = New("Frame", {
+			Size = UDim2.new(1, 0, 1, -10),
+			Position = UDim2.fromOffset(0, 5),
+			BackgroundTransparency = 1,
+		})
+
+		local HueDrag = New("ImageLabel", {
+			Size = UDim2.fromOffset(14, 14),
+			Image = "http://www.roblox.com/asset/?id=12266946128",
+			Parent = HueDragHolder,
+			ThemeTag = {
+				ImageColor3 = "DialogInput",
+			},
+		})
+
+		local HueSlider = New("Frame", {
+			Size = UDim2.fromOffset(12, 190),
+			Position = UDim2.fromOffset(210, 55),
+			Parent = Dialog.Root,
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(1, 0),
+			}),
+			HueSliderGradient,
+			HueDragHolder,
+		})
+
+		local HexInput = CreateInput()
+		HexInput.Frame.Position = UDim2.fromOffset(Config.Transparency and 260 or 240, 55)
+		CreateInputLabel("Hex", UDim2.fromOffset(Config.Transparency and 360 or 340, 55))
+
+		local RedInput = CreateInput()
+		RedInput.Frame.Position = UDim2.fromOffset(Config.Transparency and 260 or 240, 95)
+		CreateInputLabel("Red", UDim2.fromOffset(Config.Transparency and 360 or 340, 95))
+
+		local GreenInput = CreateInput()
+		GreenInput.Frame.Position = UDim2.fromOffset(Config.Transparency and 260 or 240, 135)
+		CreateInputLabel("Green", UDim2.fromOffset(Config.Transparency and 360 or 340, 135))
+
+		local BlueInput = CreateInput()
+		BlueInput.Frame.Position = UDim2.fromOffset(Config.Transparency and 260 or 240, 175)
+		CreateInputLabel("Blue", UDim2.fromOffset(Config.Transparency and 360 or 340, 175))
+
+		local AlphaInput
+		if Config.Transparency then
+			AlphaInput = CreateInput()
+			AlphaInput.Frame.Position = UDim2.fromOffset(260, 215)
+			CreateInputLabel("Alpha", UDim2.fromOffset(360, 215))
+		end
+
+		local TransparencySlider, TransparencyDrag, TransparencyColor
+		if Config.Transparency then
+			local TransparencyDragHolder = New("Frame", {
+				Size = UDim2.new(1, 0, 1, -10),
+				Position = UDim2.fromOffset(0, 5),
+				BackgroundTransparency = 1,
+			})
+
+			TransparencyDrag = New("ImageLabel", {
+				Size = UDim2.fromOffset(14, 14),
+				Image = "http://www.roblox.com/asset/?id=12266946128",
+				Parent = TransparencyDragHolder,
+				ThemeTag = {
+					ImageColor3 = "DialogInput",
+				},
+			})
+
+			TransparencyColor = New("Frame", {
+				Size = UDim2.fromScale(1, 1),
+			}, {
+				New("UIGradient", {
+					Transparency = NumberSequence.new({
+						NumberSequenceKeypoint.new(0, 0),
+						NumberSequenceKeypoint.new(1, 1),
+					}),
+					Rotation = 270,
+				}),
+				New("UICorner", {
+					CornerRadius = UDim.new(1, 0),
+				}),
+			})
+
+			TransparencySlider = New("Frame", {
+				Size = UDim2.fromOffset(12, 190),
+				Position = UDim2.fromOffset(230, 55),
+				Parent = Dialog.Root,
+				BackgroundTransparency = 1,
+			}, {
+				New("UICorner", {
+					CornerRadius = UDim.new(1, 0),
+				}),
+				New("ImageLabel", {
+					Image = "http://www.roblox.com/asset/?id=14204231522",
+					ImageTransparency = 0.45,
+					ScaleType = Enum.ScaleType.Tile,
+					TileSize = UDim2.fromOffset(40, 40),
+					BackgroundTransparency = 1,
+					Size = UDim2.fromScale(1, 1),
+					Parent = Dialog.Root,
+				}, {
+					New("UICorner", {
+						CornerRadius = UDim.new(1, 0),
+					}),
+				}),
+				TransparencyColor,
+				TransparencyDragHolder,
+			})
+		end
+
+		local function Display()
+			SatVibMap.BackgroundColor3 = Color3.fromHSV(Hue, 1, 1)
+			HueDrag.Position = UDim2.new(0, -1, Hue, -6)
+			SatCursor.Position = UDim2.new(Sat, 0, 1 - Vib, 0)
+			DialogDisplayFrame.BackgroundColor3 = Color3.fromHSV(Hue, Sat, Vib)
+
+			HexInput.Input.Text = "#" .. Color3.fromHSV(Hue, Sat, Vib):ToHex()
+			RedInput.Input.Text = GetRGB()["R"]
+			GreenInput.Input.Text = GetRGB()["G"]
+			BlueInput.Input.Text = GetRGB()["B"]
+
+			if Config.Transparency then
+				TransparencyColor.BackgroundColor3 = Color3.fromHSV(Hue, Sat, Vib)
+				DialogDisplayFrame.BackgroundTransparency = Transparency
+				TransparencyDrag.Position = UDim2.new(0, -1, 1 - Transparency, -6)
+				AlphaInput.Input.Text = require(Root):Round((1 - Transparency) * 100, 0) .. "%"
+			end
+		end
+
+		Creator.AddSignal(HexInput.Input.FocusLost, function(Enter)
+			if Enter then
+				local Success, Result = pcall(Color3.fromHex, HexInput.Input.Text)
+				if Success and typeof(Result) == "Color3" then
+					Hue, Sat, Vib = Color3.toHSV(Result)
+				end
+			end
+			Display()
+		end)
+
+		Creator.AddSignal(RedInput.Input.FocusLost, function(Enter)
+			if Enter then
+				local CurrentColor = GetRGB()
+				local Success, Result = pcall(Color3.fromRGB, RedInput.Input.Text, CurrentColor["G"], CurrentColor["B"])
+				if Success and typeof(Result) == "Color3" then
+					if tonumber(RedInput.Input.Text) <= 255 then
+						Hue, Sat, Vib = Color3.toHSV(Result)
+					end
+				end
+			end
+			Display()
+		end)
+
+		Creator.AddSignal(GreenInput.Input.FocusLost, function(Enter)
+			if Enter then
+				local CurrentColor = GetRGB()
+				local Success, Result =
+					pcall(Color3.fromRGB, CurrentColor["R"], GreenInput.Input.Text, CurrentColor["B"])
+				if Success and typeof(Result) == "Color3" then
+					if tonumber(GreenInput.Input.Text) <= 255 then
+						Hue, Sat, Vib = Color3.toHSV(Result)
+					end
+				end
+			end
+			Display()
+		end)
+
+		Creator.AddSignal(BlueInput.Input.FocusLost, function(Enter)
+			if Enter then
+				local CurrentColor = GetRGB()
+				local Success, Result =
+					pcall(Color3.fromRGB, CurrentColor["R"], CurrentColor["G"], BlueInput.Input.Text)
+				if Success and typeof(Result) == "Color3" then
+					if tonumber(BlueInput.Input.Text) <= 255 then
+						Hue, Sat, Vib = Color3.toHSV(Result)
+					end
+				end
+			end
+			Display()
+		end)
+
+		if Config.Transparency then
+			Creator.AddSignal(AlphaInput.Input.FocusLost, function(Enter)
+				if Enter then
+					pcall(function()
+						local Value = tonumber(AlphaInput.Input.Text)
+						if Value >= 0 and Value <= 100 then
+							Transparency = 1 - Value * 0.01
+						end
+					end)
+				end
+				Display()
+			end)
+		end
+
+		Creator.AddSignal(SatVibMap.InputBegan, function(Input)
+			if
+				Input.UserInputType == Enum.UserInputType.MouseButton1
+				or Input.UserInputType == Enum.UserInputType.Touch
+			then
+				while UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) do
+					local MinX = SatVibMap.AbsolutePosition.X
+					local MaxX = MinX + SatVibMap.AbsoluteSize.X
+					local MouseX = math.clamp(Mouse.X, MinX, MaxX)
+
+					local MinY = SatVibMap.AbsolutePosition.Y
+					local MaxY = MinY + SatVibMap.AbsoluteSize.Y
+					local MouseY = math.clamp(Mouse.Y, MinY, MaxY)
+
+					Sat = (MouseX - MinX) / (MaxX - MinX)
+					Vib = 1 - ((MouseY - MinY) / (MaxY - MinY))
+					Display()
+
+					RenderStepped:Wait()
+				end
+			end
+		end)
+
+		Creator.AddSignal(HueSlider.InputBegan, function(Input)
+			if
+				Input.UserInputType == Enum.UserInputType.MouseButton1
+				or Input.UserInputType == Enum.UserInputType.Touch
+			then
+				while UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) do
+					local MinY = HueSlider.AbsolutePosition.Y
+					local MaxY = MinY + HueSlider.AbsoluteSize.Y
+					local MouseY = math.clamp(Mouse.Y, MinY, MaxY)
+
+					Hue = ((MouseY - MinY) / (MaxY - MinY))
+					Display()
+
+					RenderStepped:Wait()
+				end
+			end
+		end)
+
+		if Config.Transparency then
+			Creator.AddSignal(TransparencySlider.InputBegan, function(Input)
+				if Input.UserInputType == Enum.UserInputType.MouseButton1 then
+					while UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) do
+						local MinY = TransparencySlider.AbsolutePosition.Y
+						local MaxY = MinY + TransparencySlider.AbsoluteSize.Y
+						local MouseY = math.clamp(Mouse.Y, MinY, MaxY)
+
+						Transparency = 1 - ((MouseY - MinY) / (MaxY - MinY))
+						Display()
+
+						RenderStepped:Wait()
+					end
+				end
+			end)
+		end
+
+		Display()
+
+		Dialog:Button("Done", function()
+			Colorpicker:SetValue({ Hue, Sat, Vib }, Transparency)
+		end)
+		Dialog:Button("Cancel")
+		Dialog:Open()
+	end
+
+	function Colorpicker:Display()
+		Colorpicker.Value = Color3.fromHSV(Colorpicker.Hue, Colorpicker.Sat, Colorpicker.Vib)
+
+		DisplayFrameColor.BackgroundColor3 = Colorpicker.Value
+		DisplayFrameColor.BackgroundTransparency = Colorpicker.Transparency
+
+		Element.Library:SafeCallback(Colorpicker.Callback, Colorpicker.Value)
+		Element.Library:SafeCallback(Colorpicker.Changed, Colorpicker.Value)
+	end
+
+	function Colorpicker:SetValue(HSV, Transparency)
+		local Color = Color3.fromHSV(HSV[1], HSV[2], HSV[3])
+
+		Colorpicker.Transparency = Transparency or 0
+		Colorpicker:SetHSVFromRGB(Color)
+		Colorpicker:Display()
+	end
+
+	function Colorpicker:SetValueRGB(Color, Transparency)
+		Colorpicker.Transparency = Transparency or 0
+		Colorpicker:SetHSVFromRGB(Color)
+		Colorpicker:Display()
+	end
+
+	function Colorpicker:OnChanged(Func)
+		Colorpicker.Changed = Func
+		Func(Colorpicker.Value)
+	end
+
+	function Colorpicker:Destroy()
+		ColorpickerFrame:Destroy()
+		Library.Options[Idx] = nil
+	end
+
+	Creator.AddSignal(ColorpickerFrame.Frame.MouseButton1Click, function()
+		CreateColorDialog()
+	end)
+
+	Colorpicker:Display()
+
+	Library.Options[Idx] = Colorpicker
+	return Colorpicker
+end
+
+return Element
+
+end,[21]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(21)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local New = Creator.New
+
+local Divider = {}
+Divider.__index = Divider
+Divider.__type = "Divider"
+
+function Divider:New(Config)
+	Config = Config or {}
+	
+	local LineWidth = UDim2.new(1, 0, 0, 1)
+	if Config.Width then
+		if typeof(Config.Width) == "UDim2" then
+			LineWidth = UDim2.new(Config.Width.X.Scale, Config.Width.X.Offset, 0, 1)
+		elseif typeof(Config.Width) == "number" then
+			if Config.Width > 1 then
+				LineWidth = UDim2.new(0, Config.Width, 0, 1)
+			else
+				LineWidth = UDim2.new(Config.Width, 0, 0, 1)
+			end
+		end
+	end
+
+	local DividerFrame = New("Frame", {
+		Size = UDim2.new(1, 0, 0, 9),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		Parent = self.Container,
+		LayoutOrder = 7,
+	}, {
+		New("Frame", {
+			Size = LineWidth,
+			Position = UDim2.new(0.5, 0, 0.5, 0),
+			AnchorPoint = Vector2.new(0.5, 0.5),
+			BackgroundTransparency = 0.5,
+			ThemeTag = {
+				BackgroundColor3 = "TitleBarLine",
+			},
+		})
+	})
+
+	local DividerObj = {
+		Frame = DividerFrame,
+		Type = "Divider",
+	}
+
+	function DividerObj:Destroy()
+		DividerFrame:Destroy()
+	end
+
+	return DividerObj
+end
+
+return Divider
+
+end,[22]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(22)
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local Mouse = game:GetService("Players").LocalPlayer:GetMouse()
+local Camera = game:GetService("Workspace").CurrentCamera
+
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local Icons = require(Root.Icons)
+
+local New = Creator.New
+local Components = Root.Components
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Dropdown"
+
+-- Normalize flat values ("Forest") or rich option tables ({ Value, Label, Icon, Color, TextColor, IconColor })
+local function NormalizeOption(RawItem, Config)
+	if type(RawItem) == "table" then
+		local val = RawItem.Value
+		if val == nil then
+			val = RawItem.Id or RawItem.Name or RawItem.Label or RawItem.Title or tostring(RawItem)
+		end
+		local label = RawItem.Label or RawItem.Title or RawItem.Text or tostring(val)
+		local textColor = Creator.ResolveColor(RawItem.Color or RawItem.TextColor)
+		local iconColor = Creator.ResolveColor(RawItem.IconColor) or textColor
+		return {
+			Value = val,
+			Label = tostring(label),
+			Icon = RawItem.Icon,
+			Color = textColor,
+			IconColor = iconColor,
+			Raw = RawItem,
+		}
+	else
+		local val = RawItem
+		local textColor = Config.ValueColors and Creator.ResolveColor(Config.ValueColors[val]) or nil
+		local icon = Config.ValueIcons and Config.ValueIcons[val] or nil
+		local iconColor = (Config.ValueIconColors and Creator.ResolveColor(Config.ValueIconColors[val])) or textColor
+		return {
+			Value = val,
+			Label = tostring(val),
+			Icon = icon,
+			Color = textColor,
+			IconColor = iconColor,
+			Raw = RawItem,
+		}
+	end
+end
+
+local function ApplyIconToImageLabel(ImgLabel, IconName)
+	if not ImgLabel then return false end
+	if not IconName or IconName == "" then
+		ImgLabel.Image = ""
+		ImgLabel.Visible = false
+		return false
+	end
+
+	local IconLabel = Icons.Icon2(IconName)
+	if IconLabel then
+		local isAsset = typeof(IconLabel) == "string" and string.find(IconLabel, "rbxassetid://")
+		if isAsset then
+			ImgLabel.Image = IconLabel
+			ImgLabel.ImageRectSize = Vector2.new(0, 0)
+			ImgLabel.ImageRectOffset = Vector2.new(0, 0)
+		else
+			ImgLabel.Image = IconLabel[1] or ""
+			if IconLabel[2] then
+				ImgLabel.ImageRectSize = IconLabel[2].ImageRectSize or Vector2.new(0, 0)
+				ImgLabel.ImageRectOffset = IconLabel[2].ImageRectPosition or Vector2.new(0, 0)
+			else
+				ImgLabel.ImageRectSize = Vector2.new(0, 0)
+				ImgLabel.ImageRectOffset = Vector2.new(0, 0)
+			end
+		end
+		ImgLabel.Visible = ImgLabel.Image ~= ""
+		return ImgLabel.Visible
+	end
+
+	ImgLabel.Image = ""
+	ImgLabel.Visible = false
+	return false
+end
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+
+	local Dropdown = {
+		Values = Config.Values or {},
+		NormalizedValues = {},
+		OptionByValue = {},
+		Value = Config.Multi and {} or Config.Default,
+		Multi = Config.Multi == true,
+		Buttons = {},
+		Opened = false,
+		SearchFilter = "",
+		Type = "Dropdown",
+		Callback = Config.Callback or function() end,
+	}
+
+	local SearchEnabled = Config.Search == true
+	local ShowSelectActions = Dropdown.Multi and (Config.AllowSelectAll ~= false)
+
+	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	DropdownFrame.DescLabel.Size = UDim2.new(1, -180, 0, 14)
+
+	Dropdown.SetTitle = DropdownFrame.SetTitle
+	Dropdown.SetDesc = DropdownFrame.SetDesc
+	Dropdown.SetTitleColor = DropdownFrame.SetTitleColor
+	Dropdown.SetDescColor = DropdownFrame.SetDescColor
+
+	local DropdownDisplay = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		Text = "--",
+		RichText = true,
+		TextColor3 = Color3.fromRGB(240, 240, 240),
+		TextSize = 14,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Size = UDim2.new(1, -32, 0, 16),
+		Position = UDim2.new(0, 10, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	local DropdownIco = New("ImageLabel", {
+		Image = "rbxassetid://10709790948",
+		Size = UDim2.fromOffset(15, 15),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -9, 0.5, 0),
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			ImageColor3 = "SubText",
+		},
+	})
+
+	local DropdownInnerStroke = New("UIStroke", {
+		Transparency = 0.45,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		ThemeTag = {
+			Color = "InElementBorder",
+		},
+	})
+
+	local DropdownInner = New("TextButton", {
+		Size = UDim2.fromOffset(164, 32),
+		Position = UDim2.new(1, -12, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		BackgroundTransparency = 0.92,
+		Parent = DropdownFrame.Frame,
+		Text = "",
+		ThemeTag = {
+			BackgroundColor3 = "DropdownFrame",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 10),
+		}),
+		DropdownInnerStroke,
+		DropdownIco,
+		DropdownDisplay,
+	})
+
+	Creator.AttachPressable(DropdownInner, { PressScale = 0.975 })
+	Creator.AddSignal(DropdownInner.MouseEnter, function()
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.2 }, Creator.Motion.Fast)
+	end)
+	Creator.AddSignal(DropdownInner.MouseLeave, function()
+		if not Dropdown.Opened then
+			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+		end
+	end)
+
+	local DropdownListLayout = New("UIListLayout", {
+		Padding = UDim.new(0, 3),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	})
+
+	local DropdownScrollFrame = New("ScrollingFrame", {
+		Size = UDim2.new(1, -10, 1, -12),
+		Position = UDim2.fromOffset(5, 6),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		BottomImage = "rbxassetid://6889812791",
+		MidImage = "rbxassetid://6889812721",
+		TopImage = "rbxassetid://6276641225",
+		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
+		ScrollBarImageTransparency = 0.85,
+		ScrollBarThickness = 3,
+		BorderSizePixel = 0,
+		CanvasSize = UDim2.fromScale(0, 0),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ZIndex = 22,
+	}, {
+		DropdownListLayout,
+		New("UIPadding", {
+			PaddingRight = UDim.new(0, 4),
+			PaddingTop = UDim.new(0, 1),
+			PaddingBottom = UDim.new(0, 2),
+		}),
+	})
+
+	-- Clipped content card (prevents ANY item/hover/focus overflow outside bounds!)
+	local DropdownHolderFrame = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		ClipsDescendants = true,
+		ZIndex = 21,
+		ThemeTag = {
+			BackgroundColor3 = "DropdownHolder",
+		},
+	}, {
+		DropdownScrollFrame,
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 12),
+		}),
+		New("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = 1,
+			Transparency = 0.2,
+			ThemeTag = {
+				Color = "DropdownBorder",
+			},
+		}),
+	})
+
+	-- Soft drop shadow kept OUTSIDE the clipped content card so shadow stays visible while content stays strictly clipped
+	local DropdownShadow = New("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = "http://www.roblox.com/asset/?id=5554236805",
+		ScaleType = Enum.ScaleType.Slice,
+		SliceCenter = Rect.new(23, 23, 277, 277),
+		Size = UDim2.fromScale(1, 1) + UDim2.fromOffset(32, 32),
+		Position = UDim2.fromOffset(-16, -16),
+		ImageColor3 = Color3.fromRGB(0, 0, 0),
+		ImageTransparency = 0.25,
+		ZIndex = 20,
+	})
+
+	local DropdownScale = New("UIScale", {
+		Scale = 0.94,
+	})
+
+	local DropdownHolderCanvas = New("Frame", {
+		BackgroundTransparency = 1,
+		Size = UDim2.fromOffset(190, 200),
+		Parent = self.Library.GUI,
+		Visible = false,
+		ZIndex = 20,
+	}, {
+		DropdownScale,
+		DropdownShadow,
+		DropdownHolderFrame,
+	})
+	table.insert(Library.OpenFrames, DropdownHolderCanvas)
+	Library._OpenDropdowns = Library._OpenDropdowns or {}
+	table.insert(Library._OpenDropdowns, Dropdown)
+
+	local TopContentY = 6
+	local SearchBox
+
+	if SearchEnabled then
+		local SearchIcon = New("ImageLabel", {
+			Image = "rbxassetid://10734943674",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(0, 10, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundTransparency = 1,
+			ZIndex = 24,
+			ThemeTag = {
+				ImageColor3 = "SubText",
+			},
+		})
+
+		SearchBox = New("TextBox", {
+			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+			Text = "",
+			PlaceholderText = "Search...",
+			TextColor3 = Color3.fromRGB(240, 240, 240),
+			PlaceholderColor3 = Color3.fromRGB(145, 145, 155),
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, -34, 1, 0),
+			Position = UDim2.fromOffset(30, 0),
+			BackgroundTransparency = 1,
+			ClearTextOnFocus = false,
+			ClipsDescendants = true,
+			ZIndex = 24,
+			ThemeTag = {
+				TextColor3 = "Text",
+				PlaceholderColor3 = "SubText",
+			},
+		})
+
+		local SearchStroke = New("UIStroke", {
+			Transparency = 0.5,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			ThemeTag = {
+				Color = "InElementBorder",
+			},
+		})
+
+		New("Frame", {
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, TopContentY),
+			BackgroundTransparency = 0.92,
+			ClipsDescendants = true,
+			ZIndex = 23,
+			Parent = DropdownHolderFrame,
+			ThemeTag = {
+				BackgroundColor3 = "DropdownFrame",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 8),
+			}),
+			SearchStroke,
+			SearchIcon,
+			SearchBox,
+		})
+
+		Creator.AddSignal(SearchBox.Focused, function()
+			Creator.OverrideTag(SearchStroke, { Color = "Accent" })
+			Creator.Tween(SearchStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
+		end)
+		Creator.AddSignal(SearchBox.FocusLost, function()
+			Creator.OverrideTag(SearchStroke, { Color = "InElementBorder" })
+			Creator.Tween(SearchStroke, { Transparency = 0.5 }, Creator.Motion.Fast)
+		end)
+
+		TopContentY = TopContentY + 36
+	end
+
+	-- Select All / Deselect All Action Bar (pinned at the top of Multi dropdowns)
+	if ShowSelectActions then
+		local ActionsHolder = New("Frame", {
+			Name = "SelectActionsBar",
+			Size = UDim2.new(1, -12, 0, 28),
+			Position = UDim2.fromOffset(6, TopContentY),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = DropdownHolderFrame,
+		})
+
+		local function MakeActionPill(Name, LabelText, IconName, ThemeColorKey, PosXScale, PosXOffset, OnClick)
+			local IconObj = Icons.Image({
+				Icon = IconName,
+				Size = UDim2.fromOffset(12, 12),
+				Colors = { ThemeColorKey },
+			})
+			IconObj.IconFrame.ZIndex = 25
+
+			local PillStroke = New("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = 1,
+				Transparency = 0.55,
+				ThemeTag = {
+					Color = ThemeColorKey,
+				},
+			})
+
+			local PillLabel = New("TextLabel", {
+				Text = LabelText,
+				FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+				TextSize = 12,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				ZIndex = 25,
+				ThemeTag = {
+					TextColor3 = ThemeColorKey,
+				},
+			})
+
+			local PillBtn = New("TextButton", {
+				Name = Name,
+				Size = UDim2.new(0.5, -3, 1, 0),
+				Position = UDim2.new(PosXScale, PosXOffset, 0, 0),
+				BackgroundTransparency = 0.87,
+				Text = "",
+				ZIndex = 24,
+				Parent = ActionsHolder,
+				ThemeTag = {
+					BackgroundColor3 = ThemeColorKey,
+				},
+			}, {
+				New("UICorner", {
+					CornerRadius = UDim.new(0, 8),
+				}),
+				PillStroke,
+				New("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, 4),
+				}),
+				IconObj.IconFrame,
+				PillLabel,
+			})
+
+			Creator.AttachPressable(PillBtn, { PressScale = 0.95 })
+			Creator.AddSignal(PillBtn.MouseEnter, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseLeave, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.55 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
+
+			return PillBtn
+		end
+
+		MakeActionPill("SelectAllBtn", "Select All", "check-check", "Success", 0, 0, function()
+			Dropdown:SelectAll(true)
+		end)
+		MakeActionPill("DeselectAllBtn", "Deselect All", "x", "Danger", 0.5, 3, function()
+			Dropdown:DeselectAll(true)
+		end)
+
+		TopContentY = TopContentY + 34
+	end
+
+	DropdownScrollFrame.Position = UDim2.fromOffset(5, TopContentY)
+	DropdownScrollFrame.Size = UDim2.new(1, -10, 1, -(TopContentY + 6))
+
+	local ListSizeX = 190
+	local VisibleCount = 0
+
+	local function GetViewportSize()
+		local cam = workspace.CurrentCamera or Camera
+		return (cam and cam.ViewportSize) or Vector2.new(1280, 720)
+	end
+
+	local function RecalculateListPosition()
+		local vp = GetViewportSize()
+		local innerPos = DropdownInner.AbsolutePosition
+		local innerSize = DropdownInner.AbsoluteSize
+		local menuW = DropdownHolderCanvas.Size.X.Offset
+		local menuH = DropdownHolderCanvas.Size.Y.Offset
+
+		-- Align right edges with the trigger button when menu is wider, clamp inside screen bounds
+		local targetX = innerPos.X + innerSize.X - menuW
+		targetX = math.clamp(targetX, 8, math.max(8, vp.X - menuW - 8))
+
+		-- Prefer opening directly below the trigger; flip above if not enough space below
+		local belowY = innerPos.Y + innerSize.Y + 6
+		local aboveY = innerPos.Y - menuH - 6
+		local targetY = belowY
+		if belowY + menuH > vp.Y - 8 then
+			if aboveY >= 8 then
+				targetY = aboveY
+			else
+				targetY = math.clamp(vp.Y - menuH - 8, 8, math.max(8, vp.Y - menuH - 8))
+			end
+		end
+
+		DropdownHolderCanvas.Position = UDim2.fromOffset(targetX, targetY)
+	end
+
+	local function RecalculateListSize()
+		local vp = GetViewportSize()
+		local minW = math.max(ShowSelectActions and 206 or 176, DropdownInner.AbsoluteSize.X)
+		local maxW = Config.MaxWidth or math.min(340, math.max(minW, vp.X - 24))
+		local clampedW = math.clamp(ListSizeX, minW, maxW)
+
+		local maxListHeight = Config.MaxHeight or math.min(260, math.max(130, math.floor(vp.Y * 0.44)))
+		local contentH = math.max(32, DropdownListLayout.AbsoluteContentSize.Y + 6)
+		local listAreaH = math.min(contentH, maxListHeight)
+		local totalH = TopContentY + listAreaH + 6
+		totalH = math.min(totalH, math.max(120, vp.Y - 24))
+
+		DropdownHolderCanvas.Size = UDim2.fromOffset(clampedW, totalH)
+		RecalculateListPosition()
+	end
+
+	local function RecalculateCanvasSize()
+		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, DropdownListLayout.AbsoluteContentSize.Y + 4)
+	end
+
+	RecalculateListSize()
+
+	Creator.AddSignal(DropdownInner:GetPropertyChangedSignal("AbsolutePosition"), function()
+		if Dropdown.Opened then
+			RecalculateListPosition()
+		end
+	end)
+	Creator.AddSignal(DropdownListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+		RecalculateCanvasSize()
+		RecalculateListSize()
+	end)
+
+	Creator.AddSignal(DropdownInner.MouseButton1Click, function()
+		if Dropdown.Opened then
+			Dropdown:Close()
+		else
+			Dropdown:Open()
+		end
+	end)
+
+	Creator.AddSignal(UserInputService.InputBegan, function(Input)
+		if not Dropdown.Opened then return end
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			local pos = Input.Position
+			local clickX, clickY = pos.X, pos.Y
+			-- Check both the menu card and the trigger button so clicking trigger toggles cleanly
+			local mPos, mSize = DropdownHolderFrame.AbsolutePosition, DropdownHolderFrame.AbsoluteSize
+			local tPos, tSize = DropdownInner.AbsolutePosition, DropdownInner.AbsoluteSize
+
+			local inMenu = clickX >= mPos.X and clickX <= mPos.X + mSize.X and clickY >= mPos.Y and clickY <= mPos.Y + mSize.Y
+			local inTrigger = clickX >= tPos.X and clickX <= tPos.X + tSize.X and clickY >= tPos.Y and clickY <= tPos.Y + tSize.Y
+
+			if not inMenu and not inTrigger then
+				Dropdown:Close()
+			end
+		end
+	end)
+
+	if SearchEnabled then
+		Creator.AddSignal(SearchBox:GetPropertyChangedSignal("Text"), function()
+			Dropdown.SearchFilter = SearchBox.Text
+			Dropdown:ApplySearch()
+		end)
+	end
+
+	local ScrollFrame = self.ScrollFrame
+	local OpenToken = 0
+
+	function Dropdown:Open()
+		OpenToken = OpenToken + 1
+		-- Close other open dropdown menus cleanly
+		for _, otherDrop in next, Library._OpenDropdowns or {} do
+			if otherDrop and otherDrop ~= Dropdown and otherDrop.Opened then
+				otherDrop:Close()
+			end
+		end
+
+		Dropdown.Opened = true
+		if ScrollFrame then
+			ScrollFrame.ScrollingEnabled = false
+		end
+		RecalculateCanvasSize()
+		RecalculateListSize()
+
+		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
+		DropdownScale.Scale = 0.93
+		DropdownHolderCanvas.Visible = true
+
+		Creator.Tween(DropdownScale, { Scale = 1 }, Creator.Motion.Smooth)
+		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
+	end
+
+	function Dropdown:Close()
+		if not Dropdown.Opened then return end
+		OpenToken = OpenToken + 1
+		local myToken = OpenToken
+
+		Dropdown.Opened = false
+		if ScrollFrame then
+			ScrollFrame.ScrollingEnabled = true
+		end
+
+		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+
+		local closeTween = Creator.Tween(DropdownScale, { Scale = 0.94 }, Creator.Motion.Exit)
+		if closeTween then
+			closeTween.Completed:Connect(function()
+				if myToken == OpenToken and not Dropdown.Opened then
+					DropdownHolderCanvas.Visible = false
+				end
+			end)
+		else
+			DropdownHolderCanvas.Visible = false
+		end
+
+		if SearchEnabled and SearchBox then
+			SearchBox.Text = ""
+			Dropdown.SearchFilter = ""
+			Dropdown:ApplySearch()
+		end
+	end
+
+	function Dropdown:Display()
+		local Str = ""
+
+		if Dropdown.Multi then
+			local Labels = {}
+			for _, Option in ipairs(Dropdown.NormalizedValues) do
+				if Dropdown.Value[Option.Value] then
+					table.insert(Labels, Option.Label)
+				end
+			end
+			Str = table.concat(Labels, ", ")
+			DropdownDisplay.Text = (Str == "" and "--" or Str)
+			Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+		else
+			local SelectedOption = Dropdown.Value ~= nil and Dropdown.OptionByValue[Dropdown.Value] or nil
+			if SelectedOption then
+				DropdownDisplay.Text = SelectedOption.Label
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", SelectedOption.Color, "Text")
+			else
+				Str = Dropdown.Value ~= nil and tostring(Dropdown.Value) or ""
+				DropdownDisplay.Text = (Str == "" and "--" or Str)
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+			end
+		end
+	end
+
+	function Dropdown:GetActiveValues()
+		if Dropdown.Multi then
+			local T = {}
+			for Value, Bool in next, Dropdown.Value do
+				if Bool then
+					table.insert(T, Value)
+				end
+			end
+			return T
+		else
+			return Dropdown.Value ~= nil and 1 or 0
+		end
+	end
+
+	function Dropdown:SelectAll(RespectFilter)
+		if not Dropdown.Multi then return end
+		for Button, Table in next, Dropdown.Buttons do
+			if not RespectFilter or Button.Visible then
+				Dropdown.Value[Table.Value] = true
+			end
+		end
+		for _, ButtonTable in next, Dropdown.Buttons do
+			ButtonTable:UpdateButton()
+		end
+		Dropdown:Display()
+		Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+		Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+	end
+
+	function Dropdown:DeselectAll(RespectFilter)
+		if not Dropdown.Multi then return end
+		if RespectFilter and SearchEnabled and Dropdown.SearchFilter ~= "" then
+			for Button, Table in next, Dropdown.Buttons do
+				if Button.Visible then
+					Dropdown.Value[Table.Value] = nil
+				end
+			end
+		else
+			Dropdown.Value = {}
+		end
+		for _, ButtonTable in next, Dropdown.Buttons do
+			ButtonTable:UpdateButton()
+		end
+		Dropdown:Display()
+		Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+		Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+	end
+
+	function Dropdown:BuildDropdownList()
+		if not Dropdown.ButtonPool then
+			Dropdown.ButtonPool = {}
+		end
+
+		Dropdown.Buttons = {}
+		Dropdown.NormalizedValues = {}
+		Dropdown.OptionByValue = {}
+
+		if Dropdown.NoResultsLabel then
+			Dropdown.NoResultsLabel:Destroy()
+			Dropdown.NoResultsLabel = nil
+		end
+
+		local Count = 0
+		local MaxLabelWidth = 0
+		local AnyHasIcon = false
+
+		for IdxKey, RawItem in ipairs(Dropdown.Values) do
+			local Option = NormalizeOption(RawItem, Config)
+			table.insert(Dropdown.NormalizedValues, Option)
+			Dropdown.OptionByValue[Option.Value] = Option
+			if Option.Icon then
+				AnyHasIcon = true
+			end
+
+			local Table = {
+				Value = Option.Value,
+				Label = Option.Label,
+				Option = Option,
+				Selected = false,
+			}
+
+			Count = Count + 1
+			local CurrentCount = Count
+
+			local Button, ButtonLabel, ButtonSelector, OptionIcon
+			local Cache
+
+			if CurrentCount <= #Dropdown.ButtonPool then
+				Cache = Dropdown.ButtonPool[CurrentCount]
+				Button = Cache.Button
+				ButtonLabel = Cache.Label
+				ButtonSelector = Cache.Selector
+				OptionIcon = Cache.OptionIcon
+
+				Button.Visible = true
+				Button.LayoutOrder = CurrentCount
+				ButtonLabel.Text = Option.Label
+			else
+				local CheckIcon = Icons.Image({
+					Icon = "check",
+					Size = UDim2.fromOffset(13, 13),
+					Colors = { "Accent" },
+				})
+				ButtonSelector = CheckIcon.IconFrame
+				ButtonSelector.Name = "ButtonSelector"
+				ButtonSelector.Position = UDim2.new(0, 9, 0.5, 0)
+				ButtonSelector.AnchorPoint = Vector2.new(0, 0.5)
+				ButtonSelector.ZIndex = 24
+
+				OptionIcon = New("ImageLabel", {
+					Name = "OptionIcon",
+					Size = UDim2.fromOffset(15, 15),
+					Position = UDim2.new(0, 28, 0.5, 0),
+					AnchorPoint = Vector2.new(0, 0.5),
+					BackgroundTransparency = 1,
+					Visible = false,
+					ZIndex = 24,
+					ThemeTag = {
+						ImageColor3 = "SubText",
+					},
+				})
+
+				ButtonLabel = New("TextLabel", {
+					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					Text = Option.Label,
+					RichText = true,
+					TextColor3 = Color3.fromRGB(235, 235, 240),
+					TextSize = 14,
+					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
+					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, -38, 1, 0),
+					Position = UDim2.fromOffset(30, 0),
+					Name = "ButtonLabel",
+					ZIndex = 24,
+					ThemeTag = { TextColor3 = "Text" },
+				})
+
+				Button = New("TextButton", {
+					Size = UDim2.new(1, -2, 0, 32),
+					BackgroundTransparency = 1,
+					ClipsDescendants = true,
+					LayoutOrder = CurrentCount,
+					ZIndex = 23,
+					Text = "",
+					Parent = DropdownScrollFrame,
+					ThemeTag = { BackgroundColor3 = "DropdownOption" },
+				}, {
+					ButtonSelector,
+					OptionIcon,
+					ButtonLabel,
+					New("UICorner", { CornerRadius = UDim.new(0, 8) }),
+				})
+
+				Creator.AttachPressable(Button, { PressScale = 0.98 })
+
+				local BackMotor, SetBackTransparency = Creator.SpringMotor(1, Button, "BackgroundTransparency", true)
+				local SelMotor, SetSelTransparency = Creator.SpringMotor(1, ButtonSelector, "ImageTransparency", true)
+
+				Creator.AddSignal(Button.MouseEnter, function()
+					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
+					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
+				end)
+				Creator.AddSignal(Button.MouseLeave, function()
+					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
+					SetBackTransparency(CurrentTable.Selected and 0.90 or 1)
+				end)
+				Creator.AddSignal(Button.MouseButton1Down, function()
+					SetBackTransparency(0.84)
+				end)
+				Creator.AddSignal(Button.MouseButton1Up, function()
+					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
+					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
+				end)
+
+				Creator.AddSignal(Button.MouseButton1Click, function()
+					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
+					local CurrentValue = CurrentTable.Value
+					local Try = not CurrentTable.Selected
+
+					if not Dropdown.Multi and Dropdown:GetActiveValues() == 1 and not Try and not Config.AllowNull then
+						return
+					end
+
+					if Dropdown.Multi then
+						CurrentTable.Selected = Try
+						Dropdown.Value[CurrentValue] = CurrentTable.Selected and true or nil
+					else
+						CurrentTable.Selected = Try
+						Dropdown.Value = CurrentTable.Selected and CurrentValue or nil
+
+						for _, OtherButton in next, Dropdown.Buttons do
+							OtherButton:UpdateButton()
+						end
+					end
+
+					CurrentTable:UpdateButton()
+					Dropdown:Display()
+
+					Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+					Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+
+					if not Dropdown.Multi and Config.CloseOnSelect ~= false then
+						Dropdown:Close()
+					end
+				end)
+
+				Cache = {
+					Button = Button,
+					Label = ButtonLabel,
+					Selector = ButtonSelector,
+					OptionIcon = OptionIcon,
+					SetBackTransparency = SetBackTransparency,
+					SetSelTransparency = SetSelTransparency,
+				}
+				Dropdown.ButtonPool[CurrentCount] = Cache
+			end
+
+			-- Apply option icon & custom colors
+			local HasItemIcon = ApplyIconToImageLabel(OptionIcon, Option.Icon)
+			if HasItemIcon then
+				ButtonLabel.Position = UDim2.fromOffset(50, 0)
+				ButtonLabel.Size = UDim2.new(1, -58, 1, 0)
+			else
+				ButtonLabel.Position = UDim2.fromOffset(30, 0)
+				ButtonLabel.Size = UDim2.new(1, -38, 1, 0)
+			end
+
+			Cache.Table = Table
+
+			local estWidth = math.max(ButtonLabel.TextBounds.X, #Option.Label * 7.5)
+			if estWidth > MaxLabelWidth then
+				MaxLabelWidth = estWidth
+			end
+
+			function Table:UpdateButton()
+				local CurrentValue = Table.Value
+				if Dropdown.Multi then
+					Table.Selected = Dropdown.Value[CurrentValue] == true
+					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
+				else
+					Table.Selected = (Dropdown.Value == CurrentValue)
+					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
+				end
+
+				if Table.Option.Color then
+					Creator.ApplyCustomColor(Cache.Label, "TextColor3", Table.Option.Color, "Text")
+				else
+					Creator.ApplyCustomColor(Cache.Label, "TextColor3", nil, Table.Selected and "Accent" or "Text")
+				end
+
+				if Cache.OptionIcon and Cache.OptionIcon.Visible then
+					if Table.Option.IconColor then
+						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", Table.Option.IconColor, "SubText")
+					else
+						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", nil, Table.Selected and "Accent" or "SubText")
+					end
+				end
+
+				Cache.SetSelTransparency(Table.Selected and 0 or 1)
+			end
+
+			Table:UpdateButton()
+			Dropdown.Buttons[Button] = Table
+		end
+
+		if Dropdown.ButtonPool then
+			for i = Count + 1, #Dropdown.ButtonPool do
+				Dropdown.ButtonPool[i].Button.Visible = false
+			end
+		end
+
+		VisibleCount = Count
+
+		if Count > 0 then
+			local extraPad = AnyHasIcon and 72 or 52
+			ListSizeX = MaxLabelWidth + extraPad
+		end
+
+		Dropdown:Display()
+		RecalculateCanvasSize()
+		RecalculateListSize()
+	end
+
+	function Dropdown:ApplySearch()
+		local filterText = SearchEnabled and Dropdown.SearchFilter ~= "" and string.lower(Dropdown.SearchFilter) or nil
+		local Count = 0
+
+		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
+
+		for Button, Table in next, Dropdown.Buttons do
+			local matches = true
+			if filterText then
+				local labelMatch = string.find(string.lower(Table.Label), filterText, 1, true)
+				local valueMatch = string.find(string.lower(tostring(Table.Value)), filterText, 1, true)
+				if not labelMatch and not valueMatch then
+					matches = false
+				end
+			end
+
+			Button.Visible = matches
+			if matches then
+				Count = Count + 1
+			end
+		end
+
+		VisibleCount = Count
+
+		if Count == 0 and SearchEnabled and Dropdown.SearchFilter ~= "" then
+			if not Dropdown.NoResultsLabel then
+				Dropdown.NoResultsLabel = New("TextLabel", {
+					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					Text = "No results found",
+					TextColor3 = Color3.fromRGB(160, 160, 170),
+					TextSize = 14,
+					BackgroundTransparency = 1,
+					Size = UDim2.new(1, -5, 0, 32),
+					ZIndex = 24,
+					ThemeTag = {
+						TextColor3 = "SubText",
+					},
+				})
+			end
+			Dropdown.NoResultsLabel.Parent = DropdownScrollFrame
+			Dropdown.NoResultsLabel.Visible = true
+		else
+			if Dropdown.NoResultsLabel then
+				Dropdown.NoResultsLabel.Visible = false
+			end
+		end
+
+		RecalculateCanvasSize()
+		RecalculateListSize()
+	end
+
+	function Dropdown:SetValues(NewValues)
+		if NewValues then
+			Dropdown.Values = NewValues
+		end
+
+		Dropdown:BuildDropdownList()
+	end
+
+	function Dropdown:OnChanged(Func)
+		Dropdown.Changed = Func
+		Func(Dropdown.Value)
+	end
+
+	function Dropdown:SetValue(Val)
+		if Dropdown.Multi then
+			local nTable = {}
+
+			if type(Val) == "table" then
+				for Key, State in next, Val do
+					-- Support both set-style ({ ["A"] = true }) and array-style ({ "A", "B" })
+					if type(Key) == "number" and State ~= nil then
+						if Dropdown.OptionByValue[State] then
+							nTable[State] = true
+						end
+					elseif State == true then
+						if Dropdown.OptionByValue[Key] then
+							nTable[Key] = true
+						end
+					end
+				end
+			end
+
+			Dropdown.Value = nTable
+		else
+			if Val == nil then
+				Dropdown.Value = nil
+			elseif Dropdown.OptionByValue[Val] then
+				Dropdown.Value = Val
+			end
+		end
+
+		for _, ButtonTable in next, Dropdown.Buttons do
+			ButtonTable:UpdateButton()
+		end
+		Dropdown:Display()
+
+		Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+		Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+	end
+
+	function Dropdown:Destroy()
+		DropdownFrame:Destroy()
+		if DropdownHolderCanvas and DropdownHolderCanvas.Parent then
+			DropdownHolderCanvas:Destroy()
+		end
+		Library.Options[Idx] = nil
+	end
+
+	Dropdown:BuildDropdownList()
+
+	-- Apply initial defaults cleanly for both flat and rich option tables
+	local Defaults = {}
+
+	if type(Config.Default) == "string" then
+		if Dropdown.OptionByValue[Config.Default] then
+			table.insert(Defaults, Config.Default)
+		end
+	elseif type(Config.Default) == "table" then
+		for k, v in next, Config.Default do
+			if type(k) == "number" and Dropdown.OptionByValue[v] then
+				table.insert(Defaults, v)
+			elseif v == true and Dropdown.OptionByValue[k] then
+				table.insert(Defaults, k)
+			end
+		end
+	elseif type(Config.Default) == "number" and Dropdown.NormalizedValues[Config.Default] ~= nil then
+		table.insert(Defaults, Dropdown.NormalizedValues[Config.Default].Value)
+	end
+
+	if #Defaults > 0 then
+		if Dropdown.Multi then
+			Dropdown.Value = {}
+			for _, val in ipairs(Defaults) do
+				Dropdown.Value[val] = true
+			end
+		else
+			Dropdown.Value = Defaults[1]
+		end
+
+		for _, ButtonTable in next, Dropdown.Buttons do
+			ButtonTable:UpdateButton()
+		end
+		Dropdown:Display()
+	else
+		Dropdown:Display()
+	end
+
+	Library.Options[Idx] = Dropdown
+	return Dropdown
+end
+
+return Element
+
+end,[23]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(23)
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local AddSignal = Creator.AddSignal
+local Components = Root.Components
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Input"
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+	assert(Config.Title, "Input - Missing Title")
+	Config.Callback = Config.Callback or function() end
+
+	local Input = {
+		Value = Config.Default or "",
+		Numeric = Config.Numeric or false,
+		Finished = Config.Finished or false,
+		Callback = Config.Callback or function(Value) end,
+		Type = "Input",
+	}
+
+	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	InputFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
+
+	Input.SetTitle = InputFrame.SetTitle
+	Input.SetDesc = InputFrame.SetDesc
+	Input.SetTitleColor = InputFrame.SetTitleColor
+	Input.SetDescColor = InputFrame.SetDescColor
+
+	local Textbox = require(Components.Textbox)(InputFrame.Frame, true)
+	Textbox.Frame.Position = UDim2.new(1, -10, 0.5, 0)
+	Textbox.Frame.AnchorPoint = Vector2.new(1, 0.5)
+	Textbox.Frame.Size = UDim2.fromOffset(160, 30)
+	Textbox.Input.Text = Config.Default or ""
+	Textbox.Input.PlaceholderText = Config.Placeholder or ""
+
+	local Box = Textbox.Input
+
+	function Input:SetValue(Text)
+		if Config.MaxLength and #Text > Config.MaxLength then
+			Text = Text:sub(1, Config.MaxLength)
+		end
+
+		if Input.Numeric then
+			if (not tonumber(Text)) and Text:len() > 0 then
+				Text = Input.Value
+			end
+		end
+
+		Input.Value = Text
+		Box.Text = Text
+
+		Library:SafeCallback(Input.Callback, Input.Value)
+		Library:SafeCallback(Input.Changed, Input.Value)
+	end
+
+	if Input.Finished then
+		AddSignal(Box.FocusLost, function(enter)
+			if not enter then
+				return
+			end
+			Input:SetValue(Box.Text)
+		end)
+	else
+		AddSignal(Box:GetPropertyChangedSignal("Text"), function()
+			Input:SetValue(Box.Text)
+		end)
+	end
+
+	function Input:OnChanged(Func)
+		Input.Changed = Func
+		Func(Input.Value)
+	end
+
+	function Input:Destroy()
+		InputFrame:Destroy()
+		Library.Options[Idx] = nil
+	end
+
+	Library.Options[Idx] = Input
+	return Input
+end
+
+return Element
+
+end,[24]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(24)
+local UserInputService = game:GetService("UserInputService")
+
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local New = Creator.New
+local Components = Root.Components
+
+local BLOCKED_KEYS = {
+	[Enum.KeyCode.F13] = true,
+	[Enum.KeyCode.F14] = true,
+	[Enum.KeyCode.F15] = true,
+}
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Keybind"
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+	assert(Config.Title, "KeyBind - Missing Title")
+	assert(Config.Default, "KeyBind - Missing default value.")
+
+	local Keybind = {
+		Value = Config.Default,
+		Toggled = false,
+		Mode = Config.Mode or "Toggle",
+		Type = "Keybind",
+		Callback = Config.Callback or function(Value) end,
+		ChangedCallback = Config.ChangedCallback or function(New) end,
+	}
+
+	local Picking = false
+
+	local KeybindFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+
+	Keybind.SetTitle = KeybindFrame.SetTitle
+	Keybind.SetDesc = KeybindFrame.SetDesc
+	Keybind.SetTitleColor = KeybindFrame.SetTitleColor
+	Keybind.SetDescColor = KeybindFrame.SetDescColor
+
+	local KeybindDisplayLabel = New("TextLabel", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+		Text = Config.Default,
+		TextColor3 = Color3.fromRGB(240, 240, 240),
+		TextSize = 16,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		Size = UDim2.new(0, 0, 0, 14),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			TextColor3 = "Text",
+		},
+	})
+
+	local KeybindDisplayFrame = New("TextButton", {
+		Size = UDim2.fromOffset(0, 30),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		BackgroundTransparency = 0.9,
+		Parent = KeybindFrame.Frame,
+		AutomaticSize = Enum.AutomaticSize.X,
+		ThemeTag = {
+			BackgroundColor3 = "Keybind",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(0, 8),
+		}),
+		New("UIPadding", {
+			PaddingLeft = UDim.new(0, 8),
+			PaddingRight = UDim.new(0, 8),
+		}),
+		New("UIStroke", {
+			Transparency = 0.5,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			ThemeTag = {
+				Color = "InElementBorder",
+			},
+		}),
+		KeybindDisplayLabel,
+	})
+
+	function Keybind:GetState()
+		if UserInputService:GetFocusedTextBox() and Keybind.Mode ~= "Always" then
+			return false
+		end
+
+		if Keybind.Mode == "Always" then
+			return true
+		elseif Keybind.Mode == "Hold" then
+			if Keybind.Value == "None" then
+				return false
+			end
+
+			local Key = Keybind.Value
+
+			if Key == "MouseLeft" or Key == "MouseRight" then
+				return Key == "MouseLeft" and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1)
+					or Key == "MouseRight"
+						and UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton2)
+			else
+				return UserInputService:IsKeyDown(Enum.KeyCode[Keybind.Value])
+			end
+		else
+			return Keybind.Toggled
+		end
+	end
+
+	function Keybind:SetValue(Key, Mode)
+		Key = Key or Keybind.Key
+		Mode = Mode or Keybind.Mode
+
+		KeybindDisplayLabel.Text = Key
+		Keybind.Value = Key
+		Keybind.Mode = Mode
+	end
+
+	function Keybind:OnClick(Callback)
+		Keybind.Clicked = Callback
+	end
+
+	function Keybind:OnChanged(Callback)
+		Keybind.Changed = Callback
+		Callback(Keybind.Value)
+	end
+
+	function Keybind:DoClick()
+		Library:SafeCallback(Keybind.Callback, Keybind.Toggled)
+		Library:SafeCallback(Keybind.Clicked, Keybind.Toggled)
+	end
+
+	function Keybind:Destroy()
+		KeybindFrame:Destroy()
+		Library.Options[Idx] = nil
+	end
+
+	Creator.AddSignal(KeybindDisplayFrame.InputBegan, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			Picking = true
+			KeybindDisplayLabel.Text = "..."
+
+			task.wait(0.2)
+
+			local Event
+			Event = UserInputService.InputBegan:Connect(function(Input)
+				local Key
+
+				if Input.UserInputType == Enum.UserInputType.Keyboard then
+					if BLOCKED_KEYS[Input.KeyCode] then return end
+					Key = Input.KeyCode.Name
+				elseif Input.UserInputType == Enum.UserInputType.MouseButton1 then
+					Key = "MouseLeft"
+				elseif Input.UserInputType == Enum.UserInputType.MouseButton2 then
+					Key = "MouseRight"
+				end
+
+				local EndedEvent
+				EndedEvent = UserInputService.InputEnded:Connect(function(Input)
+					if
+						Input.KeyCode.Name == Key
+						or Key == "MouseLeft" and Input.UserInputType == Enum.UserInputType.MouseButton1
+						or Key == "MouseRight" and Input.UserInputType == Enum.UserInputType.MouseButton2
+					then
+						Picking = false
+
+						KeybindDisplayLabel.Text = Key
+						Keybind.Value = Key
+
+						Library:SafeCallback(Keybind.ChangedCallback, Input.KeyCode or Input.UserInputType)
+						Library:SafeCallback(Keybind.Changed, Input.KeyCode or Input.UserInputType)
+
+						Event:Disconnect()
+						EndedEvent:Disconnect()
+					end
+				end)
+			end)
+		end
+	end)
+
+	Creator.AddSignal(UserInputService.InputBegan, function(Input)
+		if not Picking and not UserInputService:GetFocusedTextBox() then
+			if Keybind.Mode == "Toggle" then
+				local Key = Keybind.Value
+
+				if Key == "MouseLeft" or Key == "MouseRight" then
+					if
+						Key == "MouseLeft" and Input.UserInputType == Enum.UserInputType.MouseButton1
+						or Key == "MouseRight" and Input.UserInputType == Enum.UserInputType.MouseButton2
+					then
+						Keybind.Toggled = not Keybind.Toggled
+						Keybind:DoClick()
+					end
+				elseif Input.UserInputType == Enum.UserInputType.Keyboard then
+					if Input.KeyCode.Name == Key then
+						Keybind.Toggled = not Keybind.Toggled
+						Keybind:DoClick()
+					end
+				end
+			end
+		end
+	end)
+
+	Library.Options[Idx] = Keybind
+	return Keybind
+end
+
+return Element
+
+end,[25]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(25)
+local Root = script.Parent.Parent
+local Components = Root.Components
+local Creator = require(Root.Creator)
+
+local Paragraph = {}
+Paragraph.__index = Paragraph
+Paragraph.__type = "Paragraph"
+
+function Paragraph:New(Config)
+	assert(Config.Title, "Paragraph - Missing Title")
+	Config.Content = Config.Content or ""
+
+	local JustifyMap = {
+		Left = Enum.TextXAlignment.Left,
+		Center = Enum.TextXAlignment.Center,
+		Right = Enum.TextXAlignment.Right,
+	}
+
+	local Justify = JustifyMap[Config.Justify] or JustifyMap.Left
+
+	local ParagraphObj = require(Components.Element)(Config.Title, Config.Content, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		ContentColor = Config.ContentColor or Config.DescriptionColor,
+	})
+	ParagraphObj.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.945
+	ParagraphObj.Border.Transparency = 0.5
+	ParagraphObj.TitleLabel.TextXAlignment = Justify
+	ParagraphObj.DescLabel.TextXAlignment = Justify
+
+	local CustomBg = Creator.ResolveColor(Config.BackgroundColor)
+	if CustomBg then
+		if Creator.Registry[ParagraphObj.Frame] then
+			Creator.Registry[ParagraphObj.Frame].Properties.BackgroundColor3 = nil
+		end
+		ParagraphObj.Frame.BackgroundColor3 = CustomBg
+	end
+
+	ParagraphObj.SetContentColor = ParagraphObj.SetDescColor
+
+	return ParagraphObj
+end
+
+return Paragraph
+
+end,[26]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(26)
+local UserInputService = game:GetService("UserInputService")
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local New = Creator.New
+local Components = Root.Components
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Slider"
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+	assert(Config.Title, "Slider - Missing Title.")
+	assert(Config.Default, "Slider - Missing default value.")
+	assert(Config.Min, "Slider - Missing minimum value.")
+	assert(Config.Max, "Slider - Missing maximum value.")
+	assert(Config.Rounding, "Slider - Missing rounding value.")
+
+	local Slider = {
+		Value = nil,
+		Min = Config.Min,
+		Max = Config.Max,
+		Rounding = Config.Rounding,
+		Callback = Config.Callback or function(Value) end,
+		Type = "Slider",
+	}
+
+	local Dragging = false
+
+	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	SliderFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
+
+	Slider.SetTitle = SliderFrame.SetTitle
+	Slider.SetDesc = SliderFrame.SetDesc
+	Slider.SetTitleColor = SliderFrame.SetTitleColor
+	Slider.SetDescColor = SliderFrame.SetDescColor
+
+	local SoccerBallLabel = New("ImageLabel", {
+		Image = "rbxassetid://4642432897",
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromScale(0.5, 0.5),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 5,
+	})
+
+	local SliderDot = New("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, -10, 0.5, 0),
+		Size = UDim2.fromOffset(20, 20),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		SoccerBallLabel,
+	})
+
+	Creator.AddThemeObject(SliderDot, {
+		BackgroundColor3 = function(GetTheme)
+			local isBrasil = (Library.Theme == "Brasil")
+			SoccerBallLabel.Visible = isBrasil
+			SliderDot.BackgroundTransparency = isBrasil and 1 or 0
+			SliderDot.Size = isBrasil and UDim2.fromOffset(24, 24) or UDim2.fromOffset(20, 20)
+			SliderDot.BackgroundColor3 = GetTheme("Accent")
+		end,
+	})
+
+	local SliderHitbox = New("TextButton", {
+		BackgroundTransparency = 1,
+		Text = "",
+		Size = UDim2.new(1, 0, 1, 20),
+		Position = UDim2.fromOffset(0, -10),
+		AutoButtonColor = false,
+	})
+
+	local SliderRail = New("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.fromOffset(7, 0),
+		Size = UDim2.new(1, -14, 1, 0),
+	}, {
+		SliderDot,
+		SliderHitbox,
+	})
+
+	local SliderFill = New("Frame", {
+		Size = UDim2.new(0, 0, 1, 0),
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+	})
+
+	local SliderDisplay = New("TextBox", {
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold),
+		Text = "Value",
+		TextSize = 16,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Right,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 100, 0, 14),
+		Position = UDim2.new(0, -4, 0.5, 0),
+		AnchorPoint = Vector2.new(1, 0.5),
+		ClearTextOnFocus = false,
+		ThemeTag = {
+			TextColor3 = "SubText",
+		},
+	})
+
+	local SliderInner = New("Frame", {
+		Size = UDim2.new(1, 0, 0, 6),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		BackgroundTransparency = 0,
+		Parent = SliderFrame.Frame,
+		ThemeTag = {
+			BackgroundColor3 = "SliderRail",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+		New("UISizeConstraint", {
+			MaxSize = Vector2.new(150, math.huge),
+		}),
+		SliderDisplay,
+		SliderFill,
+		SliderRail,
+	})
+
+	Creator.AddSignal(SliderHitbox.InputBegan, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			Dragging = true
+			local SizeScale =
+				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+		end
+	end)
+
+	Creator.AddSignal(SliderDot.InputBegan, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			Dragging = true
+		end
+	end)
+
+	Creator.AddSignal(UserInputService.InputEnded, function(Input)
+		if
+			Input.UserInputType == Enum.UserInputType.MouseButton1
+			or Input.UserInputType == Enum.UserInputType.Touch
+		then
+			Dragging = false
+		end
+	end)
+
+	Creator.AddSignal(UserInputService.InputChanged, function(Input)
+		if
+			Dragging
+			and (
+				Input.UserInputType == Enum.UserInputType.MouseMovement
+				or Input.UserInputType == Enum.UserInputType.Touch
+			)
+		then
+			local SizeScale =
+				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+		end
+	end)
+
+	Creator.AddSignal(SliderDisplay.FocusLost, function(Enter)
+		local Number = tonumber(SliderDisplay.Text)
+		if Number then
+			Slider:SetValue(Number)
+		else
+			Slider:SetValue(Slider.Value)
+		end
+	end)
+
+	function Slider:OnChanged(Func)
+		Slider.Changed = Func
+		Func(Slider.Value)
+	end
+
+	function Slider:SetValue(Value)
+		self.Value = Library:Round(math.clamp(Value, Slider.Min, Slider.Max), Slider.Rounding)
+		
+		local isBrasil = (Library.Theme == "Brasil")
+		local offset = isBrasil and -12 or -10
+		local percent = (Slider.Max ~= Slider.Min) and ((self.Value - Slider.Min) / (Slider.Max - Slider.Min)) or 0
+		Creator.Tween(SliderDot, {
+			Position = UDim2.new(percent, offset, 0.5, 0),
+		}, Creator.Motion.Fast)
+		Creator.Tween(SliderFill, {
+			Size = UDim2.fromScale(percent, 1),
+		}, Creator.Motion.Fast)
+		SliderDisplay.Text = tostring(self.Value)
+
+		SoccerBallLabel.Rotation = percent * 360 * 3
+
+		Library:SafeCallback(Slider.Callback, self.Value)
+		Library:SafeCallback(Slider.Changed, self.Value)
+	end
+
+	function Slider:Destroy()
+		SliderFrame:Destroy()
+		Library.Options[Idx] = nil
+	end
+
+	Slider:SetValue(Config.Default)
+
+	Library.Options[Idx] = Slider
+	return Slider
+end
+
+return Element
+
+end,[27]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(27)
+local TweenService = game:GetService("TweenService")
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+
+local New = Creator.New
+local Components = Root.Components
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Toggle"
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+	assert(Config.Title, "Toggle - Missing Title")
+
+	local Toggle = {
+		Value = Config.Default or false,
+		Callback = Config.Callback or function(Value) end,
+		Type = "Toggle",
+	}
+
+	local ToggleFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	ToggleFrame.DescLabel.Size = UDim2.new(1, -60, 0, 14)
+
+	Toggle.SetTitle = ToggleFrame.SetTitle
+	Toggle.SetDesc = ToggleFrame.SetDesc
+	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
+	Toggle.SetDescColor = ToggleFrame.SetDescColor
+
+	local ToggleCircle = New("Frame", {
+		AnchorPoint = Vector2.new(0, 0.5),
+		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.new(0, 4, 0.5, 0),
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		ThemeTag = {
+			BackgroundColor3 = "ToggleSlider",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		})
+	})
+
+	local ToggleBorder = New("UIStroke", {
+		Transparency = 0,
+		Thickness = 2,
+		ThemeTag = {
+			Color = "ToggleSlider",
+		},
+	})
+
+	local ToggleSlider = New("Frame", {
+		Size = UDim2.fromOffset(44, 24),
+		AnchorPoint = Vector2.new(1, 0.5),
+		Position = UDim2.new(1, -10, 0.5, 0),
+		Parent = ToggleFrame.Frame,
+		BackgroundTransparency = 1,
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+		ToggleBorder,
+		ToggleCircle,
+	})
+
+	function Toggle:OnChanged(Func)
+		Toggle.Changed = Func
+		Func(Toggle.Value)
+	end
+
+	function Toggle:SetValue(Value)
+		Value = not not Value
+		Toggle.Value = Value
+
+		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "ToggleSlider" })
+		ToggleBorder.Transparency = Toggle.Value and 1 or 0
+		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
+		
+		local circlePos = Toggle.Value and 23 or 4
+
+		TweenService:Create(
+			ToggleCircle,
+			TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(17, 17) }
+		):Play()
+		TweenService:Create(
+			ToggleSlider,
+			TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{ BackgroundTransparency = Toggle.Value and 0 or 1 }
+		):Play()
+
+		Library:SafeCallback(Toggle.Callback, Toggle.Value)
+		Library:SafeCallback(Toggle.Changed, Toggle.Value)
+	end
+
+	function Toggle:Destroy()
+		ToggleFrame:Destroy()
+		Library.Options[Idx] = nil
+	end
+
+	Creator.AddSignal(ToggleFrame.Frame.MouseButton1Click, function()
+		Toggle:SetValue(not Toggle.Value)
+	end)
+
+	Toggle:SetValue(Toggle.Value)
+
+	Library.Options[Idx] = Toggle
+	return Toggle
+end
+
+return Element
+
+end,[28]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(28)
+local cloneref = (cloneref or clonereference or function(instance)
+	return instance
+end)
+
+local RunService = cloneref(game:GetService("RunService"))
+local HttpService = cloneref(game:GetService("HttpService"))
+
+local function Get(url)
+	if writefile and game.HttpGet then
+		return game:HttpGet(url)
+	else
+		return HttpService:GetAsync(url)
+	end
+end
+
+local IconModule = {
+	IconsType = "lucide",
+
+	New = nil,
+	IconThemeTag = nil,
+
+	IconURLs = {
+		lucide = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/lucide/dist/Icons.lua",
+		solar = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/solar/dist/Icons.lua",
+		craft = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/craft/dist/Icons.lua",
+		geist = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/geist/dist/Icons.lua",
+		sfsymbols = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/sfsymbols/dist/Icons.lua",
+		gravity = "https://raw.githubusercontent.com/Footagesus/Icons/refs/heads/main/gravity/dist/Icons.lua",
+	},
+	Icons = {},
+}
+
+function IconModule.GetIconPack(packName)
+	if not IconModule.Icons[packName] then
+		local url = IconModule.IconURLs[packName]
+		if url then
+			IconModule.Icons[packName] = loadstring(Get(url))()
+		end
+	end
+	return IconModule.Icons[packName]
+end
+
+local function parseIconString(iconString)
+	if type(iconString) == "string" then
+		local splitIndex = iconString:find(":")
+		if splitIndex then
+			local iconType = iconString:sub(1, splitIndex - 1)
+			local iconName = iconString:sub(splitIndex + 1)
+			return iconType, iconName
+		end
+	end
+	return nil, iconString
+end
+
+function IconModule.AddIcons(packName, iconsData)
+	if type(packName) ~= "string" or type(iconsData) ~= "table" then
+		error("AddIcons: packName must be string, iconsData must be table")
+		return
+	end
+
+	if not IconModule.Icons[packName] then
+		IconModule.Icons[packName] = {
+			Icons = {},
+			Spritesheets = {},
+		}
+	end
+
+	for iconName, iconValue in pairs(iconsData) do
+		if type(iconValue) == "number" or (type(iconValue) == "string" and iconValue:match("^rbxassetid://")) then
+			local imageId = iconValue
+			if type(iconValue) == "number" then
+				imageId = "rbxassetid://" .. tostring(iconValue)
+			end
+
+			IconModule.Icons[packName].Icons[iconName] = {
+				Image = imageId,
+				ImageRectSize = Vector2.new(0, 0),
+				ImageRectPosition = Vector2.new(0, 0),
+				Parts = nil,
+			}
+			IconModule.Icons[packName].Spritesheets[imageId] = imageId
+		elseif type(iconValue) == "table" then
+			if iconValue.Image and iconValue.ImageRectSize and iconValue.ImageRectPosition then
+				local imageId = iconValue.Image
+				if type(imageId) == "number" then
+					imageId = "rbxassetid://" .. tostring(imageId)
+				end
+
+				IconModule.Icons[packName].Icons[iconName] = {
+					Image = imageId,
+					ImageRectSize = iconValue.ImageRectSize,
+					ImageRectPosition = iconValue.ImageRectPosition,
+					Parts = iconValue.Parts,
+				}
+
+				if not IconModule.Icons[packName].Spritesheets[imageId] then
+					IconModule.Icons[packName].Spritesheets[imageId] = imageId
+				end
+			else
+				warn("AddIcons: Invalid spritesheet data format for icon '" .. iconName .. "'")
+			end
+		else
+			warn("AddIcons: Unsupported data type for icon '" .. iconName .. "': " .. type(iconValue))
+		end
+	end
+end
+
+function IconModule.SetIconsType(iconType)
+	IconModule.IconsType = iconType
+end
+
+function IconModule.Init(New, IconThemeTag)
+	IconModule.New = New
+	IconModule.IconThemeTag = IconThemeTag
+
+	return IconModule
+end
+
+function IconModule.Icon(Icon, Type, DefaultFormat)
+	DefaultFormat = DefaultFormat ~= false
+	
+	if type(Icon) == "table" then
+		return Icon
+	end
+	
+	-- Support direct/raw asset paths (like rbxassetid://) immediately
+	if type(Icon) == "string" and (string.find(Icon, "rbxassetid://") or string.find(Icon, "rbxasset://") or string.find(Icon, "http://") or string.find(Icon, "https://")) then
+		return DefaultFormat
+				and {
+					Icon,
+					{ ImageRectSize = Vector2.new(0, 0), ImageRectPosition = Vector2.new(0, 0) },
+				}
+			or Icon
+	end
+
+	local iconType, iconName = parseIconString(Icon)
+
+	local targetType = iconType or Type or IconModule.IconsType
+	local targetName = iconName
+
+	local iconSet = IconModule.GetIconPack(targetType)
+
+	if iconSet and iconSet.Icons and iconSet.Icons[targetName] then
+		return {
+			iconSet.Spritesheets[tostring(iconSet.Icons[targetName].Image)],
+			iconSet.Icons[targetName],
+		}
+	elseif iconSet and type(iconSet[targetName]) == "string" and (string.find(iconSet[targetName], "rbxassetid://") or string.find(iconSet[targetName], "rbxasset://") or string.find(iconSet[targetName], "http://") or string.find(iconSet[targetName], "https://")) then
+		return DefaultFormat
+				and {
+					iconSet[targetName],
+					{ ImageRectSize = Vector2.new(0, 0), ImageRectPosition = Vector2.new(0, 0) },
+				}
+			or iconSet[targetName]
+	end
+	return nil
+end
+
+function IconModule.GetIcon(Icon, Type)
+	return IconModule.Icon(Icon, Type, false)
+end
+
+function IconModule.Icon2(Icon, Type, DefaultFormat)
+	return IconModule.Icon(Icon, Type, true)
+end
+
+function IconModule.Image(IconConfig)
+	local Icon = {
+		Icon = IconConfig.Icon or nil,
+		Type = IconConfig.Type,
+		Colors = IconConfig.Colors or { (IconModule.IconThemeTag or Color3.new(1, 1, 1)), Color3.new(1, 1, 1) },
+		Size = IconConfig.Size or UDim2.new(0, 24, 0, 24),
+
+		IconFrame = nil,
+	}
+
+	local Colors = {}
+
+	for _, color in next, Icon.Colors do
+		Colors[_] = {
+			ThemeTag = typeof(color) == "string" and color,
+			Color = typeof(color) == "Color3" and color,
+		}
+	end
+
+	local IconLabel = Icon.Icon and IconModule.Icon2(Icon.Icon, Icon.Type) or nil
+	local isrbxassetid = typeof(IconLabel) == "string" and string.find(IconLabel, "rbxassetid://")
+
+	local ImageVal = ""
+	local ImageRectSizeVal = nil
+	local ImageRectOffsetVal = nil
+
+	if IconLabel then
+		if isrbxassetid then
+			ImageVal = IconLabel
+		else
+			ImageVal = IconLabel[1] or ""
+			if IconLabel[2] then
+				ImageRectSizeVal = IconLabel[2].ImageRectSize
+				ImageRectOffsetVal = IconLabel[2].ImageRectPosition
+			end
+		end
+	end
+
+	if IconModule.New then
+		local New = IconModule.New
+
+		local IconFrame = New("ImageLabel", {
+			Size = Icon.Size,
+			BackgroundTransparency = 1,
+			ImageColor3 = Colors[1].Color or nil,
+			ThemeTag = Colors[1].ThemeTag and {
+				ImageColor3 = Colors[1].ThemeTag,
+			},
+			Image = ImageVal,
+			ImageRectSize = ImageRectSizeVal,
+			ImageRectOffset = ImageRectOffsetVal,
+		})
+
+		if not isrbxassetid and IconLabel and IconLabel[2] and IconLabel[2].Parts then
+			for _, part in next, IconLabel[2].Parts do
+				local IconPartLabel = IconModule.Icon(part, Icon.Type)
+				if IconPartLabel then
+					local IconPart = New("ImageLabel", {
+						Size = UDim2.new(1, 0, 1, 0),
+						BackgroundTransparency = 1,
+						ImageColor3 = Colors[1 + _].Color or nil,
+						ThemeTag = Colors[1 + _].ThemeTag and {
+							ImageColor3 = Colors[1 + _].ThemeTag,
+						},
+						Image = IconPartLabel[1],
+						ImageRectSize = IconPartLabel[2] and IconPartLabel[2].ImageRectSize or nil,
+						ImageRectOffset = IconPartLabel[2] and IconPartLabel[2].ImageRectPosition or nil,
+						Parent = IconFrame,
+					})
+				end
+			end
+		end
+
+		Icon.IconFrame = IconFrame
+	else
+		local IconFrame = Instance.new("ImageLabel")
+		IconFrame.Size = Icon.Size
+		IconFrame.BackgroundTransparency = 1
+		IconFrame.ImageColor3 = Colors[1].Color
+		IconFrame.Image = ImageVal
+		if ImageRectSizeVal then IconFrame.ImageRectSize = ImageRectSizeVal end
+		if ImageRectOffsetVal then IconFrame.ImageRectOffset = ImageRectOffsetVal end
+
+		if not isrbxassetid and IconLabel and IconLabel[2] and IconLabel[2].Parts then
+			for _, part in next, IconLabel[2].Parts do
+				local IconPartLabel = IconModule.Icon(part, Icon.Type)
+				if IconPartLabel then
+					local IconPart = Instance.new("ImageLabel")
+					IconPart.Size = UDim2.new(1, 0, 1, 0)
+					IconPart.BackgroundTransparency = 1
+					IconPart.ImageColor3 = Colors[1 + _].Color
+					IconPart.Image = IconPartLabel[1]
+					if IconPartLabel[2] then
+						IconPart.ImageRectSize = IconPartLabel[2].ImageRectSize
+						IconPart.ImageRectOffset = IconPartLabel[2].ImageRectPosition
+					end
+					IconPart.Parent = IconFrame
+				end
+			end
+		end
+
+		Icon.IconFrame = IconFrame
+	end
+
+	return Icon
+end
+
+return IconModule
+
+end,[30]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(30)
+local Flipper = {
+	SingleMotor = require(script.SingleMotor),
+	GroupMotor = require(script.GroupMotor),
+
+	Instant = require(script.Instant),
+	Linear = require(script.Linear),
+	Spring = require(script.Spring),
+
+	isMotor = require(script.isMotor),
+}
+
+return Flipper
+
+end,[31]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(31)
+local RunService = game:GetService("RunService")
+
+local Signal = require(script.Parent.Signal)
+
+local noop = function() end
+
+local BaseMotor = {}
+BaseMotor.__index = BaseMotor
+
+function BaseMotor.new()
+	return setmetatable({
+		_onStep = Signal.new(),
+		_onStart = Signal.new(),
+		_onComplete = Signal.new(),
+	}, BaseMotor)
+end
+
+function BaseMotor:onStep(handler)
+	return self._onStep:connect(handler)
+end
+
+function BaseMotor:onStart(handler)
+	return self._onStart:connect(handler)
+end
+
+function BaseMotor:onComplete(handler)
+	return self._onComplete:connect(handler)
+end
+
+function BaseMotor:start()
+	if not self._connection then
+		self._connection = RunService.RenderStepped:Connect(function(deltaTime)
+			self:step(deltaTime)
+		end)
+	end
+end
+
+function BaseMotor:stop()
+	if self._connection then
+		self._connection:Disconnect()
+		self._connection = nil
+	end
+end
+
+BaseMotor.destroy = BaseMotor.stop
+
+BaseMotor.step = noop
+BaseMotor.getValue = noop
+BaseMotor.setGoal = noop
+
+function BaseMotor:__tostring()
+	return "Motor"
+end
+
+return BaseMotor
+
+end,[32]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(32)
+local BaseMotor = require(script.Parent.BaseMotor)
+local SingleMotor = require(script.Parent.SingleMotor)
+
+local isMotor = require(script.Parent.isMotor)
+
+local GroupMotor = setmetatable({}, BaseMotor)
+GroupMotor.__index = GroupMotor
+
+local function toMotor(value)
+	if isMotor(value) then
+		return value
+	end
+
+	local valueType = typeof(value)
+
+	if valueType == "number" then
+		return SingleMotor.new(value, false)
+	elseif valueType == "table" then
+		return GroupMotor.new(value, false)
+	end
+
+	error(("Unable to convert %q to motor; type %s is unsupported"):format(value, valueType), 2)
+end
+
+function GroupMotor.new(initialValues, useImplicitConnections)
+	assert(initialValues, "Missing argument #1: initialValues")
+	assert(typeof(initialValues) == "table", "initialValues must be a table!")
+	assert(
+		not initialValues.step,
+		'initialValues contains disallowed property "step". Did you mean to put a table of values here?'
+	)
+
+	local self = setmetatable(BaseMotor.new(), GroupMotor)
+
+	if useImplicitConnections ~= nil then
+		self._useImplicitConnections = useImplicitConnections
+	else
+		self._useImplicitConnections = true
+	end
+
+	self._complete = true
+	self._motors = {}
+
+	for key, value in pairs(initialValues) do
+		self._motors[key] = toMotor(value)
+	end
+
+	return self
+end
+
+function GroupMotor:step(deltaTime)
+	if self._complete then
+		return true
+	end
+
+	local allMotorsComplete = true
+
+	for _, motor in pairs(self._motors) do
+		local complete = motor:step(deltaTime)
+		if not complete then
+			-- If any of the sub-motors are incomplete, the group motor will not be complete either
+			allMotorsComplete = false
+		end
+	end
+
+	self._onStep:fire(self:getValue())
+
+	if allMotorsComplete then
+		if self._useImplicitConnections then
+			self:stop()
+		end
+
+		self._complete = true
+		self._onComplete:fire()
+	end
+
+	return allMotorsComplete
+end
+
+function GroupMotor:setGoal(goals)
+	assert(not goals.step, 'goals contains disallowed property "step". Did you mean to put a table of goals here?')
+
+	self._complete = false
+	self._onStart:fire()
+
+	for key, goal in pairs(goals) do
+		local motor = assert(self._motors[key], ("Unknown motor for key %s"):format(key))
+		motor:setGoal(goal)
+	end
+
+	if self._useImplicitConnections then
+		self:start()
+	end
+end
+
+function GroupMotor:getValue()
+	local values = {}
+
+	for key, motor in pairs(self._motors) do
+		values[key] = motor:getValue()
+	end
+
+	return values
+end
+
+function GroupMotor:__tostring()
+	return "Motor(Group)"
+end
+
+return GroupMotor
+
+end,[33]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(33)
+local Instant = {}
+Instant.__index = Instant
+
+function Instant.new(targetValue)
+	return setmetatable({
+		_targetValue = targetValue,
+	}, Instant)
+end
+
+function Instant:step()
+	return {
+		complete = true,
+		value = self._targetValue,
+	}
+end
+
+return Instant
+
+end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
+local function isMotor(value)
+	local motorType = tostring(value):match("^Motor%((.+)%)$")
+
+	if motorType then
+		return true, motorType
+	else
+		return false
+	end
+end
+
+return isMotor
+
+end,[35]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(35)
+local Linear = {}
+Linear.__index = Linear
+
+function Linear.new(targetValue, options)
+	assert(targetValue, "Missing argument #1: targetValue")
+
+	options = options or {}
+
+	return setmetatable({
+		_targetValue = targetValue,
+		_velocity = options.velocity or 1,
+	}, Linear)
+end
+
+function Linear:step(state, dt)
+	local position = state.value
+	local velocity = self._velocity -- Linear motion ignores the state's velocity
+	local goal = self._targetValue
+
+	local dPos = dt * velocity
+
+	local complete = dPos >= math.abs(goal - position)
+	position = position + dPos * (goal > position and 1 or -1)
+	if complete then
+		position = self._targetValue
+		velocity = 0
+	end
+
+	return {
+		complete = complete,
+		value = position,
+		velocity = velocity,
+	}
+end
+
+return Linear
+
+end,[36]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(36)
+local Connection = {}
+Connection.__index = Connection
+
+function Connection.new(signal, handler)
+	return setmetatable({
+		signal = signal,
+		connected = true,
+		_handler = handler,
+	}, Connection)
+end
+
+function Connection:disconnect()
+	if self.connected then
+		self.connected = false
+
+		for index, connection in pairs(self.signal._connections) do
+			if connection == self then
+				table.remove(self.signal._connections, index)
+				return
+			end
+		end
+	end
+end
+
+local Signal = {}
+Signal.__index = Signal
+
+function Signal.new()
+	return setmetatable({
+		_connections = {},
+		_threads = {},
+	}, Signal)
+end
+
+function Signal:fire(...)
+	for _, connection in pairs(self._connections) do
+		connection._handler(...)
+	end
+
+	for _, thread in pairs(self._threads) do
+		coroutine.resume(thread, ...)
+	end
+
+	self._threads = {}
+end
+
+function Signal:connect(handler)
+	local connection = Connection.new(self, handler)
+	table.insert(self._connections, connection)
+	return connection
+end
+
+function Signal:wait()
+	table.insert(self._threads, coroutine.running())
+	return coroutine.yield()
+end
+
+return Signal
+
+end,[37]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(37)
+local BaseMotor = require(script.Parent.BaseMotor)
+
+local SingleMotor = setmetatable({}, BaseMotor)
+SingleMotor.__index = SingleMotor
+
+function SingleMotor.new(initialValue, useImplicitConnections)
+	assert(initialValue, "Missing argument #1: initialValue")
+	assert(typeof(initialValue) == "number", "initialValue must be a number!")
+
+	local self = setmetatable(BaseMotor.new(), SingleMotor)
+
+	if useImplicitConnections ~= nil then
+		self._useImplicitConnections = useImplicitConnections
+	else
+		self._useImplicitConnections = true
+	end
+
+	self._goal = nil
+	self._state = {
+		complete = true,
+		value = initialValue,
+	}
+
+	return self
+end
+
+function SingleMotor:step(deltaTime)
+	if self._state.complete then
+		return true
+	end
+
+	local newState = self._goal:step(self._state, deltaTime)
+
+	self._state = newState
+	self._onStep:fire(newState.value)
+
+	if newState.complete then
+		if self._useImplicitConnections then
+			self:stop()
+		end
+
+		self._onComplete:fire()
+	end
+
+	return newState.complete
+end
+
+function SingleMotor:getValue()
+	return self._state.value
+end
+
+function SingleMotor:setGoal(goal)
+	self._state.complete = false
+	self._goal = goal
+
+	self._onStart:fire()
+
+	if self._useImplicitConnections then
+		self:start()
+	end
+end
+
+function SingleMotor:__tostring()
+	return "Motor(Single)"
+end
+
+return SingleMotor
+
+end,[38]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(38)
+local VELOCITY_THRESHOLD = 0.001
+local POSITION_THRESHOLD = 0.001
+
+local EPS = 0.0001
+
+local Spring = {}
+Spring.__index = Spring
+
+function Spring.new(targetValue, options)
+	assert(targetValue, "Missing argument #1: targetValue")
+	options = options or {}
+
+	return setmetatable({
+		_targetValue = targetValue,
+		_frequency = options.frequency or 4,
+		_dampingRatio = options.dampingRatio or 1,
+	}, Spring)
+end
+
+function Spring:step(state, dt)
+	-- Copyright 2018 Parker Stebbins (parker@fractality.io)
+	-- github.com/Fraktality/Spring
+	-- Distributed under the MIT license
+
+	local d = self._dampingRatio
+	local f = self._frequency * 2 * math.pi
+	local g = self._targetValue
+	local p0 = state.value
+	local v0 = state.velocity or 0
+
+	local offset = p0 - g
+	local decay = math.exp(-d * f * dt)
+
+	local p1, v1
+
+	if d == 1 then -- Critically damped
+		p1 = (offset * (1 + f * dt) + v0 * dt) * decay + g
+		v1 = (v0 * (1 - f * dt) - offset * (f * f * dt)) * decay
+	elseif d < 1 then -- Underdamped
+		local c = math.sqrt(1 - d * d)
+
+		local i = math.cos(f * c * dt)
+		local j = math.sin(f * c * dt)
+
+		-- Damping ratios approaching 1 can cause division by small numbers.
+		-- To fix that, group terms around z=j/c and find an approximation for z.
+		-- Start with the definition of z:
+		--    z = sin(dt*f*c)/c
+		-- Substitute a=dt*f:
+		--    z = sin(a*c)/c
+		-- Take the Maclaurin expansion of z with respect to c:
+		--    z = a - (a^3*c^2)/6 + (a^5*c^4)/120 + O(c^6)
+		--    z ≈ a - (a^3*c^2)/6 + (a^5*c^4)/120
+		-- Rewrite in Horner form:
+		--    z ≈ a + ((a*a)*(c*c)*(c*c)/20 - c*c)*(a*a*a)/6
+
+		local z
+		if c > EPS then
+			z = j / c
+		else
+			local a = dt * f
+			z = a + ((a * a) * (c * c) * (c * c) / 20 - c * c) * (a * a * a) / 6
+		end
+
+		-- Frequencies approaching 0 present a similar problem.
+		-- We want an approximation for y as f approaches 0, where:
+		--    y = sin(dt*f*c)/(f*c)
+		-- Substitute b=dt*c:
+		--    y = sin(b*c)/b
+		-- Now reapply the process from z.
+
+		local y
+		if f * c > EPS then
+			y = j / (f * c)
+		else
+			local b = f * c
+			y = dt + ((dt * dt) * (b * b) * (b * b) / 20 - b * b) * (dt * dt * dt) / 6
+		end
+
+		p1 = (offset * (i + d * z) + v0 * y) * decay + g
+		v1 = (v0 * (i - z * d) - offset * (z * f)) * decay
+	else -- Overdamped
+		local c = math.sqrt(d * d - 1)
+
+		local r1 = -f * (d - c)
+		local r2 = -f * (d + c)
+
+		local co2 = (v0 - offset * r1) / (2 * f * c)
+		local co1 = offset - co2
+
+		local e1 = co1 * math.exp(r1 * dt)
+		local e2 = co2 * math.exp(r2 * dt)
+
+		p1 = e1 + e2 + g
+		v1 = e1 * r1 + e2 * r2
+	end
+
+	local complete = math.abs(v1) < VELOCITY_THRESHOLD and math.abs(p1 - g) < POSITION_THRESHOLD
+
+	return {
+		complete = complete,
+		value = complete and g or p1,
+		velocity = v1,
+	}
+end
+
+return Spring
+
+end,[39]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(39)
+local Themes = {
+	Names = {
+		"Dark",
+		"Glacier",
+		"Darker",
+		"Light",
+		"Aqua",
+		"Amethyst",
+		"Rose",
+		"Synthwave",
+		"Sakura",
+		"MidnightGold",
+		"Brasil",
+		"Emerald",
+		"Aero",
+		"Cosmic",
+		"Nord",
+		"Dracula",
+	},
+}
+
+for _, Theme in next, script:GetChildren() do
+	local Required = require(Theme)
+	Themes[Required.Name] = Required
+end
+
+return Themes
+
+end,[40]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(40)
+return {
+	Name = "Aero",
+	Accent = Color3.fromRGB(0, 210, 90), -- Vibrant nature-inspired grass green
+
+	AcrylicMain = Color3.fromRGB(225, 245, 255), -- Crystal clear sky-blue water base
+	AcrylicBorder = Color3.fromRGB(180, 225, 245), -- Glossy glass reflection border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(240, 250, 255), Color3.fromRGB(205, 235, 250)), -- Sunny sky to pool-blue gradient
+	AcrylicNoise = 0.97, -- Pristine glass finish
+
+	TitleBarLine = Color3.fromRGB(180, 220, 240), -- Translucent glass line
+	Tab = Color3.fromRGB(20, 50, 70),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Extremely glassy translucent card look
+	ElementBorder = Color3.fromRGB(180, 220, 240),
+	InElementBorder = Color3.fromRGB(215, 240, 250),
+	ElementTransparency = 0.65, -- Premium high-transparency glassy overlay
+
+	ToggleSlider = Color3.fromRGB(0, 200, 80), -- Glassy green active switch
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(180, 220, 240),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(255, 255, 255),
+	DropdownBorder = Color3.fromRGB(180, 220, 240),
+	DropdownOption = Color3.fromRGB(20, 50, 70),
+
+	Keybind = Color3.fromRGB(20, 50, 70),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(240, 250, 255),
+	InputIndicator = Color3.fromRGB(20, 50, 70),
+
+	Dialog = Color3.fromRGB(230, 246, 255),
+	DialogHolder = Color3.fromRGB(240, 250, 255),
+	DialogHolderLine = Color3.fromRGB(215, 240, 250),
+	DialogButton = Color3.fromRGB(255, 255, 255),
+	DialogButtonBorder = Color3.fromRGB(180, 225, 245),
+	DialogBorder = Color3.fromRGB(160, 215, 240),
+	DialogInput = Color3.fromRGB(255, 255, 255),
+	DialogInputLine = Color3.fromRGB(20, 50, 70),
+
+	Text = Color3.fromRGB(20, 50, 70), -- High-readability sky-slate text
+	SubText = Color3.fromRGB(75, 120, 140), -- Soft aquatic slate subtext
+	Hover = Color3.fromRGB(10, 40, 60),
+	HoverChange = 0.08, -- Smooth light hover transition
+
+	SidebarBackground = Color3.fromRGB(225, 245, 255), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(235, 248, 255), -- Slightly whiter crystal
+}
+
+end,[41]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(41)
+return {
+	Name = "Amethyst",
+	Accent = Color3.fromRGB(180, 110, 255), -- Glowing neon royal violet
+
+	AcrylicMain = Color3.fromRGB(18, 12, 28), -- Velvet space purple base
+	AcrylicBorder = Color3.fromRGB(56, 36, 85), -- Elegant dark amethyst steel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(32, 20, 50), Color3.fromRGB(14, 8, 22)), -- Smooth majestic purple gradient
+	AcrylicNoise = 0.96, -- Less visible grain for cleaner frosted glass
+
+	TitleBarLine = Color3.fromRGB(45, 30, 70),
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(30, 20, 45),
+	InElementBorder = Color3.fromRGB(75, 50, 110),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(165, 150, 180),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(48, 32, 72),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(22, 14, 34),
+	DropdownBorder = Color3.fromRGB(36, 24, 56),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(14, 8, 22),
+	InputIndicator = Color3.fromRGB(165, 150, 180),
+
+	Dialog = Color3.fromRGB(26, 18, 40),
+	DialogHolder = Color3.fromRGB(18, 12, 28),
+	DialogHolderLine = Color3.fromRGB(34, 22, 52),
+	DialogButton = Color3.fromRGB(34, 22, 52),
+	DialogButtonBorder = Color3.fromRGB(60, 40, 92),
+	DialogBorder = Color3.fromRGB(50, 32, 76),
+	DialogInput = Color3.fromRGB(22, 14, 34),
+	DialogInputLine = Color3.fromRGB(165, 150, 180),
+
+	Text = Color3.fromRGB(255, 255, 255), -- Crisp high-visibility white
+	SubText = Color3.fromRGB(165, 150, 180), -- Soft lavender-silver subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(18, 12, 28), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(26, 18, 40), -- Slightly lighter velvet
+}
+
+end,[42]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(42)
+return {
+	Name = "Aqua",
+	Accent = Color3.fromRGB(0, 220, 200), -- Bright glowing electric turquoise
+
+	AcrylicMain = Color3.fromRGB(12, 22, 24), -- Deep sea obsidian base
+	AcrylicBorder = Color3.fromRGB(32, 64, 70), -- Translucent ocean steel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(20, 42, 46), Color3.fromRGB(8, 18, 20)), -- Smooth deep sea gradient
+	AcrylicNoise = 0.96, -- Less visible grain for cleaner frosted glass
+
+	TitleBarLine = Color3.fromRGB(26, 52, 58),
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(22, 45, 50),
+	InElementBorder = Color3.fromRGB(40, 80, 88),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(140, 180, 185),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(30, 60, 66),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(16, 32, 36),
+	DropdownBorder = Color3.fromRGB(24, 48, 54),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(10, 20, 22),
+	InputIndicator = Color3.fromRGB(140, 180, 185),
+
+	Dialog = Color3.fromRGB(18, 36, 40),
+	DialogHolder = Color3.fromRGB(12, 24, 28),
+	DialogHolderLine = Color3.fromRGB(22, 44, 50),
+	DialogButton = Color3.fromRGB(22, 44, 50),
+	DialogButtonBorder = Color3.fromRGB(38, 76, 85),
+	DialogBorder = Color3.fromRGB(32, 64, 70),
+	DialogInput = Color3.fromRGB(15, 30, 34),
+	DialogInputLine = Color3.fromRGB(140, 180, 185),
+
+	Text = Color3.fromRGB(255, 255, 255), -- High visibility white
+	SubText = Color3.fromRGB(145, 170, 175), -- Soft seafoam silver subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(12, 22, 24), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(18, 36, 40), -- Slightly lighter ocean
+}
+
+end,[43]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(43)
+return {
+	Name = "Brasil",
+	Accent = Color3.fromRGB(255, 220, 0), -- Iconic Canary Yellow
+
+	AcrylicMain = Color3.fromRGB(8, 36, 16), -- Deep Brazilian forest obsidian base
+	AcrylicBorder = Color3.fromRGB(24, 75, 38), -- Translucent rich emerald border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(15, 55, 25), Color3.fromRGB(6, 20, 40)), -- Forest-green to starry-blue gradient
+	AcrylicNoise = 0.96, -- Pristine sleek frosted grain
+
+	TitleBarLine = Color3.fromRGB(24, 75, 38), -- Translucent rich emerald divider
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(20, 48, 30),
+	InElementBorder = Color3.fromRGB(220, 190, 40),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(255, 220, 0), -- Glowing yellow active switch
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(15, 55, 25),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(6, 26, 12),
+	DropdownBorder = Color3.fromRGB(20, 48, 30),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(6, 20, 40),
+	InputIndicator = Color3.fromRGB(255, 220, 0),
+
+	Dialog = Color3.fromRGB(10, 32, 24),
+	DialogHolder = Color3.fromRGB(6, 26, 12),
+	DialogHolderLine = Color3.fromRGB(24, 75, 38),
+	DialogButton = Color3.fromRGB(20, 48, 30),
+	DialogButtonBorder = Color3.fromRGB(36, 90, 52),
+	DialogBorder = Color3.fromRGB(24, 75, 38),
+	DialogInput = Color3.fromRGB(8, 36, 16),
+	DialogInputLine = Color3.fromRGB(255, 220, 0),
+
+	Text = Color3.fromRGB(255, 255, 255), -- High contrast crisp white
+	SubText = Color3.fromRGB(160, 185, 165), -- Soft golden forest-green subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(8, 36, 16), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(14, 52, 26), -- Slightly lighter forest
+}
+
+end,[44]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(44)
+return {
+	Name = "Cosmic",
+	Accent = Color3.fromRGB(255, 210, 80), -- Glowing celestial starlight gold
+
+	AcrylicMain = Color3.fromRGB(12, 10, 24), -- Deep space obsidian indigo base
+	AcrylicBorder = Color3.fromRGB(85, 30, 95), -- Space-dust magenta/purple border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(36, 16, 60), Color3.fromRGB(10, 8, 20)), -- Swirling nebula purple-to-indigo
+	AcrylicNoise = 0.94, -- Soft stardust celestial grain
+
+	TitleBarLine = Color3.fromRGB(56, 24, 76), -- Starfield divider
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(42, 20, 64),
+	InElementBorder = Color3.fromRGB(110, 40, 120),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(170, 150, 190),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(56, 24, 76),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(16, 12, 32),
+	DropdownBorder = Color3.fromRGB(48, 20, 72),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(10, 8, 20),
+	InputIndicator = Color3.fromRGB(170, 150, 190),
+
+	Dialog = Color3.fromRGB(22, 16, 40),
+	DialogHolder = Color3.fromRGB(14, 10, 26),
+	DialogHolderLine = Color3.fromRGB(38, 22, 60),
+	DialogButton = Color3.fromRGB(38, 22, 60),
+	DialogButtonBorder = Color3.fromRGB(68, 32, 90),
+	DialogBorder = Color3.fromRGB(58, 28, 80),
+	DialogInput = Color3.fromRGB(18, 12, 32),
+	DialogInputLine = Color3.fromRGB(170, 150, 190),
+
+	Text = Color3.fromRGB(255, 255, 255), -- Crisp high-visibility white
+	SubText = Color3.fromRGB(170, 150, 190), -- Soft cosmic stardust purple subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(12, 10, 24), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(20, 16, 38), -- Deep space obsidian
+}
+
+end,[45]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(45)
+return {
+	Name = "Dark",
+	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Glacier sky blue accent
+
+	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
+	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(18, 18, 21), Color3.fromRGB(12, 12, 14)),
+	AcrylicNoise = 0.97,
+
+	TitleBarLine = Color3.fromRGB(33, 33, 39), -- Hairline separator (#1f1f1f / #212127)
+	Tab = Color3.fromRGB(238, 238, 242),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Tonal surface stepping over carbon canvas
+	ElementBorder = Color3.fromRGB(45, 45, 53), -- Soft hairline card stroke
+	InElementBorder = Color3.fromRGB(58, 58, 68),
+	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
+
+	ToggleSlider = Color3.fromRGB(145, 145, 158),
+	ToggleToggled = Color3.fromRGB(12, 14, 18),
+
+	SliderRail = Color3.fromRGB(42, 42, 50),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(25, 25, 29), -- PasteBlox raised surface-2 (#1b1b1b)
+	DropdownBorder = Color3.fromRGB(50, 50, 60),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(22, 22, 26),
+	InputIndicator = Color3.fromRGB(120, 120, 134),
+
+	Dialog = Color3.fromRGB(26, 26, 30), -- Raised modal surface-2
+	DialogHolder = Color3.fromRGB(18, 18, 21),
+	DialogHolderLine = Color3.fromRGB(38, 38, 45),
+	DialogButton = Color3.fromRGB(36, 36, 42), -- Surface-3 pill button
+	DialogButtonBorder = Color3.fromRGB(58, 58, 68),
+	DialogBorder = Color3.fromRGB(52, 52, 62),
+	DialogInput = Color3.fromRGB(20, 20, 24),
+	DialogInputLine = Color3.fromRGB(120, 120, 134),
+
+	Text = Color3.fromRGB(244, 244, 246), -- PasteBlox --pb-fg (#f4f4f4)
+	SubText = Color3.fromRGB(161, 161, 170), -- PasteBlox --pb-fg-muted (#a7a7a7)
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.035,
+
+	SidebarBackground = Color3.fromRGB(15, 15, 17), -- Surface-1 sidebar (#0f0f11)
+	ContentBackground = Color3.fromRGB(19, 19, 22), -- Surface-1.5 content (#131316)
+
+	SubTabBackground = Color3.fromRGB(14, 14, 16), -- Inset pill container
+	SubTabActive = Color3.fromRGB(36, 36, 42), -- Surface-3 active pill
+	SubTabBorder = Color3.fromRGB(44, 44, 52),
+
+	Success = Color3.fromRGB(52, 211, 153), -- PasteBlox --pb-ok (#34d399)
+	Danger = Color3.fromRGB(248, 113, 113), -- PasteBlox --pb-danger (#f87171)
+	Warning = Color3.fromRGB(245, 184, 61), -- PasteBlox --pb-warn (#f5b83d)
+
+	SecondaryContainer = Color3.fromRGB(28, 30, 38),
+	OnSecondaryContainer = Color3.fromRGB(244, 244, 246),
+}
+
+end,[46]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(46)
+return {
+	Name = "Darker",
+	Accent = Color3.fromRGB(10, 180, 255), -- Electric glowing cyan-blue
+
+	AcrylicMain = Color3.fromRGB(10, 10, 10), -- Extreme pitch black
+	AcrylicBorder = Color3.fromRGB(32, 32, 35), -- Sleek dark steel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(16, 16, 18), Color3.fromRGB(6, 6, 8)), -- Darkest vertical obsidian gradient
+	AcrylicNoise = 0.97, -- Clean, minimal frosted grain
+
+	TitleBarLine = Color3.fromRGB(28, 28, 30), -- Very subtle dark divider
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255),
+	ElementBorder = Color3.fromRGB(38, 38, 44), -- More visible card border
+	InElementBorder = Color3.fromRGB(50, 50, 58),
+	ElementTransparency = 0.93, -- Frosted but visible
+
+	ToggleSlider = Color3.fromRGB(150, 150, 160),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(40, 40, 45),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(20, 20, 22),
+	DropdownBorder = Color3.fromRGB(28, 28, 30),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(12, 12, 14),
+	InputIndicator = Color3.fromRGB(150, 150, 160),
+
+	Dialog = Color3.fromRGB(18, 18, 20),
+	DialogHolder = Color3.fromRGB(12, 12, 14),
+	DialogHolderLine = Color3.fromRGB(24, 24, 26),
+	DialogButton = Color3.fromRGB(24, 24, 26),
+	DialogButtonBorder = Color3.fromRGB(40, 40, 45),
+	DialogBorder = Color3.fromRGB(32, 32, 35),
+	DialogInput = Color3.fromRGB(16, 16, 18),
+	DialogInputLine = Color3.fromRGB(150, 150, 160),
+
+	Text = Color3.fromRGB(255, 255, 255), -- High contrast bright white
+	SubText = Color3.fromRGB(130, 130, 140), -- Dimmed slate subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03, -- Smooth micro-animation hover effect
+
+	SidebarBackground = Color3.fromRGB(10, 10, 10), -- Same as AcrylicMain — matches TitleBar tone
+	ContentBackground = Color3.fromRGB(18, 18, 22), -- Distinctly lighter than sidebar
+
+	SecondaryContainer = Color3.fromRGB(18, 22, 32), -- Deepest dark blue for selected tab
+	OnSecondaryContainer = Color3.fromRGB(255, 255, 255),
+}
+
+end,[47]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(47)
+return {
+	Name = "Dracula",
+	Accent = Color3.fromRGB(189, 147, 249), -- Luminous Dracula purple (#bd93f9)
+
+	AcrylicMain = Color3.fromRGB(40, 42, 54), -- Soft deep vampire violet base (#282a36)
+	AcrylicBorder = Color3.fromRGB(98, 114, 164), -- Comment blue-slate border (#6272a4)
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(40, 42, 54), Color3.fromRGB(24, 25, 33)), -- Deep vampire gradient
+	AcrylicNoise = 0.96, -- Clean frosted velvet grain
+
+	TitleBarLine = Color3.fromRGB(68, 71, 90), -- Selection grey divider (#44475a)
+	Tab = Color3.fromRGB(248, 248, 242), -- Dracula white (#f8f8f2)
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(68, 71, 90),
+	InElementBorder = Color3.fromRGB(98, 114, 164),
+	ElementTransparency = 0.94, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(255, 121, 198), -- Luminous Dracula pink (#ff79c6)
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(68, 71, 90),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(30, 31, 41),
+	DropdownBorder = Color3.fromRGB(68, 71, 90),
+	DropdownOption = Color3.fromRGB(248, 248, 242),
+
+	Keybind = Color3.fromRGB(248, 248, 242),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(30, 31, 41),
+	InputIndicator = Color3.fromRGB(255, 121, 198),
+
+	Dialog = Color3.fromRGB(40, 42, 54),
+	DialogHolder = Color3.fromRGB(30, 31, 41),
+	DialogHolderLine = Color3.fromRGB(68, 71, 90),
+	DialogButton = Color3.fromRGB(68, 71, 90),
+	DialogButtonBorder = Color3.fromRGB(98, 114, 164),
+	DialogBorder = Color3.fromRGB(68, 71, 90),
+	DialogInput = Color3.fromRGB(30, 31, 41),
+	DialogInputLine = Color3.fromRGB(255, 121, 198),
+
+	Text = Color3.fromRGB(248, 248, 242), -- High visibility Dracula white (#f8f8f2)
+	SubText = Color3.fromRGB(162, 174, 212), -- Soft slate-violet subtext (#a2aed4)
+	Hover = Color3.fromRGB(248, 248, 242),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(40, 42, 54), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(48, 50, 65), -- Slightly lighter
+}
+
+end,[48]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(48)
+return {
+	Name = "Emerald",
+	Accent = Color3.fromRGB(0, 220, 110), -- Glowing mint/emerald green
+
+	AcrylicMain = Color3.fromRGB(10, 22, 15), -- Deep pine forest charcoal base
+	AcrylicBorder = Color3.fromRGB(30, 65, 45), -- Translucent jade steel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(20, 45, 30), Color3.fromRGB(8, 16, 12)), -- Pine-to-spruce gradient
+	AcrylicNoise = 0.96, -- Clean sleek frosted grain
+
+	TitleBarLine = Color3.fromRGB(24, 50, 34), -- Soft forest divider
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(20, 40, 28),
+	InElementBorder = Color3.fromRGB(50, 100, 70),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(145, 175, 155),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(30, 60, 42),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(12, 26, 18),
+	DropdownBorder = Color3.fromRGB(25, 52, 36),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(8, 16, 12),
+	InputIndicator = Color3.fromRGB(145, 175, 155),
+
+	Dialog = Color3.fromRGB(18, 38, 26),
+	DialogHolder = Color3.fromRGB(12, 26, 18),
+	DialogHolderLine = Color3.fromRGB(24, 50, 34),
+	DialogButton = Color3.fromRGB(24, 50, 34),
+	DialogButtonBorder = Color3.fromRGB(42, 90, 60),
+	DialogBorder = Color3.fromRGB(34, 72, 48),
+	DialogInput = Color3.fromRGB(14, 30, 20),
+	DialogInputLine = Color3.fromRGB(145, 175, 155),
+
+	Text = Color3.fromRGB(255, 255, 255), -- High contrast crisp white
+	SubText = Color3.fromRGB(145, 175, 155), -- Soft mint-silver subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(10, 22, 15), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(18, 38, 26), -- Deep forest dark
+}
+
+end,[49]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(49)
+return {
+	Name = "Glacier",
+	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Baby Blue (#8ccfff)
+
+	AcrylicMain = Color3.fromRGB(12, 12, 13), -- #0c0c0c canvas
+	AcrylicBorder = Color3.fromRGB(45, 45, 50), -- #2d2d2d strong hairline
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(16, 16, 19), Color3.fromRGB(11, 11, 13)),
+	AcrylicNoise = 0.98,
+
+	TitleBarLine = Color3.fromRGB(31, 31, 35), -- #1f1f1f
+	Tab = Color3.fromRGB(244, 244, 244),
+
+	Element = Color3.fromRGB(255, 255, 255),
+	ElementBorder = Color3.fromRGB(42, 42, 48),
+	InElementBorder = Color3.fromRGB(56, 56, 64),
+	ElementTransparency = 0.945,
+
+	ToggleSlider = Color3.fromRGB(150, 150, 162),
+	ToggleToggled = Color3.fromRGB(8, 24, 40),
+
+	SliderRail = Color3.fromRGB(38, 38, 44),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(27, 27, 29), -- #1b1b1b
+	DropdownBorder = Color3.fromRGB(48, 48, 56),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(20, 20, 24),
+	InputIndicator = Color3.fromRGB(140, 207, 255),
+
+	Dialog = Color3.fromRGB(27, 27, 29),
+	DialogHolder = Color3.fromRGB(17, 17, 19),
+	DialogHolderLine = Color3.fromRGB(36, 36, 42),
+	DialogButton = Color3.fromRGB(36, 36, 40), -- #242424
+	DialogButtonBorder = Color3.fromRGB(56, 56, 64),
+	DialogBorder = Color3.fromRGB(48, 48, 56),
+	DialogInput = Color3.fromRGB(17, 17, 19),
+	DialogInputLine = Color3.fromRGB(140, 207, 255),
+
+	Text = Color3.fromRGB(244, 244, 244), -- #f4f4f4
+	SubText = Color3.fromRGB(167, 167, 167), -- #a7a7a7
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.035,
+
+	SidebarBackground = Color3.fromRGB(13, 13, 15),
+	ContentBackground = Color3.fromRGB(19, 19, 21), -- #131313
+
+	SubTabBackground = Color3.fromRGB(13, 13, 15),
+	SubTabActive = Color3.fromRGB(36, 36, 40),
+	SubTabBorder = Color3.fromRGB(42, 42, 48),
+
+	Success = Color3.fromRGB(52, 211, 153),
+	Danger = Color3.fromRGB(248, 113, 113),
+	Warning = Color3.fromRGB(245, 184, 61),
+
+	SecondaryContainer = Color3.fromRGB(24, 34, 46),
+	OnSecondaryContainer = Color3.fromRGB(244, 244, 244),
+}
+
+end,[50]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(50)
+return {
+	Name = "Light",
+	Accent = Color3.fromRGB(0, 103, 192),
+
+	AcrylicMain = Color3.fromRGB(200, 200, 200),
+	AcrylicBorder = Color3.fromRGB(120, 120, 120),
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(255, 255, 255)),
+	AcrylicNoise = 0.96,
+
+	TitleBarLine = Color3.fromRGB(160, 160, 160),
+	Tab = Color3.fromRGB(90, 90, 90),
+
+	Element = Color3.fromRGB(255, 255, 255),
+	ElementBorder = Color3.fromRGB(180, 180, 180),
+	InElementBorder = Color3.fromRGB(150, 150, 150),
+	ElementTransparency = 0.65,
+
+	ToggleSlider = Color3.fromRGB(40, 40, 40),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(40, 40, 40),
+
+	DropdownFrame = Color3.fromRGB(200, 200, 200),
+	DropdownHolder = Color3.fromRGB(240, 240, 240),
+	DropdownBorder = Color3.fromRGB(200, 200, 200),
+	DropdownOption = Color3.fromRGB(150, 150, 150),
+
+	Keybind = Color3.fromRGB(120, 120, 120),
+
+	Input = Color3.fromRGB(200, 200, 200),
+	InputFocused = Color3.fromRGB(100, 100, 100),
+	InputIndicator = Color3.fromRGB(80, 80, 80),
+
+	Dialog = Color3.fromRGB(255, 255, 255),
+	DialogHolder = Color3.fromRGB(240, 240, 240),
+	DialogHolderLine = Color3.fromRGB(228, 228, 228),
+	DialogButton = Color3.fromRGB(255, 255, 255),
+	DialogButtonBorder = Color3.fromRGB(190, 190, 190),
+	DialogBorder = Color3.fromRGB(140, 140, 140),
+	DialogInput = Color3.fromRGB(250, 250, 250),
+	DialogInputLine = Color3.fromRGB(160, 160, 160),
+
+	Text = Color3.fromRGB(0, 0, 0),
+	SubText = Color3.fromRGB(40, 40, 40),
+	Hover = Color3.fromRGB(50, 50, 50),
+	HoverChange = 0.16,
+
+	SidebarBackground = Color3.fromRGB(200, 200, 200), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(230, 230, 230), -- Lighter content area
+}
+
+end,[51]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(51)
+return {
+	Name = "MidnightGold",
+	Accent = Color3.fromRGB(255, 180, 0), -- Honey amber gold
+
+	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep charcoal obsidian base
+	AcrylicBorder = Color3.fromRGB(60, 55, 45), -- Warm bronze/amber steel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(24, 22, 18), Color3.fromRGB(10, 10, 11)), -- Dark bronze-to-black gradient
+	AcrylicNoise = 0.96, -- Clean sleek frosted grain
+
+	TitleBarLine = Color3.fromRGB(42, 38, 32), -- Soft bronze divider
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(32, 30, 26),
+	InElementBorder = Color3.fromRGB(75, 68, 55),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(160, 150, 135),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(48, 44, 38),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(20, 20, 22),
+	DropdownBorder = Color3.fromRGB(42, 38, 32),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(10, 10, 11),
+	InputIndicator = Color3.fromRGB(160, 150, 135),
+
+	Dialog = Color3.fromRGB(24, 22, 20),
+	DialogHolder = Color3.fromRGB(16, 16, 18),
+	DialogHolderLine = Color3.fromRGB(32, 30, 28),
+	DialogButton = Color3.fromRGB(32, 30, 28),
+	DialogButtonBorder = Color3.fromRGB(56, 52, 45),
+	DialogBorder = Color3.fromRGB(48, 44, 38),
+	DialogInput = Color3.fromRGB(18, 18, 20),
+	DialogInputLine = Color3.fromRGB(160, 150, 135),
+
+	Text = Color3.fromRGB(255, 255, 255), -- High contrast crisp white
+	SubText = Color3.fromRGB(160, 150, 135), -- Soft golden bronze-silver subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(14, 14, 16), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(22, 20, 18), -- Slightly lighter charcoal
+}
+
+end,[52]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(52)
+return {
+	Name = "Nord",
+	Accent = Color3.fromRGB(136, 192, 208), -- Frost ice blue (nord8)
+
+	AcrylicMain = Color3.fromRGB(46, 52, 64), -- polar night dark slate base (nord0)
+	AcrylicBorder = Color3.fromRGB(76, 86, 106), -- cool grey border (nord3)
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(46, 52, 64), Color3.fromRGB(36, 41, 51)), -- Polar night gradient
+	AcrylicNoise = 0.96, -- Clean arctic frosted grain
+
+	TitleBarLine = Color3.fromRGB(59, 66, 82), -- nord1 divider
+	Tab = Color3.fromRGB(236, 239, 244), -- snow storm white (nord6)
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(59, 66, 82),
+	InElementBorder = Color3.fromRGB(76, 86, 106),
+	ElementTransparency = 0.94, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(129, 161, 193), -- nord9 frost blue
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(59, 66, 82),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(46, 52, 64),
+	DropdownBorder = Color3.fromRGB(59, 66, 82),
+	DropdownOption = Color3.fromRGB(236, 239, 244),
+
+	Keybind = Color3.fromRGB(236, 239, 244),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(40, 44, 52),
+	InputIndicator = Color3.fromRGB(129, 161, 193),
+
+	Dialog = Color3.fromRGB(46, 52, 64),
+	DialogHolder = Color3.fromRGB(36, 41, 51),
+	DialogHolderLine = Color3.fromRGB(59, 66, 82),
+	DialogButton = Color3.fromRGB(59, 66, 82),
+	DialogButtonBorder = Color3.fromRGB(76, 86, 106),
+	DialogBorder = Color3.fromRGB(59, 66, 82),
+	DialogInput = Color3.fromRGB(40, 44, 52),
+	DialogInputLine = Color3.fromRGB(129, 161, 193),
+
+	Text = Color3.fromRGB(236, 239, 244), -- Crisp snow storm white (nord6)
+	SubText = Color3.fromRGB(163, 172, 188), -- Dimmed cool grey-silver subtext
+	Hover = Color3.fromRGB(236, 239, 244),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(46, 52, 64), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(54, 60, 74), -- Slightly lighter polar night
+}
+
+end,[53]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(53)
+return {
+	Name = "Rose",
+	Accent = Color3.fromRGB(255, 65, 110), -- Glowing neon rose/pink
+
+	AcrylicMain = Color3.fromRGB(24, 14, 18), -- Luxurious dark burgundy charcoal base
+	AcrylicBorder = Color3.fromRGB(80, 36, 54), -- Dark rose gold / ruby steel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(45, 20, 32), Color3.fromRGB(18, 8, 12)), -- Elegant deep burgundy gradient
+	AcrylicNoise = 0.96, -- Less visible grain for cleaner frosted glass
+
+	TitleBarLine = Color3.fromRGB(60, 28, 42),
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(42, 20, 28),
+	InElementBorder = Color3.fromRGB(105, 48, 72),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(180, 150, 160),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(68, 30, 46),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(30, 12, 20),
+	DropdownBorder = Color3.fromRGB(50, 22, 34),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(18, 8, 12),
+	InputIndicator = Color3.fromRGB(180, 150, 160),
+
+	Dialog = Color3.fromRGB(36, 18, 26),
+	DialogHolder = Color3.fromRGB(24, 12, 18),
+	DialogHolderLine = Color3.fromRGB(48, 24, 34),
+	DialogButton = Color3.fromRGB(48, 24, 34),
+	DialogButtonBorder = Color3.fromRGB(88, 42, 62),
+	DialogBorder = Color3.fromRGB(72, 34, 50),
+	DialogInput = Color3.fromRGB(30, 14, 22),
+	DialogInputLine = Color3.fromRGB(180, 150, 160),
+
+	Text = Color3.fromRGB(255, 255, 255), -- Crisp high-visibility white
+	SubText = Color3.fromRGB(180, 150, 160), -- Soft rose-silver subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(24, 14, 18), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(34, 18, 26), -- Dark burgundy charcoal
+}
+
+end,[54]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(54)
+return {
+	Name = "Sakura",
+	Accent = Color3.fromRGB(220, 80, 120), -- Rich blossom rose
+
+	AcrylicMain = Color3.fromRGB(255, 232, 238), -- Soft cherry blossom pink base
+	AcrylicBorder = Color3.fromRGB(235, 195, 205), -- Rose-gold pastel border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(255, 245, 248), Color3.fromRGB(255, 222, 230)), -- Soft pink-to-white gradient
+	AcrylicNoise = 0.96, -- Soft aesthetic frosted grain
+
+	TitleBarLine = Color3.fromRGB(230, 180, 190), -- Rose pastel divider
+	Tab = Color3.fromRGB(120, 70, 85),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Pure white highlighted cards
+	ElementBorder = Color3.fromRGB(235, 205, 212),
+	InElementBorder = Color3.fromRGB(245, 220, 225),
+	ElementTransparency = 0.65, -- Beautiful frosted transparency
+
+	ToggleSlider = Color3.fromRGB(120, 70, 85),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(235, 195, 205),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(255, 248, 250),
+	DropdownBorder = Color3.fromRGB(235, 195, 205),
+	DropdownOption = Color3.fromRGB(120, 70, 85),
+
+	Keybind = Color3.fromRGB(120, 70, 85),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(255, 240, 244),
+	InputIndicator = Color3.fromRGB(120, 70, 85),
+
+	Dialog = Color3.fromRGB(255, 238, 243),
+	DialogHolder = Color3.fromRGB(255, 248, 250),
+	DialogHolderLine = Color3.fromRGB(245, 220, 228),
+	DialogButton = Color3.fromRGB(255, 255, 255),
+	DialogButtonBorder = Color3.fromRGB(235, 195, 205),
+	DialogBorder = Color3.fromRGB(220, 175, 185),
+	DialogInput = Color3.fromRGB(255, 252, 253),
+	DialogInputLine = Color3.fromRGB(120, 70, 85),
+
+	Text = Color3.fromRGB(80, 50, 60), -- Warm dark burgundy charcoal for soft high contrast
+	SubText = Color3.fromRGB(150, 115, 125), -- Soft rose-silver subtext
+	Hover = Color3.fromRGB(100, 60, 72),
+	HoverChange = 0.08, -- Vibrant clean hover feedback
+
+	SidebarBackground = Color3.fromRGB(255, 232, 238), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(255, 242, 246), -- Soft blossom pink content
+}
+
+end,[55]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(55)
+return {
+	Name = "Synthwave",
+	Accent = Color3.fromRGB(255, 0, 127), -- Radiant hot neon magenta/pink
+
+	AcrylicMain = Color3.fromRGB(15, 10, 25), -- Deep retrowave outrun violet
+	AcrylicBorder = Color3.fromRGB(0, 240, 255), -- Glowing neon cyan/blue border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(32, 12, 54), Color3.fromRGB(12, 6, 20)), -- Retro violet-to-indigo gradient
+	AcrylicNoise = 0.95, -- Soft retro frosted grain
+
+	TitleBarLine = Color3.fromRGB(80, 20, 120), -- Retro purple divider
+	Tab = Color3.fromRGB(255, 255, 255),
+
+	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
+	ElementBorder = Color3.fromRGB(50, 15, 90),
+	InElementBorder = Color3.fromRGB(120, 0, 180),
+	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+
+	ToggleSlider = Color3.fromRGB(0, 240, 255), -- Neon cyan active elements
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
+
+	SliderRail = Color3.fromRGB(60, 20, 100),
+
+	DropdownFrame = Color3.fromRGB(255, 255, 255),
+	DropdownHolder = Color3.fromRGB(18, 12, 32),
+	DropdownBorder = Color3.fromRGB(60, 20, 110),
+	DropdownOption = Color3.fromRGB(255, 255, 255),
+
+	Keybind = Color3.fromRGB(255, 255, 255),
+
+	Input = Color3.fromRGB(255, 255, 255),
+	InputFocused = Color3.fromRGB(12, 6, 20),
+	InputIndicator = Color3.fromRGB(0, 240, 255),
+
+	Dialog = Color3.fromRGB(24, 16, 40),
+	DialogHolder = Color3.fromRGB(15, 10, 25),
+	DialogHolderLine = Color3.fromRGB(40, 15, 70),
+	DialogButton = Color3.fromRGB(40, 15, 70),
+	DialogButtonBorder = Color3.fromRGB(80, 20, 130),
+	DialogBorder = Color3.fromRGB(0, 240, 255),
+	DialogInput = Color3.fromRGB(18, 12, 32),
+	DialogInputLine = Color3.fromRGB(0, 240, 255),
+
+	Text = Color3.fromRGB(255, 255, 255), -- Crisp high-visibility white
+	SubText = Color3.fromRGB(100, 220, 255), -- Radiant electric cyan subtext
+	Hover = Color3.fromRGB(255, 255, 255),
+	HoverChange = 0.03,
+
+	SidebarBackground = Color3.fromRGB(15, 10, 25), -- Same as AcrylicMain — matches TitleBar
+	ContentBackground = Color3.fromRGB(22, 14, 38), -- Deep retrowave purple
+}
+
+end} -- [RefId] = Closure
+
+-- Set up from data
+do
+    -- Localizing certain libraries and built-ins for runtime efficiency
+    local task, setmetatable, error, newproxy, getmetatable, next, table, unpack, coroutine, script, type, require, pcall, getfenv, setfenv, rawget= task, setmetatable, error, newproxy, getmetatable, next, table, unpack, coroutine, script, type, require, pcall, getfenv, setfenv, rawget
+
+    local table_insert = table.insert
+    local table_remove = table.remove
+
+    -- lol
+    local table_freeze = table.freeze or function(t) return t end
+
+    -- If we're not running on Roblox or Lune runtime, we won't have a task library
+    local Defer = task and task.defer or function(f, ...)
+        local Thread = coroutine.create(f)
+        coroutine.resume(Thread, ...)
+        return Thread
+    end
+
+    -- `maui.Version` compat
+    local Version = "0.0.0-venv"
+
+    local RefBindings = {} -- [RefId] = RealObject
+
+    local ScriptClosures = {}
+    local StoredModuleValues = {}
+    local ScriptsToRun = {}
+
+    -- maui.Shared
+    local SharedEnvironment = {}
+
+    -- We're creating 'fake' instance refs soley for traversal of the DOM for require() compatibility
+    -- It's meant to be as lazy as possible lol
+    local RefChildren = {} -- [Ref] = {ChildrenRef, ...}
+
+    -- Implemented instance methods
+    local InstanceMethods = {
+        GetChildren = function(self)
+            local Children = RefChildren[self]
+            local ReturnArray = {}
+    
+            for Child in next, Children do
+                table_insert(ReturnArray, Child)
+            end
+    
+            return ReturnArray
+        end,
+
+        -- Not implementing `recursive` arg, as it isn't needed for us here
+        FindFirstChild = function(self, name)
+            if not name then
+                error("Argument 1 missing or nil", 2)
+            end
+
+            for Child in next, RefChildren[self] do
+                if Child.Name == name then
+                    return Child
+                end
+            end
+
+            return
+        end,
+
+        GetFullName = function(self)
+            local Path = self.Name
+            local ObjectPointer = self.Parent
+
+            while ObjectPointer do
+                Path = ObjectPointer.Name .. "." .. Path
+
+                -- Move up the DOM (parent will be nil at the end, and this while loop will stop)
+                ObjectPointer = ObjectPointer.Parent
+            end
+
+            return "VirtualEnv." .. Path
+        end,
+    }
+
+    -- "Proxies" to instance methods, with err checks etc
+    local InstanceMethodProxies = {}
+    for MethodName, Method in next, InstanceMethods do
+        InstanceMethodProxies[MethodName] = function(self, ...)
+            if not RefChildren[self] then
+                error("Expected ':' not '.' calling member function " .. MethodName, 1)
+            end
+
+            return Method(self, ...)
+        end
+    end
+
+    local function CreateRef(className, name, parent)
+        -- `name` and `parent` can also be set later by the init script if they're absent
+
+        -- Extras
+        local StringValue_Value
+
+        -- Will be set to RefChildren later aswell
+        local Children = setmetatable({}, {__mode = "k"})
+
+        -- Err funcs
+        local function InvalidMember(member)
+            error(member .. " is not a valid (virtual) member of " .. className .. " \"" .. name .. "\"", 1)
+        end
+
+        local function ReadOnlyProperty(property)
+            error("Unable to assign (virtual) property " .. property .. ". Property is read only", 1)
+        end
+
+        local Ref = newproxy(true)
+        local RefMetatable = getmetatable(Ref)
+
+        RefMetatable.__index = function(_, index)
+            if index == "ClassName" then -- First check "properties"
+                return className
+            elseif index == "Name" then
+                return name
+            elseif index == "Parent" then
+                return parent
+            elseif className == "StringValue" and index == "Value" then
+                -- Supporting StringValue.Value for Rojo .txt file conv
+                return StringValue_Value
+            else -- Lastly, check "methods"
+                local InstanceMethod = InstanceMethodProxies[index]
+
+                if InstanceMethod then
+                    return InstanceMethod
+                end
+            end
+
+            -- Next we'll look thru child refs
+            for Child in next, Children do
+                if Child.Name == index then
+                    return Child
+                end
+            end
+
+            -- At this point, no member was found; this is the same err format as Roblox
+            InvalidMember(index)
+        end
+
+        RefMetatable.__newindex = function(_, index, value)
+            -- __newindex is only for props fyi
+            if index == "ClassName" then
+                ReadOnlyProperty(index)
+            elseif index == "Name" then
+                name = value
+            elseif index == "Parent" then
+                -- We'll just ignore the process if it's trying to set itself
+                if value == Ref then
+                    return
+                end
+
+                if parent ~= nil then
+                    -- Remove this ref from the CURRENT parent
+                    RefChildren[parent][Ref] = nil
+                end
+
+                parent = value
+
+                if value ~= nil then
+                    -- And NOW we're setting the new parent
+                    RefChildren[value][Ref] = true
+                end
+            elseif className == "StringValue" and index == "Value" then
+                -- Supporting StringValue.Value for Rojo .txt file conv
+                StringValue_Value = value
+            else
+                -- Same err as __index when no member is found
+                InvalidMember(index)
+            end
+        end
+
+        RefMetatable.__tostring = function()
+            return name
+        end
+
+        RefChildren[Ref] = Children
+
+        if parent ~= nil then
+            RefChildren[parent][Ref] = true
+        end
+
+        return Ref
+    end
+
+    -- Create real ref DOM from object tree
+    local function CreateRefFromObject(object, parent)
+        local RefId = object[1]
+        local ClassName = object[2]
+        local Properties = object[3]
+        local Children = object[4] -- Optional
+
+        local Name = table_remove(Properties, 1)
+
+        local Ref = CreateRef(ClassName, Name, parent) -- 3rd arg may be nil if this is from root
+        RefBindings[RefId] = Ref
+
+        if Properties then
+            for PropertyName, PropertyValue in next, Properties do
+                Ref[PropertyName] = PropertyValue
+            end
+        end
+
+        if Children then
+            for _, ChildObject in next, Children do
+                CreateRefFromObject(ChildObject, Ref)
+            end
+        end
+
+        return Ref
+    end
+
+    local RealObjectRoot = {}
+    for _, Object in next, ObjectTree do
+        table_insert(RealObjectRoot, CreateRefFromObject(Object))
+    end
+
+    -- Now we'll set script closure refs and check if they should be ran as a BaseScript
+    for RefId, Closure in next, ClosureBindings do
+        local Ref = RefBindings[RefId]
+
+        ScriptClosures[Ref] = Closure
+
+        local ClassName = Ref.ClassName
+        if ClassName == "LocalScript" or ClassName == "Script" then
+            table_insert(ScriptsToRun, Ref)
+        end
+    end
+
+    local function LoadScript(scriptRef)
+        local ScriptClassName = scriptRef.ClassName
+
+        -- First we'll check for a cached module value (packed into a tbl)
+        local StoredModuleValue = StoredModuleValues[scriptRef]
+        if StoredModuleValue and ScriptClassName == "ModuleScript" then
+            return unpack(StoredModuleValue)
+        end
+
+        local Closure = ScriptClosures[scriptRef]
+        if not Closure then
+            return
+        end
+
+        -- If it's a BaseScript, we'll just run it directly!
+        if ScriptClassName == "LocalScript" or ScriptClassName == "Script" then
+            Closure()
+            return
+        else
+            local ClosureReturn = {Closure()}
+            StoredModuleValues[scriptRef] = ClosureReturn
+            return unpack(ClosureReturn)
+        end
+    end
+
+    -- We'll assign the actual func from the top of this output for flattening user globals at runtime
+    -- Returns (in a tuple order): maui, script, require, getfenv, setfenv
+    function ImportGlobals(refId)
+        local ScriptRef = RefBindings[refId]
+
+        local Closure = ScriptClosures[ScriptRef]
+        if not Closure then
+            return
+        end
+
+        -- This will be set right after the other global funcs, it's for handling proper behavior when
+        -- getfenv/setfenv is called and safeenv needs to be disabled
+        local EnvHasBeenSet = false
+        local RealEnv
+        local VirtualEnv
+        local SetEnv
+
+        local Global_maui = table_freeze({
+            Version = Version,
+            Script = script, -- The actual script object for the script this is running on, not a fake ref
+            Shared = SharedEnvironment,
+
+            -- For compatibility purposes..
+            GetScript = function()
+                return script
+            end,
+            GetShared = function()
+                return SharedEnvironment
+            end,
+        })
+
+        local Global_script = ScriptRef
+
+        local function Global_require(module, ...)
+            if RefChildren[module] and module.ClassName == "ModuleScript" and ScriptClosures[module] then
+                return LoadScript(module)
+            end
+
+            return require(module, ...)
+        end
+
+        -- Calling these flattened getfenv/setfenv functions will disable safeenv for the WHOLE SCRIPT
+        local function Global_getfenv(stackLevel, ...)
+            -- Now we have to set the env for the other variables used here to be valid
+            if not EnvHasBeenSet then
+                SetEnv()
+            end
+
+            if type(stackLevel) == "number" and stackLevel >= 0 then
+                if stackLevel == 0 then
+                    return VirtualEnv
+                else
+                    -- Offset by 1 for the actual env
+                    stackLevel = stackLevel + 1
+
+                    local GetOk, FunctionEnv = pcall(getfenv, stackLevel)
+                    if GetOk and FunctionEnv == RealEnv then
+                        return VirtualEnv
+                    end
+                end
+            end
+
+            return getfenv(stackLevel, ...)
+        end
+
+        local function Global_setfenv(stackLevel, newEnv, ...)
+            if not EnvHasBeenSet then
+                SetEnv()
+            end
+
+            if type(stackLevel) == "number" and stackLevel >= 0 then
+                if stackLevel == 0 then
+                    return setfenv(VirtualEnv, newEnv)
+                else
+                    stackLevel = stackLevel + 1
+
+                    local GetOk, FunctionEnv = pcall(getfenv, stackLevel)
+                    if GetOk and FunctionEnv == RealEnv then
+                        return setfenv(VirtualEnv, newEnv)
+                    end
+                end
+            end
+
+            return setfenv(stackLevel, newEnv, ...)
+        end
+
+        -- From earlier, will ONLY be set if needed
+        function SetEnv()
+            RealEnv = getfenv(0)
+
+            local GlobalEnvOverride = {
+                ["maui"] = Global_maui,
+                ["script"] = Global_script,
+                ["require"] = Global_require,
+                ["getfenv"] = Global_getfenv,
+                ["setfenv"] = Global_setfenv,
+            }
+
+            VirtualEnv = setmetatable({}, {
+                __index = function(_, index)
+                    local IndexInVirtualEnv = rawget(VirtualEnv, index)
+                    if IndexInVirtualEnv ~= nil then
+                        return IndexInVirtualEnv
+                    end
+
+                    local IndexInGlobalEnvOverride = GlobalEnvOverride[index]
+                    if IndexInGlobalEnvOverride ~= nil then
+                        return IndexInGlobalEnvOverride
+                    end
+
+                    return RealEnv[index]
+                end
+            })
+
+            setfenv(Closure, VirtualEnv)
+            EnvHasBeenSet = true
+        end
+
+        -- Now, return flattened globals ready for direct runtime exec
+        return Global_maui, Global_script, Global_require, Global_getfenv, Global_setfenv
+    end
+
+    for _, ScriptRef in next, ScriptsToRun do
+        Defer(LoadScript, ScriptRef)
+    end
+
+    -- If there's a "MainModule" top-level modulescript, we'll return it from the output's closure directly
+    do
+        local MainModule
+        for _, Ref in next, RealObjectRoot do
+            if Ref.ClassName == "ModuleScript" and Ref.Name == "MainModule" then
+                MainModule = Ref
+                break
+            end
+        end
+
+        if MainModule then
+            return LoadScript(MainModule)
+        end
+    end
+
+    -- If any scripts are currently running now from task scheduler, the scope won't close until all running threads are closed
+    -- (thanks for coming to my ted talk)
+end

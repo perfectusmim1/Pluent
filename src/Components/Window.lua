@@ -140,12 +140,12 @@ return function(Config)
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 14),
 		}),
 		-- Corner covers to make specific corners square instead of rounded
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopLeft",
-			Size = UDim2.fromOffset(8, 8),
+			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(0, 0),
 			BorderSizePixel = 0,
 			ThemeTag = {
@@ -154,8 +154,8 @@ return function(Config)
 		}),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopRight",
-			Size = UDim2.fromOffset(8, 8),
-			Position = UDim2.new(1, -8, 0, 0),
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(1, -14, 0, 0),
 			BorderSizePixel = 0,
 			ThemeTag = {
 				BackgroundColor3 = "SidebarBackground",
@@ -163,8 +163,8 @@ return function(Config)
 		}),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverBottomRight",
-			Size = UDim2.fromOffset(8, 8),
-			Position = UDim2.new(1, -8, 1, -8),
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(1, -14, 1, -14),
 			BorderSizePixel = 0,
 			ThemeTag = {
 				BackgroundColor3 = "SidebarBackground",
@@ -184,12 +184,12 @@ return function(Config)
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 14),
 		}),
 		-- Corner covers to make specific corners square instead of rounded
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopLeft",
-			Size = UDim2.fromOffset(8, 8),
+			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(0, 0),
 			BorderSizePixel = 0,
 			ThemeTag = {
@@ -198,8 +198,8 @@ return function(Config)
 		}),
 		New("Frame", {
 			Name = "ContentBackgroundCoverBottomLeft",
-			Size = UDim2.fromOffset(8, 8),
-			Position = UDim2.new(0, 0, 1, -8),
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(0, 0, 1, -14),
 			BorderSizePixel = 0,
 			ThemeTag = {
 				BackgroundColor3 = "ContentBackground",
@@ -207,8 +207,8 @@ return function(Config)
 		}),
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopRight",
-			Size = UDim2.fromOffset(8, 8),
-			Position = UDim2.new(1, -8, 0, 0),
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(1, -14, 0, 0),
 			BorderSizePixel = 0,
 			ThemeTag = {
 				BackgroundColor3 = "ContentBackground",
@@ -217,12 +217,17 @@ return function(Config)
 	})
 	Window.ContentBackground = ContentBackground
 
+	Window.RootScale = New("UIScale", {
+		Scale = 0.94,
+	})
+
 	Window.Root = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = Window.Size,
 		Position = Window.Position,
 		Parent = Config.Parent,
 	}, {
+		Window.RootScale,
 		Window.AcrylicPaint.Frame,
 		SidebarBackground,
 		ContentBackground,
@@ -234,10 +239,14 @@ return function(Config)
 		ResizeStartFrame,
 	})
 
+	-- Smooth web-style entrance animation
+	Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
 
 	Window.TitleBar = require(script.Parent.TitleBar)({
 		Title = Config.Title,
+		TitleColor = Config.TitleColor,
 		SubTitle = Config.SubTitle,
+		SubTitleColor = Config.SubTitleColor,
 		SubTitlePosition = Config.SubTitlePosition,
 		Parent = Window.Root,
 		Window = Window,
@@ -397,9 +406,35 @@ return function(Config)
 		end
 	end)
 
+	local MinimizeToken = 0
 	function Window:Minimize()
 		Window.Minimized = not Window.Minimized
-		Window.Root.Visible = not Window.Minimized
+		MinimizeToken = MinimizeToken + 1
+		local myToken = MinimizeToken
+
+		if Window.Minimized then
+			-- Close any open dropdown overlays cleanly when minimizing
+			for _, frame in next, Library.OpenFrames do
+				if frame and frame.Parent then
+					frame.Visible = false
+				end
+			end
+			local exitTween = Creator.Tween(Window.RootScale, { Scale = 0.94 }, Creator.Motion.Exit)
+			if exitTween then
+				exitTween.Completed:Connect(function()
+					if myToken == MinimizeToken and Window.Minimized then
+						Window.Root.Visible = false
+					end
+				end)
+			else
+				Window.Root.Visible = false
+			end
+		else
+			Window.RootScale.Scale = 0.94
+			Window.Root.Visible = true
+			Creator.Tween(Window.RootScale, { Scale = 1 }, Creator.Motion.Entrance)
+		end
+
 		if not MinimizeNotif then
 			MinimizeNotif = true
 			local Key = Library.MinimizeKeybind and Library.MinimizeKeybind.Value or Library.MinimizeKey.Name
@@ -412,13 +447,27 @@ return function(Config)
 	end
 
 	function Window:Destroy()
-		if require(Root).UseAcrylic then
-			Window.AcrylicPaint.Model:Destroy()
+		Library.Unloaded = true
+		if require(Root).UseAcrylic and Window.AcrylicPaint and Window.AcrylicPaint.Model then
+			pcall(function() Window.AcrylicPaint.Model:Destroy() end)
 		end
-		Window.Root:Destroy()
+		for _, frame in next, Library.OpenFrames do
+			if frame and frame.Parent then
+				pcall(function() frame:Destroy() end)
+			end
+		end
+		table.clear(Library.OpenFrames)
+		if Window.Root then
+			pcall(function() Window.Root:Destroy() end)
+		end
 		if Window.MinimizeGui then
-			Window.MinimizeGui:Destroy()
+			pcall(function() Window.MinimizeGui:Destroy() end)
 		end
+		Creator.Disconnect()
+		if Library.GUI and Library.GUI.Parent then
+			pcall(function() Library.GUI:Destroy() end)
+		end
+		Library.Window = nil
 	end
 
 	----------------------------------------------------------------
@@ -679,6 +728,14 @@ return function(Config)
 
 	function Window:SetSubtitle(Text)
 		self.TitleBar:SetSubtitle(Text)
+	end
+
+	function Window:SetTitleColor(Color)
+		self.TitleBar:SetTitleColor(Color)
+	end
+
+	function Window:SetSubtitleColor(Color)
+		self.TitleBar:SetSubtitleColor(Color)
 	end
 
 	local TabModule = require(Components.Tab):Init(Window)

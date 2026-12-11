@@ -25,7 +25,7 @@ function Dialog:Create()
 		Parent = Dialog.Window.Root,
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 14),
 		}),
 	})
 
@@ -76,7 +76,7 @@ function Dialog:Create()
 		Scale = 1,
 	})
 
-	local ScaleMotor, Scale = Creator.SpringMotor(1.1, NewDialog.Scale, "Scale")
+	local ScaleMotor, Scale = Creator.SpringMotor(0.95, NewDialog.Scale, "Scale", true, false, { frequency = 9, dampingRatio = 0.85 })
 
 	NewDialog.Root = New("CanvasGroup", {
 		Size = UDim2.fromOffset(300, 165),
@@ -89,7 +89,7 @@ function Dialog:Create()
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 14),
 		}),
 		New("UIStroke", {
 			Transparency = 0.5,
@@ -106,8 +106,8 @@ function Dialog:Create()
 
 	function NewDialog:Open()
 		require(Root).DialogOpen = true
-		NewDialog.Scale.Scale = 1.1
-		TintTransparency(0.75)
+		NewDialog.Scale.Scale = 0.94
+		TintTransparency(0.62)
 		RootTransparency(0)
 		Scale(1)
 	end
@@ -116,9 +116,11 @@ function Dialog:Create()
 		require(Root).DialogOpen = false
 		TintTransparency(1)
 		RootTransparency(1)
-		Scale(1.1)
-		NewDialog.Root.UIStroke:Destroy()
-		task.wait(0.15)
+		Scale(0.95)
+		if NewDialog.Root:FindFirstChild("UIStroke") then
+			NewDialog.Root.UIStroke:Destroy()
+		end
+		task.wait(0.16)
 		NewDialog.TintFrame:Destroy()
 	end
 

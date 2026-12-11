@@ -2,14 +2,16 @@ local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local New = Creator.New
 
-return function(Title, Desc, Parent, Hover)
+return function(Title, Desc, Parent, Hover, StyleConfig)
+	StyleConfig = StyleConfig or {}
 	local Element = {}
 
 	Element.TitleLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Bold, Enum.FontStyle.Normal),
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
 		Text = Title,
-		TextColor3 = Color3.fromRGB(240, 240, 240),
-		TextSize = 16,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(244, 244, 246),
+		TextSize = 15,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, 0, 0, 16),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -20,10 +22,11 @@ return function(Title, Desc, Parent, Hover)
 	})
 
 	Element.DescLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
 		Text = Desc,
-		TextColor3 = Color3.fromRGB(200, 200, 200),
-		TextSize = 14,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(167, 167, 174),
+		TextSize = 13,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
@@ -39,25 +42,27 @@ return function(Title, Desc, Parent, Hover)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(10, 0),
-		Size = UDim2.new(1, -28, 0, 0),
+		Position = UDim2.fromOffset(14, 0),
+		Size = UDim2.new(1, -32, 0, 0),
 	}, {
 		New("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
 			VerticalAlignment = Enum.VerticalAlignment.Center,
+			Padding = UDim.new(0, 2),
 		}),
 		New("UIPadding", {
-			PaddingBottom = UDim.new(0, 13),
-			PaddingTop = UDim.new(0, 13),
+			PaddingBottom = UDim.new(0, 12),
+			PaddingTop = UDim.new(0, 12),
 		}),
 		Element.TitleLabel,
 		Element.DescLabel,
 	})
 
 	Element.Border = New("UIStroke", {
-		Transparency = 0.3,
+		Transparency = 0.45,
+		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Color3.fromRGB(0, 0, 0),
+		Color = Color3.fromRGB(45, 45, 53),
 		ThemeTag = {
 			Color = "ElementBorder",
 		},
@@ -65,8 +70,8 @@ return function(Title, Desc, Parent, Hover)
 
 	Element.Frame = New("TextButton", {
 		Size = UDim2.new(1, 0, 0, 0),
-		BackgroundTransparency = 0.89,
-		BackgroundColor3 = Color3.fromRGB(130, 130, 130),
+		BackgroundTransparency = 0.94,
+		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		Parent = Parent,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Text = "",
@@ -77,7 +82,7 @@ return function(Title, Desc, Parent, Hover)
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 11),
 		}),
 		Element.Border,
 		Element.LabelHolder,
@@ -99,6 +104,14 @@ return function(Title, Desc, Parent, Hover)
 		Element.DescLabel.Text = Set
 	end
 
+	function Element:SetTitleColor(Color)
+		Creator.ApplyCustomColor(Element.TitleLabel, "TextColor3", Color, "Text")
+	end
+
+	function Element:SetDescColor(Color)
+		Creator.ApplyCustomColor(Element.DescLabel, "TextColor3", Color, "SubText")
+	end
+
 	function Element:Destroy()
 		Element.Frame:Destroy()
 	end
@@ -106,27 +119,54 @@ return function(Title, Desc, Parent, Hover)
 	Element:SetTitle(Title)
 	Element:SetDesc(Desc)
 
+	if StyleConfig.TitleColor then
+		Element:SetTitleColor(StyleConfig.TitleColor)
+	end
+	if StyleConfig.DescriptionColor or StyleConfig.DescColor or StyleConfig.ContentColor then
+		Element:SetDescColor(StyleConfig.DescriptionColor or StyleConfig.DescColor or StyleConfig.ContentColor)
+	end
+
 	if Hover then
 		Creator.CreateRipple(Element.Frame)
+		Element.Scale = Creator.AttachPressable(Element.Frame, {
+			PressScale = StyleConfig.PressScale or 0.985,
+		})
+
 		local Motor, SetTransparency = Creator.SpringMotor(
 			Creator.GetThemeProperty("ElementTransparency"),
 			Element.Frame,
 			"BackgroundTransparency",
 			false,
-			true
+			true,
+			{ frequency = 10, dampingRatio = 0.9 }
 		)
+		Element._SetTransparency = SetTransparency
+
+		local Hovering = false
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
-			SetTransparency(Creator.GetThemeProperty("ElementTransparency") - Creator.GetThemeProperty("HoverChange"))
+			Hovering = true
+			local base = Creator.GetThemeProperty("ElementTransparency")
+			local change = Creator.GetThemeProperty("HoverChange")
+			SetTransparency(math.clamp(base - change * 1.15, 0, 1))
+			Creator.Tween(Element.Border, { Transparency = 0.16 }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
+			Hovering = false
 			SetTransparency(Creator.GetThemeProperty("ElementTransparency"))
+			Creator.Tween(Element.Border, { Transparency = 0.45 }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
-			SetTransparency(Creator.GetThemeProperty("ElementTransparency") + Creator.GetThemeProperty("HoverChange"))
+			local base = Creator.GetThemeProperty("ElementTransparency")
+			local change = Creator.GetThemeProperty("HoverChange")
+			SetTransparency(math.clamp(base - change * 1.65, 0, 1))
+			Creator.Tween(Element.Border, { Transparency = 0.05 }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
-			SetTransparency(Creator.GetThemeProperty("ElementTransparency") - Creator.GetThemeProperty("HoverChange"))
+			local base = Creator.GetThemeProperty("ElementTransparency")
+			local change = Creator.GetThemeProperty("HoverChange")
+			SetTransparency(Hovering and math.clamp(base - change * 1.15, 0, 1) or base)
+			Creator.Tween(Element.Border, { Transparency = Hovering and 0.16 or 0.45 }, Creator.Motion.Smooth)
 		end)
 	end
 

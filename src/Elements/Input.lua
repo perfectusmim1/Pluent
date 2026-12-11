@@ -21,10 +21,16 @@ function Element:New(Idx, Config)
 		Type = "Input",
 	}
 
-	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false)
+	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	InputFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
 
 	Input.SetTitle = InputFrame.SetTitle
 	Input.SetDesc = InputFrame.SetDesc
+	Input.SetTitleColor = InputFrame.SetTitleColor
+	Input.SetDescColor = InputFrame.SetDescColor
 
 	local Textbox = require(Components.Textbox)(InputFrame.Frame, true)
 	Textbox.Frame.Position = UDim2.new(1, -10, 0.5, 0)

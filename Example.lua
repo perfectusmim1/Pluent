@@ -3,17 +3,19 @@ local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/p
 local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/Addons/InterfaceManager.lua"))()
 
 local Window = Fluent:CreateWindow({
-    Title = "Tluent Library",
-    SubTitle = "Something",
+    Title = "Pluent UI",
+    TitleColor = Color3.fromRGB(244, 244, 246),
+    SubTitle = "v0.2",
+    SubTitleColor = Color3.fromRGB(140, 207, 255),
     SubTitlePosition = "Side", -- "Below" or "Side" (default)
     TabStyle = "Tabs", -- "Tabs" or "Icons"
-    TabWidth = 120, -- Default: 120 for Tabs, 36 for Icons
-    Size = UDim2.fromOffset(520, 400),
-    Acrylic = false, -- The blur may be detectable, setting this to false disables blur entirely
+    TabWidth = 136, -- Default: 120 for Tabs, 36 for Icons
+    Size = UDim2.fromOffset(560, 420),
+    Acrylic = false,
     Transparency = false,
-    Theme = "Dark", -- You can use presets like Dark, Light, Aqua, etc.
-    MinimizeKey = Enum.KeyCode.LeftControl, -- Used when theres no MinimizeKeybind
-    MinimizeButton = true, -- Creates a draggable minimize button on screen
+    Theme = "Dark", -- Presets: Dark, Glacier, Darker, Light, Aqua, Amethyst, etc.
+    MinimizeKey = Enum.KeyCode.LeftControl,
+    MinimizeButton = true,
 })
 
 -- Tluent provides multi-pack icon support! You can use Lucide, Solar, Craft, Geist, SF Symbols, Gravity, or raw Roblox assets.
@@ -23,13 +25,14 @@ local Window = Fluent:CreateWindow({
 -- 4. Dynamic Custom Icons: Register your own custom packs dynamically using Fluent.Icons.AddIcons.
 
 local Tabs = {
-    Main = Window:AddTab({ Title = "Main", Icon = "globe" }),
-    IconTest = Window:AddTab({ 
-        Title = "Icon Test", 
-        Icon = "gravity:star-fill",
-        Badge = { Title = "NEW", Color = Color3.fromHex("#ffe59e") }
+    Main = Window:AddTab({ Title = "Main", Icon = "globe", TitleColor = Color3.fromRGB(244, 244, 246) }),
+    SubDemo = Window:AddTab({
+        Title = "SubTabs",
+        Icon = "layers",
+        TitleColor = Color3.fromRGB(140, 207, 255),
+        Badge = { Title = "NEW", Color = Color3.fromHex("#8ccfff") }
     }),
-    Settings = Window:AddTab({ Title= "Settings", Icon = "gravity:gear" })
+    Settings = Window:AddTab({ Title = "Settings", Icon = "gravity:gear" })
 }
 
 local Options = Fluent.Options
@@ -65,6 +68,61 @@ do
     Window:Tag({
         Title = "TWVZ",
         Icon = "hat-glasses",
+    })
+
+    -- SubTabs Showcase
+    local SubTabs = Tabs.SubDemo:AddSubTabBar({
+        SubTabs = {
+            { Title = "Overview", Icon = "sparkles" },
+            { Title = "Rarities", Icon = "gem", TitleColor = Color3.fromRGB(255, 196, 143) },
+            { Title = "Actions", Icon = "zap", TitleColor = Color3.fromRGB(127, 220, 164) },
+        },
+        Default = "Overview",
+    })
+
+    local overviewSec = SubTabs.Overview:AddSection({ Title = "Colored Section", TitleColor = Color3.fromRGB(140, 207, 255) })
+    overviewSec:AddParagraph({
+        Title = "Custom Styled Paragraph",
+        TitleColor = Color3.fromRGB(255, 196, 143),
+        Content = "Supports custom TitleColor, ContentColor, and <font color=\"#8ccfff\">RichText</font>.",
+        ContentColor = Color3.fromRGB(190, 196, 210),
+    })
+
+    SubTabs.Rarities:AddDropdown("RarityFilter", {
+        Title = "Auto Keep Rarities",
+        Description = "Icon + custom color options with Select All / Deselect All.",
+        Multi = true,
+        Search = true,
+        Values = {
+            { Value = "Common", Label = "Common", Icon = "circle", Color = Color3.fromRGB(185, 190, 200) },
+            { Value = "Rare", Label = "Rare", Icon = "shield", Color = Color3.fromRGB(140, 207, 255) },
+            { Value = "Epic", Label = "Epic", Icon = "sparkles", Color = Color3.fromRGB(182, 156, 255) },
+            { Value = "Legendary", Label = "Legendary", Icon = "crown", Color = Color3.fromRGB(255, 196, 143) },
+            { Value = "Mythic", Label = "Mythic", Icon = "flame", Color = Color3.fromRGB(255, 126, 182) },
+        },
+        Default = { "Legendary", "Mythic" },
+    })
+
+    SubTabs.Actions:AddButton({
+        Title = "Primary Action",
+        Description = "Soft accent pill button",
+        Variant = "Primary",
+        Icon = "sparkles",
+        Callback = function()
+            Fluent:Notify({ Title = "Pluent", Content = "Primary action triggered!", Duration = 3 })
+        end,
+    })
+    SubTabs.Actions:AddButton({
+        Title = "Success Action",
+        Variant = "Success",
+        Icon = "check",
+        Callback = function() end,
+    })
+    SubTabs.Actions:AddButton({
+        Title = "Danger Action",
+        Variant = "Danger",
+        Icon = "trash-2",
+        Callback = function() end,
     })
 
     Tabs.Main:AddSection({ Title = "Default Section" })

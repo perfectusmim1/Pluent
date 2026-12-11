@@ -18,7 +18,7 @@ ProtectGui(GUI)
 NotificationModule:Init(GUI)
 
 local Library = {
-	Version = "0.0.2",
+	Version = "0.2.0",
 
 	OpenFrames = {},
 	Options = {},
@@ -121,7 +121,9 @@ function Library:CreateWindow(Config)
 		Parent = GUI,
 		Size = Config.Size,
 		Title = Config.Title,
+		TitleColor = Config.TitleColor,
 		SubTitle = Config.SubTitle,
+		SubTitleColor = Config.SubTitleColor,
 		SubTitlePosition = Config.SubTitlePosition,
 		TabWidth = Config.TabWidth,
 		TabStyle = Config.TabStyle,

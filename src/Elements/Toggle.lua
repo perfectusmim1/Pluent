@@ -19,11 +19,16 @@ function Element:New(Idx, Config)
 		Type = "Toggle",
 	}
 
-	local ToggleFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true)
-	ToggleFrame.DescLabel.Size = UDim2.new(1, -54, 0, 14)
+	local ToggleFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	ToggleFrame.DescLabel.Size = UDim2.new(1, -60, 0, 14)
 
 	Toggle.SetTitle = ToggleFrame.SetTitle
 	Toggle.SetDesc = ToggleFrame.SetDesc
+	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
+	Toggle.SetDescColor = ToggleFrame.SetDescColor
 
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -77,16 +82,16 @@ function Element:New(Idx, Config)
 		ToggleBorder.Transparency = Toggle.Value and 1 or 0
 		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
 		
-		local circlePos = Toggle.Value and 24 or 4
-		
+		local circlePos = Toggle.Value and 23 or 4
+
 		TweenService:Create(
 			ToggleCircle,
-			TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(16, 16) }
+			TweenInfo.new(0.28, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(17, 17) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
-			TweenInfo.new(0.25, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 			{ BackgroundTransparency = Toggle.Value and 0 or 1 }
 		):Play()
 

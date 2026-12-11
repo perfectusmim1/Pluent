@@ -55,8 +55,9 @@ function Notification:New(Config)
 	})
 
 	NewNotification.ContentLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold),
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
 		Text = Config.Content,
+		RichText = true,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -71,10 +72,11 @@ function Notification:New(Config)
 	})
 
 	NewNotification.SubContentLabel = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold),
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
 		Text = Config.SubContent,
-		TextColor3 = Color3.fromRGB(240, 240, 240),
-		TextSize = 14,
+		RichText = true,
+		TextColor3 = Color3.fromRGB(167, 167, 174),
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Size = UDim2.new(1, 0, 0, 14),
@@ -85,6 +87,16 @@ function Notification:New(Config)
 			TextColor3 = "SubText",
 		},
 	})
+
+	if Config.TitleColor then
+		Creator.ApplyCustomColor(NewNotification.Title, "TextColor3", Config.TitleColor, "Text")
+	end
+	if Config.ContentColor then
+		Creator.ApplyCustomColor(NewNotification.ContentLabel, "TextColor3", Config.ContentColor, "Text")
+	end
+	if Config.SubContentColor then
+		Creator.ApplyCustomColor(NewNotification.SubContentLabel, "TextColor3", Config.SubContentColor, "SubText")
+	end
 
 	NewNotification.LabelHolder = New("Frame", {
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -130,7 +142,7 @@ function Notification:New(Config)
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 12),
 		}),
 		New("UIStroke", {
 			Transparency = 0.5,

@@ -25,7 +25,7 @@ return function()
 		}),
 
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 14),
 		}),
 
 		New("Frame", {
@@ -37,7 +37,7 @@ return function()
 			},
 		}, {
 			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
+				CornerRadius = UDim.new(0, 14),
 			}),
 		}),
 
@@ -47,7 +47,7 @@ return function()
 			Size = UDim2.fromScale(1, 1),
 		}, {
 			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
+				CornerRadius = UDim.new(0, 14),
 			}),
 
 			New("UIGradient", {
@@ -67,7 +67,7 @@ return function()
 			BackgroundTransparency = 1,
 		}, {
 			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
+				CornerRadius = UDim.new(0, 14),
 			}),
 		}),
 
@@ -83,7 +83,7 @@ return function()
 			},
 		}, {
 			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
+				CornerRadius = UDim.new(0, 14),
 			}),
 		}),
 
@@ -93,7 +93,7 @@ return function()
 			ZIndex = 2,
 		}, {
 			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
+				CornerRadius = UDim.new(0, 14),
 			}),
 			New("UIStroke", {
 				Transparency = 0.5,

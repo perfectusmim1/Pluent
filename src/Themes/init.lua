@@ -1,6 +1,7 @@
 local Themes = {
 	Names = {
 		"Dark",
+		"Glacier",
 		"Darker",
 		"Light",
 		"Aqua",

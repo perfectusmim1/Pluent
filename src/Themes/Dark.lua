@@ -1,53 +1,61 @@
 return {
 	Name = "Dark",
-	Accent = Color3.fromRGB(0, 162, 255), -- Vibrant electric neon blue
+	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Glacier sky blue accent
 
-	AcrylicMain = Color3.fromRGB(32, 32, 35), -- Clean dark charcoal grey
-	AcrylicBorder = Color3.fromRGB(65, 65, 72), -- Subtle dark grey border
-	AcrylicGradient = ColorSequence.new(Color3.fromRGB(35, 35, 38), Color3.fromRGB(28, 28, 31)), -- Smooth vertical sheet gradient
-	AcrylicNoise = 0.96, -- Less visible grain for cleaner frosted glass
+	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
+	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(18, 18, 21), Color3.fromRGB(12, 12, 14)),
+	AcrylicNoise = 0.97,
 
-	TitleBarLine = Color3.fromRGB(55, 55, 62), -- Very subtle line separator
-	Tab = Color3.fromRGB(255, 255, 255),
+	TitleBarLine = Color3.fromRGB(33, 33, 39), -- Hairline separator (#1f1f1f / #212127)
+	Tab = Color3.fromRGB(238, 238, 242),
 
-	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
-	ElementBorder = Color3.fromRGB(68, 68, 76), -- More visible card border
-	InElementBorder = Color3.fromRGB(78, 78, 88),
-	ElementTransparency = 0.92, -- Slightly more opaque for visible card effect
+	Element = Color3.fromRGB(255, 255, 255), -- Tonal surface stepping over carbon canvas
+	ElementBorder = Color3.fromRGB(45, 45, 53), -- Soft hairline card stroke
+	InElementBorder = Color3.fromRGB(58, 58, 68),
+	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(180, 180, 190),
-	ToggleToggled = Color3.fromRGB(255, 255, 255),
+	ToggleSlider = Color3.fromRGB(145, 145, 158),
+	ToggleToggled = Color3.fromRGB(12, 14, 18),
 
-	SliderRail = Color3.fromRGB(60, 60, 68),
+	SliderRail = Color3.fromRGB(42, 42, 50),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
-	DropdownHolder = Color3.fromRGB(48, 48, 54),
-	DropdownBorder = Color3.fromRGB(58, 58, 66),
+	DropdownHolder = Color3.fromRGB(25, 25, 29), -- PasteBlox raised surface-2 (#1b1b1b)
+	DropdownBorder = Color3.fromRGB(50, 50, 60),
 	DropdownOption = Color3.fromRGB(255, 255, 255),
 
 	Keybind = Color3.fromRGB(255, 255, 255),
 
 	Input = Color3.fromRGB(255, 255, 255),
-	InputFocused = Color3.fromRGB(28, 28, 32),
-	InputIndicator = Color3.fromRGB(180, 180, 190),
+	InputFocused = Color3.fromRGB(22, 22, 26),
+	InputIndicator = Color3.fromRGB(120, 120, 134),
 
-	Dialog = Color3.fromRGB(45, 45, 52),
-	DialogHolder = Color3.fromRGB(38, 38, 44),
-	DialogHolderLine = Color3.fromRGB(50, 50, 58),
-	DialogButton = Color3.fromRGB(50, 50, 58),
-	DialogButtonBorder = Color3.fromRGB(68, 68, 76),
-	DialogBorder = Color3.fromRGB(65, 65, 72),
-	DialogInput = Color3.fromRGB(38, 38, 44),
-	DialogInputLine = Color3.fromRGB(180, 180, 190),
+	Dialog = Color3.fromRGB(26, 26, 30), -- Raised modal surface-2
+	DialogHolder = Color3.fromRGB(18, 18, 21),
+	DialogHolderLine = Color3.fromRGB(38, 38, 45),
+	DialogButton = Color3.fromRGB(36, 36, 42), -- Surface-3 pill button
+	DialogButtonBorder = Color3.fromRGB(58, 58, 68),
+	DialogBorder = Color3.fromRGB(52, 52, 62),
+	DialogInput = Color3.fromRGB(20, 20, 24),
+	DialogInputLine = Color3.fromRGB(120, 120, 134),
 
-	Text = Color3.fromRGB(255, 255, 255), -- Crisp high-visibility text
-	SubText = Color3.fromRGB(160, 160, 172), -- Refined silver subtext
+	Text = Color3.fromRGB(244, 244, 246), -- PasteBlox --pb-fg (#f4f4f4)
+	SubText = Color3.fromRGB(161, 161, 170), -- PasteBlox --pb-fg-muted (#a7a7a7)
 	Hover = Color3.fromRGB(255, 255, 255),
-	HoverChange = 0.03, -- Smooth, subtle change on hover
+	HoverChange = 0.035,
 
-	SidebarBackground = Color3.fromRGB(32, 32, 35), -- Same as AcrylicMain — matches TitleBar tone
-	ContentBackground = Color3.fromRGB(38, 38, 42), -- Slightly lighter than sidebar
+	SidebarBackground = Color3.fromRGB(15, 15, 17), -- Surface-1 sidebar (#0f0f11)
+	ContentBackground = Color3.fromRGB(19, 19, 22), -- Surface-1.5 content (#131316)
 
-	SecondaryContainer = Color3.fromRGB(27, 30, 43), -- Dark indigo for selected tab
-	OnSecondaryContainer = Color3.fromRGB(255, 255, 255),
+	SubTabBackground = Color3.fromRGB(14, 14, 16), -- Inset pill container
+	SubTabActive = Color3.fromRGB(36, 36, 42), -- Surface-3 active pill
+	SubTabBorder = Color3.fromRGB(44, 44, 52),
+
+	Success = Color3.fromRGB(52, 211, 153), -- PasteBlox --pb-ok (#34d399)
+	Danger = Color3.fromRGB(248, 113, 113), -- PasteBlox --pb-danger (#f87171)
+	Warning = Color3.fromRGB(245, 184, 61), -- PasteBlox --pb-warn (#f5b83d)
+
+	SecondaryContainer = Color3.fromRGB(28, 30, 38),
+	OnSecondaryContainer = Color3.fromRGB(244, 244, 246),
 }

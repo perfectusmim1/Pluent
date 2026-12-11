@@ -14,13 +14,83 @@ local Element = {}
 Element.__index = Element
 Element.__type = "Dropdown"
 
+-- Normalize flat values ("Forest") or rich option tables ({ Value, Label, Icon, Color, TextColor, IconColor })
+local function NormalizeOption(RawItem, Config)
+	if type(RawItem) == "table" then
+		local val = RawItem.Value
+		if val == nil then
+			val = RawItem.Id or RawItem.Name or RawItem.Label or RawItem.Title or tostring(RawItem)
+		end
+		local label = RawItem.Label or RawItem.Title or RawItem.Text or tostring(val)
+		local textColor = Creator.ResolveColor(RawItem.Color or RawItem.TextColor)
+		local iconColor = Creator.ResolveColor(RawItem.IconColor) or textColor
+		return {
+			Value = val,
+			Label = tostring(label),
+			Icon = RawItem.Icon,
+			Color = textColor,
+			IconColor = iconColor,
+			Raw = RawItem,
+		}
+	else
+		local val = RawItem
+		local textColor = Config.ValueColors and Creator.ResolveColor(Config.ValueColors[val]) or nil
+		local icon = Config.ValueIcons and Config.ValueIcons[val] or nil
+		local iconColor = (Config.ValueIconColors and Creator.ResolveColor(Config.ValueIconColors[val])) or textColor
+		return {
+			Value = val,
+			Label = tostring(val),
+			Icon = icon,
+			Color = textColor,
+			IconColor = iconColor,
+			Raw = RawItem,
+		}
+	end
+end
+
+local function ApplyIconToImageLabel(ImgLabel, IconName)
+	if not ImgLabel then return false end
+	if not IconName or IconName == "" then
+		ImgLabel.Image = ""
+		ImgLabel.Visible = false
+		return false
+	end
+
+	local IconLabel = Icons.Icon2(IconName)
+	if IconLabel then
+		local isAsset = typeof(IconLabel) == "string" and string.find(IconLabel, "rbxassetid://")
+		if isAsset then
+			ImgLabel.Image = IconLabel
+			ImgLabel.ImageRectSize = Vector2.new(0, 0)
+			ImgLabel.ImageRectOffset = Vector2.new(0, 0)
+		else
+			ImgLabel.Image = IconLabel[1] or ""
+			if IconLabel[2] then
+				ImgLabel.ImageRectSize = IconLabel[2].ImageRectSize or Vector2.new(0, 0)
+				ImgLabel.ImageRectOffset = IconLabel[2].ImageRectPosition or Vector2.new(0, 0)
+			else
+				ImgLabel.ImageRectSize = Vector2.new(0, 0)
+				ImgLabel.ImageRectOffset = Vector2.new(0, 0)
+			end
+		end
+		ImgLabel.Visible = ImgLabel.Image ~= ""
+		return ImgLabel.Visible
+	end
+
+	ImgLabel.Image = ""
+	ImgLabel.Visible = false
+	return false
+end
+
 function Element:New(Idx, Config)
 	local Library = self.Library
 
 	local Dropdown = {
-		Values = Config.Values,
-		Value = Config.Default,
-		Multi = Config.Multi,
+		Values = Config.Values or {},
+		NormalizedValues = {},
+		OptionByValue = {},
+		Value = Config.Multi and {} or Config.Default,
+		Multi = Config.Multi == true,
 		Buttons = {},
 		Opened = false,
 		SearchFilter = "",
@@ -29,21 +99,28 @@ function Element:New(Idx, Config)
 	}
 
 	local SearchEnabled = Config.Search == true
+	local ShowSelectActions = Dropdown.Multi and (Config.AllowSelectAll ~= false)
 
-	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false)
-	DropdownFrame.DescLabel.Size = UDim2.new(1, -170, 0, 14)
+	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	DropdownFrame.DescLabel.Size = UDim2.new(1, -180, 0, 14)
 
 	Dropdown.SetTitle = DropdownFrame.SetTitle
 	Dropdown.SetDesc = DropdownFrame.SetDesc
+	Dropdown.SetTitleColor = DropdownFrame.SetTitleColor
+	Dropdown.SetDescColor = DropdownFrame.SetDescColor
 
 	local DropdownDisplay = New("TextLabel", {
-		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
-		Text = "Value",
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
+		Text = "--",
+		RichText = true,
 		TextColor3 = Color3.fromRGB(240, 240, 240),
-		TextSize = 15,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, -30, 0, 14),
-		Position = UDim2.new(0, 8, 0.5, 0),
+		Size = UDim2.new(1, -32, 0, 16),
+		Position = UDim2.new(0, 10, 0.5, 0),
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
@@ -55,137 +132,188 @@ function Element:New(Idx, Config)
 
 	local DropdownIco = New("ImageLabel", {
 		Image = "rbxassetid://10709790948",
-		Size = UDim2.fromOffset(16, 16),
+		Size = UDim2.fromOffset(15, 15),
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.new(1, -8, 0.5, 0),
+		Position = UDim2.new(1, -9, 0.5, 0),
 		BackgroundTransparency = 1,
 		ThemeTag = {
 			ImageColor3 = "SubText",
 		},
 	})
 
+	local DropdownInnerStroke = New("UIStroke", {
+		Transparency = 0.45,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		ThemeTag = {
+			Color = "InElementBorder",
+		},
+	})
+
 	local DropdownInner = New("TextButton", {
-		Size = UDim2.fromOffset(160, 30),
-		Position = UDim2.new(1, -10, 0.5, 0),
+		Size = UDim2.fromOffset(164, 32),
+		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.9,
+		BackgroundTransparency = 0.92,
 		Parent = DropdownFrame.Frame,
+		Text = "",
 		ThemeTag = {
 			BackgroundColor3 = "DropdownFrame",
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 10),
 		}),
-		New("UIStroke", {
-			Transparency = 0.5,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			ThemeTag = {
-				Color = "InElementBorder",
-			},
-		}),
+		DropdownInnerStroke,
 		DropdownIco,
 		DropdownDisplay,
 	})
 
+	Creator.AttachPressable(DropdownInner, { PressScale = 0.975 })
+	Creator.AddSignal(DropdownInner.MouseEnter, function()
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.2 }, Creator.Motion.Fast)
+	end)
+	Creator.AddSignal(DropdownInner.MouseLeave, function()
+		if not Dropdown.Opened then
+			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+		end
+	end)
+
 	local DropdownListLayout = New("UIListLayout", {
 		Padding = UDim.new(0, 3),
+		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
 
 	local DropdownScrollFrame = New("ScrollingFrame", {
-		Size = UDim2.new(1, -5, 1, -10),
-		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 1, -12),
+		Position = UDim2.fromOffset(5, 6),
 		BackgroundTransparency = 1,
+		ClipsDescendants = true,
 		BottomImage = "rbxassetid://6889812791",
 		MidImage = "rbxassetid://6889812721",
 		TopImage = "rbxassetid://6276641225",
 		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
-		ScrollBarImageTransparency = 0.95,
-		ScrollBarThickness = 4,
+		ScrollBarImageTransparency = 0.85,
+		ScrollBarThickness = 3,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromScale(0, 0),
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ZIndex = 22,
 	}, {
 		DropdownListLayout,
+		New("UIPadding", {
+			PaddingRight = UDim.new(0, 4),
+			PaddingTop = UDim.new(0, 1),
+			PaddingBottom = UDim.new(0, 2),
+		}),
 	})
 
+	-- Clipped content card (prevents ANY item/hover/focus overflow outside bounds!)
 	local DropdownHolderFrame = New("Frame", {
-		Size = UDim2.fromScale(1, 0.6),
+		Size = UDim2.fromScale(1, 1),
+		ClipsDescendants = true,
+		ZIndex = 21,
 		ThemeTag = {
 			BackgroundColor3 = "DropdownHolder",
 		},
 	}, {
 		DropdownScrollFrame,
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 8),
+			CornerRadius = UDim.new(0, 12),
 		}),
 		New("UIStroke", {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = 1,
+			Transparency = 0.2,
 			ThemeTag = {
 				Color = "DropdownBorder",
 			},
 		}),
-		New("ImageLabel", {
-			BackgroundTransparency = 1,
-			Image = "http://www.roblox.com/asset/?id=5554236805",
-			ScaleType = Enum.ScaleType.Slice,
-			SliceCenter = Rect.new(23, 23, 277, 277),
-			Size = UDim2.fromScale(1, 1) + UDim2.fromOffset(30, 30),
-			Position = UDim2.fromOffset(-15, -15),
-			ImageColor3 = Color3.fromRGB(0, 0, 0),
-			ImageTransparency = 0.1,
-		}),
+	})
+
+	-- Soft drop shadow kept OUTSIDE the clipped content card so shadow stays visible while content stays strictly clipped
+	local DropdownShadow = New("ImageLabel", {
+		BackgroundTransparency = 1,
+		Image = "http://www.roblox.com/asset/?id=5554236805",
+		ScaleType = Enum.ScaleType.Slice,
+		SliceCenter = Rect.new(23, 23, 277, 277),
+		Size = UDim2.fromScale(1, 1) + UDim2.fromOffset(32, 32),
+		Position = UDim2.fromOffset(-16, -16),
+		ImageColor3 = Color3.fromRGB(0, 0, 0),
+		ImageTransparency = 0.25,
+		ZIndex = 20,
+	})
+
+	local DropdownScale = New("UIScale", {
+		Scale = 0.94,
 	})
 
 	local DropdownHolderCanvas = New("Frame", {
 		BackgroundTransparency = 1,
-		Size = UDim2.fromOffset(170, 300),
+		Size = UDim2.fromOffset(190, 200),
 		Parent = self.Library.GUI,
 		Visible = false,
+		ZIndex = 20,
 	}, {
+		DropdownScale,
+		DropdownShadow,
 		DropdownHolderFrame,
-		New("UISizeConstraint", {
-			MinSize = Vector2.new(170, 0),
-		}),
 	})
 	table.insert(Library.OpenFrames, DropdownHolderCanvas)
+	Library._OpenDropdowns = Library._OpenDropdowns or {}
+	table.insert(Library._OpenDropdowns, Dropdown)
 
-	local SearchFrame
+	local TopContentY = 6
 	local SearchBox
 
 	if SearchEnabled then
 		local SearchIcon = New("ImageLabel", {
 			Image = "rbxassetid://10734943674",
-			Size = UDim2.fromOffset(16, 16),
+			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(0, 10, 0.5, 0),
 			AnchorPoint = Vector2.new(0, 0.5),
 			BackgroundTransparency = 1,
+			ZIndex = 24,
 			ThemeTag = {
 				ImageColor3 = "SubText",
 			},
 		})
 
 		SearchBox = New("TextBox", {
-			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+			FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium, Enum.FontStyle.Normal),
 			Text = "",
 			PlaceholderText = "Search...",
-			TextColor3 = Color3.fromRGB(200, 200, 200),
-			PlaceholderColor3 = Color3.fromRGB(150, 150, 150),
-			TextSize = 16,
+			TextColor3 = Color3.fromRGB(240, 240, 240),
+			PlaceholderColor3 = Color3.fromRGB(145, 145, 155),
+			TextSize = 14,
 			TextXAlignment = Enum.TextXAlignment.Left,
-			Size = UDim2.new(1, -38, 1, 0),
-			Position = UDim2.fromOffset(34, 0),
+			Size = UDim2.new(1, -34, 1, 0),
+			Position = UDim2.fromOffset(30, 0),
 			BackgroundTransparency = 1,
 			ClearTextOnFocus = false,
+			ClipsDescendants = true,
+			ZIndex = 24,
 			ThemeTag = {
 				TextColor3 = "Text",
 				PlaceholderColor3 = "SubText",
 			},
 		})
 
-		SearchFrame = New("Frame", {
-			Size = UDim2.new(1, -10, 0, 30),
-			Position = UDim2.fromOffset(5, 5),
-			BackgroundTransparency = 0.9,
+		local SearchStroke = New("UIStroke", {
+			Transparency = 0.5,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			ThemeTag = {
+				Color = "InElementBorder",
+			},
+		})
+
+		New("Frame", {
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, TopContentY),
+			BackgroundTransparency = 0.92,
+			ClipsDescendants = true,
+			ZIndex = 23,
 			Parent = DropdownHolderFrame,
 			ThemeTag = {
 				BackgroundColor3 = "DropdownFrame",
@@ -194,74 +322,207 @@ function Element:New(Idx, Config)
 			New("UICorner", {
 				CornerRadius = UDim.new(0, 8),
 			}),
-			New("UIStroke", {
-				Transparency = 0.5,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				ThemeTag = {
-					Color = "InElementBorder",
-				},
-			}),
+			SearchStroke,
 			SearchIcon,
 			SearchBox,
 		})
 
-		DropdownScrollFrame.Size = UDim2.new(1, -5, 1, -45)
-		DropdownScrollFrame.Position = UDim2.fromOffset(5, 40)
+		Creator.AddSignal(SearchBox.Focused, function()
+			Creator.OverrideTag(SearchStroke, { Color = "Accent" })
+			Creator.Tween(SearchStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
+		end)
+		Creator.AddSignal(SearchBox.FocusLost, function()
+			Creator.OverrideTag(SearchStroke, { Color = "InElementBorder" })
+			Creator.Tween(SearchStroke, { Transparency = 0.5 }, Creator.Motion.Fast)
+		end)
+
+		TopContentY = TopContentY + 36
+	end
+
+	-- Select All / Deselect All Action Bar (pinned at the top of Multi dropdowns)
+	if ShowSelectActions then
+		local ActionsHolder = New("Frame", {
+			Name = "SelectActionsBar",
+			Size = UDim2.new(1, -12, 0, 28),
+			Position = UDim2.fromOffset(6, TopContentY),
+			BackgroundTransparency = 1,
+			ZIndex = 23,
+			Parent = DropdownHolderFrame,
+		})
+
+		local function MakeActionPill(Name, LabelText, IconName, ThemeColorKey, PosXScale, PosXOffset, OnClick)
+			local IconObj = Icons.Image({
+				Icon = IconName,
+				Size = UDim2.fromOffset(12, 12),
+				Colors = { ThemeColorKey },
+			})
+			IconObj.IconFrame.ZIndex = 25
+
+			local PillStroke = New("UIStroke", {
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+				Thickness = 1,
+				Transparency = 0.55,
+				ThemeTag = {
+					Color = ThemeColorKey,
+				},
+			})
+
+			local PillLabel = New("TextLabel", {
+				Text = LabelText,
+				FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+				TextSize = 12,
+				BackgroundTransparency = 1,
+				Size = UDim2.fromScale(0, 0),
+				AutomaticSize = Enum.AutomaticSize.XY,
+				ZIndex = 25,
+				ThemeTag = {
+					TextColor3 = ThemeColorKey,
+				},
+			})
+
+			local PillBtn = New("TextButton", {
+				Name = Name,
+				Size = UDim2.new(0.5, -3, 1, 0),
+				Position = UDim2.new(PosXScale, PosXOffset, 0, 0),
+				BackgroundTransparency = 0.87,
+				Text = "",
+				ZIndex = 24,
+				Parent = ActionsHolder,
+				ThemeTag = {
+					BackgroundColor3 = ThemeColorKey,
+				},
+			}, {
+				New("UICorner", {
+					CornerRadius = UDim.new(0, 8),
+				}),
+				PillStroke,
+				New("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = Enum.HorizontalAlignment.Center,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					Padding = UDim.new(0, 4),
+				}),
+				IconObj.IconFrame,
+				PillLabel,
+			})
+
+			Creator.AttachPressable(PillBtn, { PressScale = 0.95 })
+			Creator.AddSignal(PillBtn.MouseEnter, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseLeave, function()
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
+				Creator.Tween(PillStroke, { Transparency = 0.55 }, Creator.Motion.Fast)
+			end)
+			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
+
+			return PillBtn
+		end
+
+		MakeActionPill("SelectAllBtn", "Select All", "check-check", "Success", 0, 0, function()
+			Dropdown:SelectAll(true)
+		end)
+		MakeActionPill("DeselectAllBtn", "Deselect All", "x", "Danger", 0.5, 3, function()
+			Dropdown:DeselectAll(true)
+		end)
+
+		TopContentY = TopContentY + 34
+	end
+
+	DropdownScrollFrame.Position = UDim2.fromOffset(5, TopContentY)
+	DropdownScrollFrame.Size = UDim2.new(1, -10, 1, -(TopContentY + 6))
+
+	local ListSizeX = 190
+	local VisibleCount = 0
+
+	local function GetViewportSize()
+		local cam = workspace.CurrentCamera or Camera
+		return (cam and cam.ViewportSize) or Vector2.new(1280, 720)
 	end
 
 	local function RecalculateListPosition()
-		local Add = 0
-		if Camera.ViewportSize.Y - DropdownInner.AbsolutePosition.Y < DropdownHolderCanvas.AbsoluteSize.Y - 5 then
-			Add = DropdownHolderCanvas.AbsoluteSize.Y
-				- 5
-				- (Camera.ViewportSize.Y - DropdownInner.AbsolutePosition.Y)
-				+ 40
+		local vp = GetViewportSize()
+		local innerPos = DropdownInner.AbsolutePosition
+		local innerSize = DropdownInner.AbsoluteSize
+		local menuW = DropdownHolderCanvas.Size.X.Offset
+		local menuH = DropdownHolderCanvas.Size.Y.Offset
+
+		-- Align right edges with the trigger button when menu is wider, clamp inside screen bounds
+		local targetX = innerPos.X + innerSize.X - menuW
+		targetX = math.clamp(targetX, 8, math.max(8, vp.X - menuW - 8))
+
+		-- Prefer opening directly below the trigger; flip above if not enough space below
+		local belowY = innerPos.Y + innerSize.Y + 6
+		local aboveY = innerPos.Y - menuH - 6
+		local targetY = belowY
+		if belowY + menuH > vp.Y - 8 then
+			if aboveY >= 8 then
+				targetY = aboveY
+			else
+				targetY = math.clamp(vp.Y - menuH - 8, 8, math.max(8, vp.Y - menuH - 8))
+			end
 		end
-		DropdownHolderCanvas.Position =
-			UDim2.fromOffset(DropdownInner.AbsolutePosition.X - 1, DropdownInner.AbsolutePosition.Y - 5 - Add)
+
+		DropdownHolderCanvas.Position = UDim2.fromOffset(targetX, targetY)
 	end
 
-	local ListSizeX = 0
-	local VisibleCount = #Dropdown.Values
-	local SearchHeightOffset = SearchEnabled and 40 or 0
-
 	local function RecalculateListSize()
-		if VisibleCount > 10 then
-			DropdownHolderCanvas.Size = UDim2.fromOffset(ListSizeX, 392 + SearchHeightOffset)
-		else
-			DropdownHolderCanvas.Size = UDim2.fromOffset(ListSizeX, DropdownListLayout.AbsoluteContentSize.Y + 10 + SearchHeightOffset)
-		end
+		local vp = GetViewportSize()
+		local minW = math.max(ShowSelectActions and 206 or 176, DropdownInner.AbsoluteSize.X)
+		local maxW = Config.MaxWidth or math.min(340, math.max(minW, vp.X - 24))
+		local clampedW = math.clamp(ListSizeX, minW, maxW)
+
+		local maxListHeight = Config.MaxHeight or math.min(260, math.max(130, math.floor(vp.Y * 0.44)))
+		local contentH = math.max(32, DropdownListLayout.AbsoluteContentSize.Y + 6)
+		local listAreaH = math.min(contentH, maxListHeight)
+		local totalH = TopContentY + listAreaH + 6
+		totalH = math.min(totalH, math.max(120, vp.Y - 24))
+
+		DropdownHolderCanvas.Size = UDim2.fromOffset(clampedW, totalH)
+		RecalculateListPosition()
 	end
 
 	local function RecalculateCanvasSize()
-		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, DropdownListLayout.AbsoluteContentSize.Y)
+		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, DropdownListLayout.AbsoluteContentSize.Y + 4)
 	end
 
-	RecalculateListPosition()
 	RecalculateListSize()
 
-	Creator.AddSignal(DropdownInner:GetPropertyChangedSignal("AbsolutePosition"), RecalculateListPosition)
+	Creator.AddSignal(DropdownInner:GetPropertyChangedSignal("AbsolutePosition"), function()
+		if Dropdown.Opened then
+			RecalculateListPosition()
+		end
+	end)
 	Creator.AddSignal(DropdownListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
 		RecalculateCanvasSize()
 		RecalculateListSize()
 	end)
 
 	Creator.AddSignal(DropdownInner.MouseButton1Click, function()
-		Dropdown:Open()
+		if Dropdown.Opened then
+			Dropdown:Close()
+		else
+			Dropdown:Open()
+		end
 	end)
 
 	Creator.AddSignal(UserInputService.InputBegan, function(Input)
+		if not Dropdown.Opened then return end
 		if
 			Input.UserInputType == Enum.UserInputType.MouseButton1
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
-			local AbsPos, AbsSize = DropdownHolderFrame.AbsolutePosition, DropdownHolderFrame.AbsoluteSize
-			if
-				Mouse.X < AbsPos.X
-				or Mouse.X > AbsPos.X + AbsSize.X
-				or Mouse.Y < (AbsPos.Y - 20 - 1)
-				or Mouse.Y > AbsPos.Y + AbsSize.Y
-			then
+			local pos = Input.Position
+			local clickX, clickY = pos.X, pos.Y
+			-- Check both the menu card and the trigger button so clicking trigger toggles cleanly
+			local mPos, mSize = DropdownHolderFrame.AbsolutePosition, DropdownHolderFrame.AbsoluteSize
+			local tPos, tSize = DropdownInner.AbsolutePosition, DropdownInner.AbsoluteSize
+
+			local inMenu = clickX >= mPos.X and clickX <= mPos.X + mSize.X and clickY >= mPos.Y and clickY <= mPos.Y + mSize.Y
+			local inTrigger = clickX >= tPos.X and clickX <= tPos.X + tSize.X and clickY >= tPos.Y and clickY <= tPos.Y + tSize.Y
+
+			if not inMenu and not inTrigger then
 				Dropdown:Close()
 			end
 		end
@@ -275,25 +536,61 @@ function Element:New(Idx, Config)
 	end
 
 	local ScrollFrame = self.ScrollFrame
+	local OpenToken = 0
+
 	function Dropdown:Open()
+		OpenToken = OpenToken + 1
+		-- Close other open dropdown menus cleanly
+		for _, otherDrop in next, Library._OpenDropdowns or {} do
+			if otherDrop and otherDrop ~= Dropdown and otherDrop.Opened then
+				otherDrop:Close()
+			end
+		end
+
 		Dropdown.Opened = true
-		ScrollFrame.ScrollingEnabled = false
-		DropdownHolderCanvas.Visible = true
+		if ScrollFrame then
+			ScrollFrame.ScrollingEnabled = false
+		end
+		RecalculateCanvasSize()
+		RecalculateListSize()
+
 		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
-		TweenService:Create(
-			DropdownHolderFrame,
-			TweenInfo.new(0.2, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-			{ Size = UDim2.fromScale(1, 1) }
-		):Play()
-		
+		DropdownScale.Scale = 0.93
+		DropdownHolderCanvas.Visible = true
+
+		Creator.Tween(DropdownScale, { Scale = 1 }, Creator.Motion.Smooth)
+		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
 	end
 
 	function Dropdown:Close()
+		if not Dropdown.Opened then return end
+		OpenToken = OpenToken + 1
+		local myToken = OpenToken
+
 		Dropdown.Opened = false
-		ScrollFrame.ScrollingEnabled = true
-		DropdownHolderFrame.Size = UDim2.fromScale(1, 0.6)
-		DropdownHolderCanvas.Visible = false
-		if SearchEnabled then
+		if ScrollFrame then
+			ScrollFrame.ScrollingEnabled = true
+		end
+
+		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
+		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+
+		local closeTween = Creator.Tween(DropdownScale, { Scale = 0.94 }, Creator.Motion.Exit)
+		if closeTween then
+			closeTween.Completed:Connect(function()
+				if myToken == OpenToken and not Dropdown.Opened then
+					DropdownHolderCanvas.Visible = false
+				end
+			end)
+		else
+			DropdownHolderCanvas.Visible = false
+		end
+
+		if SearchEnabled and SearchBox then
 			SearchBox.Text = ""
 			Dropdown.SearchFilter = ""
 			Dropdown:ApplySearch()
@@ -301,35 +598,77 @@ function Element:New(Idx, Config)
 	end
 
 	function Dropdown:Display()
-		local Values = Dropdown.Values
 		local Str = ""
 
-		if Config.Multi then
-			for Idx, Value in next, Values do
-				if Dropdown.Value[Value] then
-					Str = Str .. Value .. ", "
+		if Dropdown.Multi then
+			local Labels = {}
+			for _, Option in ipairs(Dropdown.NormalizedValues) do
+				if Dropdown.Value[Option.Value] then
+					table.insert(Labels, Option.Label)
 				end
 			end
-			Str = Str:sub(1, #Str - 2)
+			Str = table.concat(Labels, ", ")
+			DropdownDisplay.Text = (Str == "" and "--" or Str)
+			Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
 		else
-			Str = Dropdown.Value or ""
+			local SelectedOption = Dropdown.Value ~= nil and Dropdown.OptionByValue[Dropdown.Value] or nil
+			if SelectedOption then
+				DropdownDisplay.Text = SelectedOption.Label
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", SelectedOption.Color, "Text")
+			else
+				Str = Dropdown.Value ~= nil and tostring(Dropdown.Value) or ""
+				DropdownDisplay.Text = (Str == "" and "--" or Str)
+				Creator.ApplyCustomColor(DropdownDisplay, "TextColor3", nil, "Text")
+			end
 		end
-
-		DropdownDisplay.Text = (Str == "" and "--" or Str)
 	end
 
 	function Dropdown:GetActiveValues()
-		if Config.Multi then
+		if Dropdown.Multi then
 			local T = {}
-
 			for Value, Bool in next, Dropdown.Value do
-				table.insert(T, Value)
+				if Bool then
+					table.insert(T, Value)
+				end
 			end
-
 			return T
 		else
-			return Dropdown.Value and 1 or 0
+			return Dropdown.Value ~= nil and 1 or 0
 		end
+	end
+
+	function Dropdown:SelectAll(RespectFilter)
+		if not Dropdown.Multi then return end
+		for Button, Table in next, Dropdown.Buttons do
+			if not RespectFilter or Button.Visible then
+				Dropdown.Value[Table.Value] = true
+			end
+		end
+		for _, ButtonTable in next, Dropdown.Buttons do
+			ButtonTable:UpdateButton()
+		end
+		Dropdown:Display()
+		Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+		Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+	end
+
+	function Dropdown:DeselectAll(RespectFilter)
+		if not Dropdown.Multi then return end
+		if RespectFilter and SearchEnabled and Dropdown.SearchFilter ~= "" then
+			for Button, Table in next, Dropdown.Buttons do
+				if Button.Visible then
+					Dropdown.Value[Table.Value] = nil
+				end
+			end
+		else
+			Dropdown.Value = {}
+		end
+		for _, ButtonTable in next, Dropdown.Buttons do
+			ButtonTable:UpdateButton()
+		end
+		Dropdown:Display()
+		Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+		Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
 	end
 
 	function Dropdown:BuildDropdownList()
@@ -338,6 +677,8 @@ function Element:New(Idx, Config)
 		end
 
 		Dropdown.Buttons = {}
+		Dropdown.NormalizedValues = {}
+		Dropdown.OptionByValue = {}
 
 		if Dropdown.NoResultsLabel then
 			Dropdown.NoResultsLabel:Destroy()
@@ -346,17 +687,27 @@ function Element:New(Idx, Config)
 
 		local Count = 0
 		local MaxLabelWidth = 0
+		local AnyHasIcon = false
 
-		for Idx, Value in next, Dropdown.Values do
+		for IdxKey, RawItem in ipairs(Dropdown.Values) do
+			local Option = NormalizeOption(RawItem, Config)
+			table.insert(Dropdown.NormalizedValues, Option)
+			Dropdown.OptionByValue[Option.Value] = Option
+			if Option.Icon then
+				AnyHasIcon = true
+			end
+
 			local Table = {
-				Value = Value,
-				Selected = false
+				Value = Option.Value,
+				Label = Option.Label,
+				Option = Option,
+				Selected = false,
 			}
 
 			Count = Count + 1
 			local CurrentCount = Count
 
-			local Button, ButtonLabel, ButtonSelector
+			local Button, ButtonLabel, ButtonSelector, OptionIcon
 			local Cache
 
 			if CurrentCount <= #Dropdown.ButtonPool then
@@ -364,93 +715,119 @@ function Element:New(Idx, Config)
 				Button = Cache.Button
 				ButtonLabel = Cache.Label
 				ButtonSelector = Cache.Selector
-				
+				OptionIcon = Cache.OptionIcon
+
 				Button.Visible = true
-				ButtonLabel.Text = Value
+				Button.LayoutOrder = CurrentCount
+				ButtonLabel.Text = Option.Label
 			else
 				local CheckIcon = Icons.Image({
 					Icon = "check",
-					Size = UDim2.fromOffset(14, 14),
+					Size = UDim2.fromOffset(13, 13),
 					Colors = { "Accent" },
 				})
 				ButtonSelector = CheckIcon.IconFrame
 				ButtonSelector.Name = "ButtonSelector"
-				ButtonSelector.Position = UDim2.new(0, 8, 0.5, 0)
+				ButtonSelector.Position = UDim2.new(0, 9, 0.5, 0)
 				ButtonSelector.AnchorPoint = Vector2.new(0, 0.5)
+				ButtonSelector.ZIndex = 24
+
+				OptionIcon = New("ImageLabel", {
+					Name = "OptionIcon",
+					Size = UDim2.fromOffset(15, 15),
+					Position = UDim2.new(0, 28, 0.5, 0),
+					AnchorPoint = Vector2.new(0, 0.5),
+					BackgroundTransparency = 1,
+					Visible = false,
+					ZIndex = 24,
+					ThemeTag = {
+						ImageColor3 = "SubText",
+					},
+				})
 
 				ButtonLabel = New("TextLabel", {
-					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold),
-					Text = Value,
-					TextColor3 = Color3.fromRGB(200, 200, 200),
-					TextSize = 15,
+					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
+					Text = Option.Label,
+					RichText = true,
+					TextColor3 = Color3.fromRGB(235, 235, 240),
+					TextSize = 14,
 					TextXAlignment = Enum.TextXAlignment.Left,
+					TextTruncate = Enum.TextTruncate.AtEnd,
 					BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-					AutomaticSize = Enum.AutomaticSize.Y,
 					BackgroundTransparency = 1,
-					Size = UDim2.new(1, -36, 1, 0),
+					Size = UDim2.new(1, -38, 1, 0),
 					Position = UDim2.fromOffset(30, 0),
 					Name = "ButtonLabel",
+					ZIndex = 24,
 					ThemeTag = { TextColor3 = "Text" },
 				})
 
 				Button = New("TextButton", {
-					Size = UDim2.new(1, -5, 0, 32),
+					Size = UDim2.new(1, -2, 0, 32),
 					BackgroundTransparency = 1,
+					ClipsDescendants = true,
+					LayoutOrder = CurrentCount,
 					ZIndex = 23,
 					Text = "",
 					Parent = DropdownScrollFrame,
 					ThemeTag = { BackgroundColor3 = "DropdownOption" },
 				}, {
 					ButtonSelector,
+					OptionIcon,
 					ButtonLabel,
-					New("UICorner", { CornerRadius = UDim.new(0, 6) }),
+					New("UICorner", { CornerRadius = UDim.new(0, 8) }),
 				})
 
-				local BackMotor, SetBackTransparency = Creator.SpringMotor(1, Button, "BackgroundTransparency")
-				local SelMotor, SetSelTransparency = Creator.SpringMotor(1, ButtonSelector, "ImageTransparency")
+				Creator.AttachPressable(Button, { PressScale = 0.98 })
+
+				local BackMotor, SetBackTransparency = Creator.SpringMotor(1, Button, "BackgroundTransparency", true)
+				local SelMotor, SetSelTransparency = Creator.SpringMotor(1, ButtonSelector, "ImageTransparency", true)
 
 				Creator.AddSignal(Button.MouseEnter, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.85 or 0.89)
+					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
 				end)
 				Creator.AddSignal(Button.MouseLeave, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.89 or 1)
+					SetBackTransparency(CurrentTable.Selected and 0.90 or 1)
 				end)
 				Creator.AddSignal(Button.MouseButton1Down, function()
-					SetBackTransparency(0.92)
+					SetBackTransparency(0.84)
 				end)
 				Creator.AddSignal(Button.MouseButton1Up, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.85 or 0.89)
+					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
 				end)
 
-				ButtonLabel.InputBegan:Connect(function(Input)
-					if Input.UserInputType == Enum.UserInputType.MouseButton1 or Input.UserInputType == Enum.UserInputType.Touch then
-						local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-						local CurrentValue = CurrentTable.Value
-						local Try = not CurrentTable.Selected
+				Creator.AddSignal(Button.MouseButton1Click, function()
+					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
+					local CurrentValue = CurrentTable.Value
+					local Try = not CurrentTable.Selected
 
-						if Dropdown:GetActiveValues() == 1 and not Try and not Config.AllowNull then
-						else
-							if Config.Multi then
-								CurrentTable.Selected = Try
-								Dropdown.Value[CurrentValue] = CurrentTable.Selected and true or nil
-							else
-								CurrentTable.Selected = Try
-								Dropdown.Value = CurrentTable.Selected and CurrentValue or nil
+					if not Dropdown.Multi and Dropdown:GetActiveValues() == 1 and not Try and not Config.AllowNull then
+						return
+					end
 
-								for _, OtherButton in next, Dropdown.Buttons do
-									OtherButton:UpdateButton()
-								end
-							end
+					if Dropdown.Multi then
+						CurrentTable.Selected = Try
+						Dropdown.Value[CurrentValue] = CurrentTable.Selected and true or nil
+					else
+						CurrentTable.Selected = Try
+						Dropdown.Value = CurrentTable.Selected and CurrentValue or nil
 
-							CurrentTable:UpdateButton()
-							Dropdown:Display()
-
-							Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
-							Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+						for _, OtherButton in next, Dropdown.Buttons do
+							OtherButton:UpdateButton()
 						end
+					end
+
+					CurrentTable:UpdateButton()
+					Dropdown:Display()
+
+					Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
+					Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
+
+					if not Dropdown.Multi and Config.CloseOnSelect ~= false then
+						Dropdown:Close()
 					end
 				end)
 
@@ -458,35 +835,58 @@ function Element:New(Idx, Config)
 					Button = Button,
 					Label = ButtonLabel,
 					Selector = ButtonSelector,
+					OptionIcon = OptionIcon,
 					SetBackTransparency = SetBackTransparency,
 					SetSelTransparency = SetSelTransparency,
 				}
 				Dropdown.ButtonPool[CurrentCount] = Cache
 			end
 
+			-- Apply option icon & custom colors
+			local HasItemIcon = ApplyIconToImageLabel(OptionIcon, Option.Icon)
+			if HasItemIcon then
+				ButtonLabel.Position = UDim2.fromOffset(50, 0)
+				ButtonLabel.Size = UDim2.new(1, -58, 1, 0)
+			else
+				ButtonLabel.Position = UDim2.fromOffset(30, 0)
+				ButtonLabel.Size = UDim2.new(1, -38, 1, 0)
+			end
+
 			Cache.Table = Table
 
-			if ButtonLabel.TextBounds.X > MaxLabelWidth then
-				MaxLabelWidth = ButtonLabel.TextBounds.X
+			local estWidth = math.max(ButtonLabel.TextBounds.X, #Option.Label * 7.5)
+			if estWidth > MaxLabelWidth then
+				MaxLabelWidth = estWidth
 			end
 
 			function Table:UpdateButton()
 				local CurrentValue = Table.Value
-				if Config.Multi then
-					Table.Selected = Dropdown.Value[CurrentValue]
-					Cache.SetBackTransparency(Table.Selected and 0.89 or 1)
+				if Dropdown.Multi then
+					Table.Selected = Dropdown.Value[CurrentValue] == true
+					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
 				else
-					Table.Selected = Dropdown.Value == CurrentValue
-					Cache.SetBackTransparency(Table.Selected and 0.89 or 1)
+					Table.Selected = (Dropdown.Value == CurrentValue)
+					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
 				end
 
-				Creator.OverrideTag(Cache.Label, { TextColor3 = Table.Selected and "Accent" or "Text" })
+				if Table.Option.Color then
+					Creator.ApplyCustomColor(Cache.Label, "TextColor3", Table.Option.Color, "Text")
+				else
+					Creator.ApplyCustomColor(Cache.Label, "TextColor3", nil, Table.Selected and "Accent" or "Text")
+				end
+
+				if Cache.OptionIcon and Cache.OptionIcon.Visible then
+					if Table.Option.IconColor then
+						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", Table.Option.IconColor, "SubText")
+					else
+						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", nil, Table.Selected and "Accent" or "SubText")
+					end
+				end
+
 				Cache.SetSelTransparency(Table.Selected and 0 or 1)
 			end
 
 			Table:UpdateButton()
-			Dropdown:Display()
-
 			Dropdown.Buttons[Button] = Table
 		end
 
@@ -499,9 +899,11 @@ function Element:New(Idx, Config)
 		VisibleCount = Count
 
 		if Count > 0 then
-			ListSizeX = MaxLabelWidth + 30
+			local extraPad = AnyHasIcon and 72 or 52
+			ListSizeX = MaxLabelWidth + extraPad
 		end
 
+		Dropdown:Display()
 		RecalculateCanvasSize()
 		RecalculateListSize()
 	end
@@ -513,10 +915,11 @@ function Element:New(Idx, Config)
 		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
 
 		for Button, Table in next, Dropdown.Buttons do
-			local Value = Table.Value
 			local matches = true
 			if filterText then
-				if not string.find(string.lower(tostring(Value)), filterText, 1, true) then
+				local labelMatch = string.find(string.lower(Table.Label), filterText, 1, true)
+				local valueMatch = string.find(string.lower(tostring(Table.Value)), filterText, 1, true)
+				if not labelMatch and not valueMatch then
 					matches = false
 				end
 			end
@@ -532,12 +935,13 @@ function Element:New(Idx, Config)
 		if Count == 0 and SearchEnabled and Dropdown.SearchFilter ~= "" then
 			if not Dropdown.NoResultsLabel then
 				Dropdown.NoResultsLabel = New("TextLabel", {
-					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold),
+					FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.Medium),
 					Text = "No results found",
-					TextColor3 = Color3.fromRGB(200, 200, 200),
-					TextSize = 15,
+					TextColor3 = Color3.fromRGB(160, 160, 170),
+					TextSize = 14,
 					BackgroundTransparency = 1,
 					Size = UDim2.new(1, -5, 0, 32),
+					ZIndex = 24,
 					ThemeTag = {
 						TextColor3 = "SubText",
 					},
@@ -572,17 +976,26 @@ function Element:New(Idx, Config)
 		if Dropdown.Multi then
 			local nTable = {}
 
-			for Value, Bool in next, Val do
-				if table.find(Dropdown.Values, Value) then
-					nTable[Value] = true
+			if type(Val) == "table" then
+				for Key, State in next, Val do
+					-- Support both set-style ({ ["A"] = true }) and array-style ({ "A", "B" })
+					if type(Key) == "number" and State ~= nil then
+						if Dropdown.OptionByValue[State] then
+							nTable[State] = true
+						end
+					elseif State == true then
+						if Dropdown.OptionByValue[Key] then
+							nTable[Key] = true
+						end
+					end
 				end
 			end
 
 			Dropdown.Value = nTable
 		else
-			if not Val then
+			if Val == nil then
 				Dropdown.Value = nil
-			elseif table.find(Dropdown.Values, Val) then
+			elseif Dropdown.OptionByValue[Val] then
 				Dropdown.Value = Val
 			end
 		end
@@ -598,47 +1011,48 @@ function Element:New(Idx, Config)
 
 	function Dropdown:Destroy()
 		DropdownFrame:Destroy()
+		if DropdownHolderCanvas and DropdownHolderCanvas.Parent then
+			DropdownHolderCanvas:Destroy()
+		end
 		Library.Options[Idx] = nil
 	end
 
 	Dropdown:BuildDropdownList()
-	Dropdown:Display()
 
+	-- Apply initial defaults cleanly for both flat and rich option tables
 	local Defaults = {}
 
 	if type(Config.Default) == "string" then
-		local Idx = table.find(Dropdown.Values, Config.Default)
-		if Idx then
-			table.insert(Defaults, Idx)
+		if Dropdown.OptionByValue[Config.Default] then
+			table.insert(Defaults, Config.Default)
 		end
 	elseif type(Config.Default) == "table" then
-		for _, Value in next, Config.Default do
-			local Idx = table.find(Dropdown.Values, Value)
-			if Idx then
-				table.insert(Defaults, Idx)
+		for k, v in next, Config.Default do
+			if type(k) == "number" and Dropdown.OptionByValue[v] then
+				table.insert(Defaults, v)
+			elseif v == true and Dropdown.OptionByValue[k] then
+				table.insert(Defaults, k)
 			end
 		end
-	elseif type(Config.Default) == "number" and Dropdown.Values[Config.Default] ~= nil then
-		table.insert(Defaults, Config.Default)
+	elseif type(Config.Default) == "number" and Dropdown.NormalizedValues[Config.Default] ~= nil then
+		table.insert(Defaults, Dropdown.NormalizedValues[Config.Default].Value)
 	end
 
-	if next(Defaults) then
-		for i = 1, #Defaults do
-			local Index = Defaults[i]
-			if Config.Multi then
-				Dropdown.Value[Dropdown.Values[Index]] = true
-			else
-				Dropdown.Value = Dropdown.Values[Index]
+	if #Defaults > 0 then
+		if Dropdown.Multi then
+			Dropdown.Value = {}
+			for _, val in ipairs(Defaults) do
+				Dropdown.Value[val] = true
 			end
-
-			if not Config.Multi then
-				break
-			end
+		else
+			Dropdown.Value = Defaults[1]
 		end
 
 		for _, ButtonTable in next, Dropdown.Buttons do
 			ButtonTable:UpdateButton()
 		end
+		Dropdown:Display()
+	else
 		Dropdown:Display()
 	end
 

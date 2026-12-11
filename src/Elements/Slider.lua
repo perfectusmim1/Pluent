@@ -28,11 +28,16 @@ function Element:New(Idx, Config)
 
 	local Dragging = false
 
-	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false)
-	SliderFrame.DescLabel.Size = UDim2.new(1, -170, 0, 14)
+	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
+		TitleColor = Config.TitleColor,
+		DescriptionColor = Config.DescriptionColor,
+	})
+	SliderFrame.DescLabel.Size = UDim2.new(1, -174, 0, 14)
 
 	Slider.SetTitle = SliderFrame.SetTitle
 	Slider.SetDesc = SliderFrame.SetDesc
+	Slider.SetTitleColor = SliderFrame.SetTitleColor
+	Slider.SetDescColor = SliderFrame.SetDescColor
 
 	local SoccerBallLabel = New("ImageLabel", {
 		Image = "rbxassetid://4642432897",
@@ -193,12 +198,15 @@ function Element:New(Idx, Config)
 		
 		local isBrasil = (Library.Theme == "Brasil")
 		local offset = isBrasil and -12 or -10
-		SliderDot.Position = UDim2.new((self.Value - Slider.Min) / (Slider.Max - Slider.Min), offset, 0.5, 0)
-		
-		SliderFill.Size = UDim2.fromScale((self.Value - Slider.Min) / (Slider.Max - Slider.Min), 1)
+		local percent = (Slider.Max ~= Slider.Min) and ((self.Value - Slider.Min) / (Slider.Max - Slider.Min)) or 0
+		Creator.Tween(SliderDot, {
+			Position = UDim2.new(percent, offset, 0.5, 0),
+		}, Creator.Motion.Fast)
+		Creator.Tween(SliderFill, {
+			Size = UDim2.fromScale(percent, 1),
+		}, Creator.Motion.Fast)
 		SliderDisplay.Text = tostring(self.Value)
 
-		local percent = (self.Value - Slider.Min) / (Slider.Max - Slider.Min)
 		SoccerBallLabel.Rotation = percent * 360 * 3
 
 		Library:SafeCallback(Slider.Callback, self.Value)

@@ -7,9 +7,10 @@ return function(Parent, DialogCheck)
 	local Button = {}
 
 	Button.Title = New("TextLabel", {
-		FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json"),
-		TextColor3 = Color3.fromRGB(200, 200, 200),
-		TextSize = 16,
+		FontFace = Font.new("rbxassetid://12187372629", Enum.FontWeight.SemiBold, Enum.FontStyle.Normal),
+		RichText = true,
+		TextColor3 = Color3.fromRGB(244, 244, 246),
+		TextSize = 14,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
@@ -30,43 +31,50 @@ return function(Parent, DialogCheck)
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 4),
+			CornerRadius = UDim.new(0, 10),
 		}),
 	})
 
+	Button.Stroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Transparency = 0.55,
+		ThemeTag = {
+			Color = "DialogButtonBorder",
+		},
+	})
+
 	Button.Frame = New("TextButton", {
-		Size = UDim2.new(0, 0, 0, 32),
+		Size = UDim2.new(0, 0, 0, 36),
 		Parent = Parent,
 		ThemeTag = {
 			BackgroundColor3 = "DialogButton",
 		},
 	}, {
 		New("UICorner", {
-			CornerRadius = UDim.new(0, 4),
+			CornerRadius = UDim.new(0, 10),
 		}),
-		New("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Transparency = 0.65,
-			ThemeTag = {
-				Color = "DialogButtonBorder",
-			},
-		}),
+		Button.Stroke,
 		Button.HoverFrame,
 		Button.Title,
 	})
 
+	Creator.CreateRipple(Button.Frame)
+	Creator.AttachPressable(Button.Frame, { PressScale = 0.965 })
+
 	local Motor, SetTransparency = Creator.SpringMotor(1, Button.HoverFrame, "BackgroundTransparency", DialogCheck)
 	Creator.AddSignal(Button.Frame.MouseEnter, function()
-		SetTransparency(0.97)
+		SetTransparency(0.93)
+		Creator.Tween(Button.Stroke, { Transparency = 0.2 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseLeave, function()
 		SetTransparency(1)
+		Creator.Tween(Button.Stroke, { Transparency = 0.55 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Down, function()
-		SetTransparency(1)
+		SetTransparency(0.88)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Up, function()
-		SetTransparency(0.97)
+		SetTransparency(0.93)
 	end)
 
 	return Button
