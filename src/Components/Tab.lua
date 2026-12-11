@@ -63,9 +63,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	local IconFrame = IconObject.IconFrame
 	IconFrame.Name = "IconFrame"
 	IconFrame.AnchorPoint = IsIconMode and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
-	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 12, 0.5, 0)
+	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 14, 0.5, 0)
 
-	local LabelOffset = Icon and 36 or 12
+	local LabelOffset = Icon and 38 or 14
 	local LabelRightPadding = 10
 	local TextLabel = not IsIconMode and New("TextLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -199,25 +199,23 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	Creator.AddSignal(Tab.Frame.MouseEnter, function()
 		Tab.Hovered = true
 		if not Tab.Selected then
-			Tab.SetTransparency(0.93)
-			Creator.Tween(TabStroke, { Transparency = 0.72 }, Creator.Motion.Smooth)
+			Tab.SetTransparency(0.95)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseLeave, function()
 		Tab.Hovered = false
 		if not Tab.Selected then
 			Tab.SetTransparency(1)
-			Creator.Tween(TabStroke, { Transparency = 1 }, Creator.Motion.Smooth)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseButton1Down, function()
 		if not Tab.Selected then
-			Tab.SetTransparency(0.87)
+			Tab.SetTransparency(0.91)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseButton1Up, function()
 		if not Tab.Selected then
-			Tab.SetTransparency(Tab.Hovered and 0.93 or 1)
+			Tab.SetTransparency(Tab.Hovered and 0.95 or 1)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseButton1Click, function()
@@ -315,11 +313,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Animated sliding active pill behind the selected SubTab button (pure tonal pill, zero clipped accent border)
+		-- Pure tonal sliding active pill (PasteBlox segmented style, zero border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),
-			Position = UDim2.fromOffset(2, 1),
+			Position = UDim2.fromOffset(2, 2),
 			BackgroundTransparency = 0,
 			ZIndex = 1,
 			ThemeTag = {
@@ -328,14 +326,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		}, {
 			New("UICorner", {
 				CornerRadius = UDim.new(0, 8),
-			}),
-			New("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Thickness = 1,
-				Transparency = 0.65,
-				ThemeTag = {
-					Color = "InElementBorder",
-				},
 			}),
 		})
 
@@ -394,7 +384,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.5,
+				Transparency = 0.75,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -469,6 +459,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		for _, other in ipairs(Tab.SubTabOrder) do
 			local isActive = (other == SubTabObj)
 			other.Selected = isActive
+			-- Always clear any lingering hover background on ALL subtabs so only ActivePill is highlighted
+			if other.Button then
+				other.Button.BackgroundTransparency = 1
+			end
 			if other.Label then
 				other.Label.FontFace = Creator.Font(isActive and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold)
 				if other.CustomTitleColor then
@@ -690,22 +684,21 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Creator.AddSignal(SubButton.MouseEnter, function()
 			if not SubTab.Selected then
-				Creator.Tween(SubButton, { BackgroundTransparency = 0.93 }, Creator.Motion.Fast)
 				if not SubTab.CustomTitleColor then
 					Creator.OverrideTag(SubLabel, { TextColor3 = "Text" })
 				else
-					SubLabel.TextTransparency = 0.12
+					SubLabel.TextTransparency = 0.08
 				end
 			end
 		end)
 
 		Creator.AddSignal(SubButton.MouseLeave, function()
+			SubButton.BackgroundTransparency = 1
 			if not SubTab.Selected then
-				Creator.Tween(SubButton, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
 				if not SubTab.CustomTitleColor then
 					Creator.OverrideTag(SubLabel, { TextColor3 = "SubText" })
 				else
-					SubLabel.TextTransparency = 0.32
+					SubLabel.TextTransparency = 0.25
 				end
 			end
 		end)
@@ -1029,8 +1022,7 @@ function TabModule:SelectTab(Tab)
 	SelectedTab.SetTransparency(0.92)
 	SelectedTab.Selected = true
 	if SelectedTab.Stroke then
-		Creator.OverrideTag(SelectedTab.Stroke, { Color = "InElementBorder" })
-		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.68 }, Creator.Motion.Smooth)
+		SelectedTab.Stroke.Transparency = 1
 	end
 
 	if SelectedTab.TextLabel then
@@ -1049,7 +1041,7 @@ function TabModule:SelectTab(Tab)
 		end
 	end
 
-	-- Animate shared sidebar indicator smoothly (PasteBlox cubic-bezier / Quint feel)
+	-- Animate shared sidebar indicator tucked neatly inside the active tab's left edge
 	if Window.SidebarIndicator then
 		task.defer(function()
 			local tabFrame = SelectedTab.Frame
@@ -1057,10 +1049,11 @@ function TabModule:SelectTab(Tab)
 			local tabAbsY = tabFrame.AbsolutePosition.Y
 			local windowAbsY = Window.Root.AbsolutePosition.Y
 			local relY = tabAbsY - windowAbsY + tabFrame.AbsoluteSize.Y / 2
+			local targetX = (Window.TabStyle == "Icons") and 6 or 15
 			TweenService:Create(
 				Window.SidebarIndicator,
-				TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-				{ Position = UDim2.fromOffset(0, relY), BackgroundTransparency = 0 }
+				TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+				{ Position = UDim2.fromOffset(targetX, relY), BackgroundTransparency = 0 }
 			):Play()
 		end)
 	end

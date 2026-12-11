@@ -90,14 +90,14 @@ return function(Config)
 		Window.ContainerHolder
 	})
 
-	-- Shared indicator that slides along the sidebar left edge
+	-- Shared indicator nestled right inside the active tab's left edge
 	Window.SidebarIndicator = New("Frame", {
 		Name = "SidebarIndicator",
-		Size = UDim2.fromOffset(3, 18),
-		Position = UDim2.fromOffset(0, 52 + BarOffset),
+		Size = UDim2.fromOffset(3, 16),
+		Position = UDim2.fromOffset(15, 52 + BarOffset),
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
-		ZIndex = 4,
+		ZIndex = 6,
 		ThemeTag = {
 			BackgroundColor3 = "Accent",
 		},

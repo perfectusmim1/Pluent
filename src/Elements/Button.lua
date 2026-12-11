@@ -2,7 +2,6 @@ local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Icons = require(Root.Icons)
 
-local New = Creator.New
 local Components = Root.Components
 
 local Element = {}
@@ -14,138 +13,106 @@ function Element:New(Config)
 	Config.Callback = Config.Callback or function() end
 	Config.IconPosition = Config.IconPosition or "end"
 
+	local Variant = Config.Variant
+	local CustomBg = Creator.ResolveColor(Config.Color)
+	local IsPrimary = (Variant == "Primary" or Variant == "Accent")
+	local IsSemantic = (Variant == "Success" or Variant == "Danger")
+	local IsElevated = IsPrimary or IsSemantic
+
+	local CustomBaseAlpha = nil
+	if IsPrimary then
+		CustomBaseAlpha = 0.08
+	elseif IsSemantic then
+		CustomBaseAlpha = 0.22
+	elseif CustomBg then
+		CustomBaseAlpha = Config.BackgroundTransparency or 0.85
+	end
+
+	-- Clean tonal cards: no harsh colored borders or tinted neon boxes
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
-		BaseStrokeTransparency = (Config.Variant or Config.Color) and 1 or 0.66,
-		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.78 or 0.42,
+		BaseTransparency = CustomBaseAlpha,
+		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.86 or 0.78,
+		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.68 or 0.58,
 	})
 
-	-- Softer pill-inspired surface & corner radius for buttons
 	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
 	if Corner then
-		Corner.CornerRadius = UDim.new(0, 12)
+		Corner.CornerRadius = UDim.new(0, 11)
 	end
 
-	-- Optional accent/semantic variants or custom surface color
-	local Variant = Config.Variant
-	local CustomBg = Creator.ResolveColor(Config.Color)
-	if Variant == "Primary" or Variant == "Accent" then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.85
-		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
-		ButtonFrame.Border.Transparency = 1
-		if not Config.TitleColor then
-			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
-		end
-	elseif Variant == "Success" then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
-		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
-		ButtonFrame.Border.Transparency = 1
-		if not Config.TitleColor then
-			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
-		end
-	elseif Variant == "Danger" then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
-		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
-		ButtonFrame.Border.Transparency = 1
-		if not Config.TitleColor then
-			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
-		end
+	-- PasteBlox-style clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
+	if IsElevated then
+		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "SubTabActive" })
+		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
 	elseif CustomBg then
 		if Creator.Registry[ButtonFrame.Frame] then
 			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 		end
 		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.84
-		if Creator.Registry[ButtonFrame.Border] then
-			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
-		end
-		ButtonFrame.Border.Color = CustomBg
-		ButtonFrame.Border.Transparency = 1
+		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
 	end
 
-	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press
+	-- Clean, boxless icon (never renders an empty box if icon asset isn't found)
 	local DefaultIcon = Config.Title:lower():find("refresh") and "refresh-cw" or "chevron-right"
 	local IconValue = Config.Icon ~= false and (Config.Icon or DefaultIcon) or nil
 	local IconFrame = nil
-	local IconPill = nil
 	local BaseIconPos = nil
 
 	if IconValue then
 		local IconColor = Creator.ResolveColor(Config.IconColor)
-			or (Variant == "Primary" or Variant == "Accent") and "Accent"
-			or (Variant == "Success") and "Success"
-			or (Variant == "Danger") and "Danger"
+			or ((Variant == "Primary" or Variant == "Accent") and "Accent")
+			or (Variant == "Success" and "Success")
+			or (Variant == "Danger" and "Danger")
 			or "SubText"
 
 		local IconObject = Icons.Image({
 			Icon = IconValue,
-			Size = UDim2.fromOffset(15, 15),
+			Size = UDim2.fromOffset(16, 16),
 			Colors = { IconColor },
 		})
-		IconFrame = IconObject.IconFrame
-		IconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-		IconFrame.Position = UDim2.fromScale(0.5, 0.5)
 
-		IconPill = New("Frame", {
-			Size = UDim2.fromOffset(28, 28),
-			BackgroundTransparency = 0.92,
-			ThemeTag = {
-				BackgroundColor3 = "Hover",
-			},
-		}, {
-			New("UICorner", {
-				CornerRadius = UDim.new(0, 9),
-			}),
-			IconFrame,
-		})
+		-- Only attach if icon actually resolved to a real image asset
+		if IconObject and IconObject.IconFrame and IconObject.IconFrame.Image ~= "" then
+			IconFrame = IconObject.IconFrame
 
-		if Config.IconPosition == "start" then
-			IconPill.AnchorPoint = Vector2.new(0, 0.5)
-			BaseIconPos = UDim2.new(0, 12, 0.5, 0)
-			IconPill.Position = BaseIconPos
-			ButtonFrame.LabelHolder.Position = UDim2.fromOffset(50, 0)
-			ButtonFrame.LabelHolder.Size = UDim2.new(1, -64, 0, 0)
-		else
-			IconPill.AnchorPoint = Vector2.new(1, 0.5)
-			BaseIconPos = UDim2.new(1, -12, 0.5, 0)
-			IconPill.Position = BaseIconPos
-			ButtonFrame.LabelHolder.Size = UDim2.new(1, -56, 0, 0)
+			if Config.IconPosition == "start" then
+				IconFrame.AnchorPoint = Vector2.new(0, 0.5)
+				BaseIconPos = UDim2.new(0, 14, 0.5, 0)
+				IconFrame.Position = BaseIconPos
+				ButtonFrame.LabelHolder.Position = UDim2.fromOffset(40, 0)
+				ButtonFrame.LabelHolder.Size = UDim2.new(1, -54, 0, 0)
+			else
+				IconFrame.AnchorPoint = Vector2.new(1, 0.5)
+				BaseIconPos = UDim2.new(1, -14, 0.5, 0)
+				IconFrame.Position = BaseIconPos
+				ButtonFrame.LabelHolder.Size = UDim2.new(1, -46, 0, 0)
+			end
+
+			IconFrame.Parent = ButtonFrame.Frame
+
+			Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
+				local shiftX = Config.IconPosition == "start" and 0 or 2
+				Creator.Tween(IconFrame, {
+					Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
+				}, Creator.Motion.Smooth)
+				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+					Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
+				end
+			end)
+
+			Creator.AddSignal(ButtonFrame.Frame.MouseLeave, function()
+				Creator.Tween(IconFrame, {
+					Position = BaseIconPos,
+				}, Creator.Motion.Smooth)
+				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+					Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
+				end
+			end)
+		elseif IconObject and IconObject.IconFrame then
+			IconObject.IconFrame:Destroy()
 		end
-
-		IconPill.Parent = ButtonFrame.Frame
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
-			local shiftX = Config.IconPosition == "start" and 0 or 2
-			Creator.Tween(IconPill, {
-				Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
-				BackgroundTransparency = 0.82,
-			}, Creator.Motion.Smooth)
-			if not Creator.ResolveColor(Config.IconColor) and not Variant then
-				Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
-			end
-		end)
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseLeave, function()
-			Creator.Tween(IconPill, {
-				Position = BaseIconPos,
-				BackgroundTransparency = 0.92,
-			}, Creator.Motion.Smooth)
-			if not Creator.ResolveColor(Config.IconColor) and not Variant then
-				Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
-			end
-		end)
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Down, function()
-			Creator.Tween(IconPill, { BackgroundTransparency = 0.74 }, Creator.Motion.Fast)
-		end)
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Up, function()
-			Creator.Tween(IconPill, { BackgroundTransparency = 0.82 }, Creator.Motion.Smooth)
-		end)
 	end
 
 	function ButtonFrame:SetIconColor(Color)

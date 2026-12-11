@@ -147,7 +147,7 @@ NotifSec:AddButton({
     Title = "Success Notification",
     Description = "Triggers a custom-colored toast notification",
     Variant = "Success",
-    Icon = "check-circle",
+    Icon = "circle-check",
     Callback = function()
         Pluent:Notify({
             Title = "Drop Collected",

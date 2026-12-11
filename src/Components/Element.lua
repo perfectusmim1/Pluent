@@ -60,10 +60,10 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	})
 
 	Element.Border = New("UIStroke", {
-		Transparency = 0.66,
+		Transparency = 0.78,
 		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Color3.fromRGB(45, 45, 53),
+		Color = Color3.fromRGB(255, 255, 255),
 		ThemeTag = {
 			Color = "ElementBorder",
 		},
@@ -130,43 +130,59 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 	if Hover then
 		Creator.CreateRipple(Element.Frame)
+		local CustomBaseAlpha = StyleConfig.BaseTransparency
+		local InitAlpha = CustomBaseAlpha ~= nil and CustomBaseAlpha or Creator.GetThemeProperty("ElementTransparency")
 		local Motor, SetTransparency = Creator.SpringMotor(
-			Creator.GetThemeProperty("ElementTransparency"),
+			InitAlpha,
 			Element.Frame,
 			"BackgroundTransparency",
 			false,
-			true,
+			CustomBaseAlpha == nil,
 			{ frequency = 10, dampingRatio = 0.92 }
 		)
 		Element._SetTransparency = SetTransparency
 
 		local Hovering = false
 		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.42
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.58
+
+		local function getBaseAlpha()
+			if CustomBaseAlpha ~= nil then
+				return CustomBaseAlpha
+			end
+			return Creator.GetThemeProperty("ElementTransparency")
+		end
+
+		local function getHoverAlpha()
+			if CustomBaseAlpha ~= nil then
+				return math.max(0, CustomBaseAlpha - 0.06)
+			end
+			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.15, 0, 1)
+		end
+
+		local function getPressAlpha()
+			if CustomBaseAlpha ~= nil then
+				return math.min(1, CustomBaseAlpha + 0.04)
+			end
+			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.75, 0, 1)
+		end
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
-			local base = Creator.GetThemeProperty("ElementTransparency")
-			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(math.clamp(base - change * 1.15, 0, 1))
+			SetTransparency(getHoverAlpha())
 			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
-			SetTransparency(Creator.GetThemeProperty("ElementTransparency"))
+			SetTransparency(getBaseAlpha())
 			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
-			local base = Creator.GetThemeProperty("ElementTransparency")
-			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(math.clamp(base - change * 1.75, 0, 1))
-			-- Rayfield-inspired subtle stroke dip on press (zero text jitter)
-			Creator.Tween(Element.Border, { Transparency = 0.8 }, Creator.Motion.Fast)
+			SetTransparency(getPressAlpha())
+			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.14) }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
-			local base = Creator.GetThemeProperty("ElementTransparency")
-			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(Hovering and math.clamp(base - change * 1.15, 0, 1) or base)
+			SetTransparency(Hovering and getHoverAlpha() or getBaseAlpha())
 			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 	end

@@ -876,10 +876,10 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	})
 
 	Element.Border = New("UIStroke", {
-		Transparency = 0.66,
+		Transparency = 0.78,
 		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Color3.fromRGB(45, 45, 53),
+		Color = Color3.fromRGB(255, 255, 255),
 		ThemeTag = {
 			Color = "ElementBorder",
 		},
@@ -946,43 +946,59 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 	if Hover then
 		Creator.CreateRipple(Element.Frame)
+		local CustomBaseAlpha = StyleConfig.BaseTransparency
+		local InitAlpha = CustomBaseAlpha ~= nil and CustomBaseAlpha or Creator.GetThemeProperty("ElementTransparency")
 		local Motor, SetTransparency = Creator.SpringMotor(
-			Creator.GetThemeProperty("ElementTransparency"),
+			InitAlpha,
 			Element.Frame,
 			"BackgroundTransparency",
 			false,
-			true,
+			CustomBaseAlpha == nil,
 			{ frequency = 10, dampingRatio = 0.92 }
 		)
 		Element._SetTransparency = SetTransparency
 
 		local Hovering = false
 		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.42
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.58
+
+		local function getBaseAlpha()
+			if CustomBaseAlpha ~= nil then
+				return CustomBaseAlpha
+			end
+			return Creator.GetThemeProperty("ElementTransparency")
+		end
+
+		local function getHoverAlpha()
+			if CustomBaseAlpha ~= nil then
+				return math.max(0, CustomBaseAlpha - 0.06)
+			end
+			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.15, 0, 1)
+		end
+
+		local function getPressAlpha()
+			if CustomBaseAlpha ~= nil then
+				return math.min(1, CustomBaseAlpha + 0.04)
+			end
+			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.75, 0, 1)
+		end
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
-			local base = Creator.GetThemeProperty("ElementTransparency")
-			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(math.clamp(base - change * 1.15, 0, 1))
+			SetTransparency(getHoverAlpha())
 			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
-			SetTransparency(Creator.GetThemeProperty("ElementTransparency"))
+			SetTransparency(getBaseAlpha())
 			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
-			local base = Creator.GetThemeProperty("ElementTransparency")
-			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(math.clamp(base - change * 1.75, 0, 1))
-			-- Rayfield-inspired subtle stroke dip on press (zero text jitter)
-			Creator.Tween(Element.Border, { Transparency = 0.8 }, Creator.Motion.Fast)
+			SetTransparency(getPressAlpha())
+			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.14) }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
-			local base = Creator.GetThemeProperty("ElementTransparency")
-			local change = Creator.GetThemeProperty("HoverChange")
-			SetTransparency(Hovering and math.clamp(base - change * 1.15, 0, 1) or base)
+			SetTransparency(Hovering and getHoverAlpha() or getBaseAlpha())
 			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 	end
@@ -1472,9 +1488,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	local IconFrame = IconObject.IconFrame
 	IconFrame.Name = "IconFrame"
 	IconFrame.AnchorPoint = IsIconMode and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
-	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 12, 0.5, 0)
+	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 14, 0.5, 0)
 
-	local LabelOffset = Icon and 36 or 12
+	local LabelOffset = Icon and 38 or 14
 	local LabelRightPadding = 10
 	local TextLabel = not IsIconMode and New("TextLabel", {
 		AnchorPoint = Vector2.new(0, 0.5),
@@ -1608,25 +1624,23 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	Creator.AddSignal(Tab.Frame.MouseEnter, function()
 		Tab.Hovered = true
 		if not Tab.Selected then
-			Tab.SetTransparency(0.93)
-			Creator.Tween(TabStroke, { Transparency = 0.72 }, Creator.Motion.Smooth)
+			Tab.SetTransparency(0.95)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseLeave, function()
 		Tab.Hovered = false
 		if not Tab.Selected then
 			Tab.SetTransparency(1)
-			Creator.Tween(TabStroke, { Transparency = 1 }, Creator.Motion.Smooth)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseButton1Down, function()
 		if not Tab.Selected then
-			Tab.SetTransparency(0.87)
+			Tab.SetTransparency(0.91)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseButton1Up, function()
 		if not Tab.Selected then
-			Tab.SetTransparency(Tab.Hovered and 0.93 or 1)
+			Tab.SetTransparency(Tab.Hovered and 0.95 or 1)
 		end
 	end)
 	Creator.AddSignal(Tab.Frame.MouseButton1Click, function()
@@ -1724,11 +1738,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Animated sliding active pill behind the selected SubTab button (pure tonal pill, zero clipped accent border)
+		-- Pure tonal sliding active pill (PasteBlox segmented style, zero border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),
-			Position = UDim2.fromOffset(2, 1),
+			Position = UDim2.fromOffset(2, 2),
 			BackgroundTransparency = 0,
 			ZIndex = 1,
 			ThemeTag = {
@@ -1737,14 +1751,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		}, {
 			New("UICorner", {
 				CornerRadius = UDim.new(0, 8),
-			}),
-			New("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Thickness = 1,
-				Transparency = 0.65,
-				ThemeTag = {
-					Color = "InElementBorder",
-				},
 			}),
 		})
 
@@ -1803,7 +1809,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.5,
+				Transparency = 0.75,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -1878,6 +1884,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		for _, other in ipairs(Tab.SubTabOrder) do
 			local isActive = (other == SubTabObj)
 			other.Selected = isActive
+			-- Always clear any lingering hover background on ALL subtabs so only ActivePill is highlighted
+			if other.Button then
+				other.Button.BackgroundTransparency = 1
+			end
 			if other.Label then
 				other.Label.FontFace = Creator.Font(isActive and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold)
 				if other.CustomTitleColor then
@@ -2099,22 +2109,21 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Creator.AddSignal(SubButton.MouseEnter, function()
 			if not SubTab.Selected then
-				Creator.Tween(SubButton, { BackgroundTransparency = 0.93 }, Creator.Motion.Fast)
 				if not SubTab.CustomTitleColor then
 					Creator.OverrideTag(SubLabel, { TextColor3 = "Text" })
 				else
-					SubLabel.TextTransparency = 0.12
+					SubLabel.TextTransparency = 0.08
 				end
 			end
 		end)
 
 		Creator.AddSignal(SubButton.MouseLeave, function()
+			SubButton.BackgroundTransparency = 1
 			if not SubTab.Selected then
-				Creator.Tween(SubButton, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
 				if not SubTab.CustomTitleColor then
 					Creator.OverrideTag(SubLabel, { TextColor3 = "SubText" })
 				else
-					SubLabel.TextTransparency = 0.32
+					SubLabel.TextTransparency = 0.25
 				end
 			end
 		end)
@@ -2438,8 +2447,7 @@ function TabModule:SelectTab(Tab)
 	SelectedTab.SetTransparency(0.92)
 	SelectedTab.Selected = true
 	if SelectedTab.Stroke then
-		Creator.OverrideTag(SelectedTab.Stroke, { Color = "InElementBorder" })
-		Creator.Tween(SelectedTab.Stroke, { Transparency = 0.68 }, Creator.Motion.Smooth)
+		SelectedTab.Stroke.Transparency = 1
 	end
 
 	if SelectedTab.TextLabel then
@@ -2458,7 +2466,7 @@ function TabModule:SelectTab(Tab)
 		end
 	end
 
-	-- Animate shared sidebar indicator smoothly (PasteBlox cubic-bezier / Quint feel)
+	-- Animate shared sidebar indicator tucked neatly inside the active tab's left edge
 	if Window.SidebarIndicator then
 		task.defer(function()
 			local tabFrame = SelectedTab.Frame
@@ -2466,10 +2474,11 @@ function TabModule:SelectTab(Tab)
 			local tabAbsY = tabFrame.AbsolutePosition.Y
 			local windowAbsY = Window.Root.AbsolutePosition.Y
 			local relY = tabAbsY - windowAbsY + tabFrame.AbsoluteSize.Y / 2
+			local targetX = (Window.TabStyle == "Icons") and 6 or 15
 			TweenService:Create(
 				Window.SidebarIndicator,
-				TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-				{ Position = UDim2.fromOffset(0, relY), BackgroundTransparency = 0 }
+				TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+				{ Position = UDim2.fromOffset(targetX, relY), BackgroundTransparency = 0 }
 			):Play()
 		end)
 	end
@@ -3280,14 +3289,14 @@ return function(Config)
 		Window.ContainerHolder
 	})
 
-	-- Shared indicator that slides along the sidebar left edge
+	-- Shared indicator nestled right inside the active tab's left edge
 	Window.SidebarIndicator = New("Frame", {
 		Name = "SidebarIndicator",
-		Size = UDim2.fromOffset(3, 18),
-		Position = UDim2.fromOffset(0, 52 + BarOffset),
+		Size = UDim2.fromOffset(3, 16),
+		Position = UDim2.fromOffset(15, 52 + BarOffset),
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
-		ZIndex = 4,
+		ZIndex = 6,
 		ThemeTag = {
 			BackgroundColor3 = "Accent",
 		},
@@ -4395,7 +4404,6 @@ local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Icons = require(Root.Icons)
 
-local New = Creator.New
 local Components = Root.Components
 
 local Element = {}
@@ -4407,138 +4415,106 @@ function Element:New(Config)
 	Config.Callback = Config.Callback or function() end
 	Config.IconPosition = Config.IconPosition or "end"
 
+	local Variant = Config.Variant
+	local CustomBg = Creator.ResolveColor(Config.Color)
+	local IsPrimary = (Variant == "Primary" or Variant == "Accent")
+	local IsSemantic = (Variant == "Success" or Variant == "Danger")
+	local IsElevated = IsPrimary or IsSemantic
+
+	local CustomBaseAlpha = nil
+	if IsPrimary then
+		CustomBaseAlpha = 0.08
+	elseif IsSemantic then
+		CustomBaseAlpha = 0.22
+	elseif CustomBg then
+		CustomBaseAlpha = Config.BackgroundTransparency or 0.85
+	end
+
+	-- Clean tonal cards: no harsh colored borders or tinted neon boxes
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
-		BaseStrokeTransparency = (Config.Variant or Config.Color) and 1 or 0.66,
-		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.78 or 0.42,
+		BaseTransparency = CustomBaseAlpha,
+		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.86 or 0.78,
+		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.68 or 0.58,
 	})
 
-	-- Softer pill-inspired surface & corner radius for buttons
 	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
 	if Corner then
-		Corner.CornerRadius = UDim.new(0, 12)
+		Corner.CornerRadius = UDim.new(0, 11)
 	end
 
-	-- Optional accent/semantic variants or custom surface color
-	local Variant = Config.Variant
-	local CustomBg = Creator.ResolveColor(Config.Color)
-	if Variant == "Primary" or Variant == "Accent" then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.85
-		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
-		ButtonFrame.Border.Transparency = 1
-		if not Config.TitleColor then
-			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
-		end
-	elseif Variant == "Success" then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
-		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
-		ButtonFrame.Border.Transparency = 1
-		if not Config.TitleColor then
-			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
-		end
-	elseif Variant == "Danger" then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.86
-		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
-		ButtonFrame.Border.Transparency = 1
-		if not Config.TitleColor then
-			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
-		end
+	-- PasteBlox-style clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
+	if IsElevated then
+		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "SubTabActive" })
+		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
 	elseif CustomBg then
 		if Creator.Registry[ButtonFrame.Frame] then
 			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 		end
 		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.84
-		if Creator.Registry[ButtonFrame.Border] then
-			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
-		end
-		ButtonFrame.Border.Color = CustomBg
-		ButtonFrame.Border.Transparency = 1
+		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
 	end
 
-	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press
+	-- Clean, boxless icon (never renders an empty box if icon asset isn't found)
 	local DefaultIcon = Config.Title:lower():find("refresh") and "refresh-cw" or "chevron-right"
 	local IconValue = Config.Icon ~= false and (Config.Icon or DefaultIcon) or nil
 	local IconFrame = nil
-	local IconPill = nil
 	local BaseIconPos = nil
 
 	if IconValue then
 		local IconColor = Creator.ResolveColor(Config.IconColor)
-			or (Variant == "Primary" or Variant == "Accent") and "Accent"
-			or (Variant == "Success") and "Success"
-			or (Variant == "Danger") and "Danger"
+			or ((Variant == "Primary" or Variant == "Accent") and "Accent")
+			or (Variant == "Success" and "Success")
+			or (Variant == "Danger" and "Danger")
 			or "SubText"
 
 		local IconObject = Icons.Image({
 			Icon = IconValue,
-			Size = UDim2.fromOffset(15, 15),
+			Size = UDim2.fromOffset(16, 16),
 			Colors = { IconColor },
 		})
-		IconFrame = IconObject.IconFrame
-		IconFrame.AnchorPoint = Vector2.new(0.5, 0.5)
-		IconFrame.Position = UDim2.fromScale(0.5, 0.5)
 
-		IconPill = New("Frame", {
-			Size = UDim2.fromOffset(28, 28),
-			BackgroundTransparency = 0.92,
-			ThemeTag = {
-				BackgroundColor3 = "Hover",
-			},
-		}, {
-			New("UICorner", {
-				CornerRadius = UDim.new(0, 9),
-			}),
-			IconFrame,
-		})
+		-- Only attach if icon actually resolved to a real image asset
+		if IconObject and IconObject.IconFrame and IconObject.IconFrame.Image ~= "" then
+			IconFrame = IconObject.IconFrame
 
-		if Config.IconPosition == "start" then
-			IconPill.AnchorPoint = Vector2.new(0, 0.5)
-			BaseIconPos = UDim2.new(0, 12, 0.5, 0)
-			IconPill.Position = BaseIconPos
-			ButtonFrame.LabelHolder.Position = UDim2.fromOffset(50, 0)
-			ButtonFrame.LabelHolder.Size = UDim2.new(1, -64, 0, 0)
-		else
-			IconPill.AnchorPoint = Vector2.new(1, 0.5)
-			BaseIconPos = UDim2.new(1, -12, 0.5, 0)
-			IconPill.Position = BaseIconPos
-			ButtonFrame.LabelHolder.Size = UDim2.new(1, -56, 0, 0)
+			if Config.IconPosition == "start" then
+				IconFrame.AnchorPoint = Vector2.new(0, 0.5)
+				BaseIconPos = UDim2.new(0, 14, 0.5, 0)
+				IconFrame.Position = BaseIconPos
+				ButtonFrame.LabelHolder.Position = UDim2.fromOffset(40, 0)
+				ButtonFrame.LabelHolder.Size = UDim2.new(1, -54, 0, 0)
+			else
+				IconFrame.AnchorPoint = Vector2.new(1, 0.5)
+				BaseIconPos = UDim2.new(1, -14, 0.5, 0)
+				IconFrame.Position = BaseIconPos
+				ButtonFrame.LabelHolder.Size = UDim2.new(1, -46, 0, 0)
+			end
+
+			IconFrame.Parent = ButtonFrame.Frame
+
+			Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
+				local shiftX = Config.IconPosition == "start" and 0 or 2
+				Creator.Tween(IconFrame, {
+					Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
+				}, Creator.Motion.Smooth)
+				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+					Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
+				end
+			end)
+
+			Creator.AddSignal(ButtonFrame.Frame.MouseLeave, function()
+				Creator.Tween(IconFrame, {
+					Position = BaseIconPos,
+				}, Creator.Motion.Smooth)
+				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+					Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
+				end
+			end)
+		elseif IconObject and IconObject.IconFrame then
+			IconObject.IconFrame:Destroy()
 		end
-
-		IconPill.Parent = ButtonFrame.Frame
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
-			local shiftX = Config.IconPosition == "start" and 0 or 2
-			Creator.Tween(IconPill, {
-				Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
-				BackgroundTransparency = 0.82,
-			}, Creator.Motion.Smooth)
-			if not Creator.ResolveColor(Config.IconColor) and not Variant then
-				Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
-			end
-		end)
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseLeave, function()
-			Creator.Tween(IconPill, {
-				Position = BaseIconPos,
-				BackgroundTransparency = 0.92,
-			}, Creator.Motion.Smooth)
-			if not Creator.ResolveColor(Config.IconColor) and not Variant then
-				Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
-			end
-		end)
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Down, function()
-			Creator.Tween(IconPill, { BackgroundTransparency = 0.74 }, Creator.Motion.Fast)
-		end)
-
-		Creator.AddSignal(ButtonFrame.Frame.MouseButton1Up, function()
-			Creator.Tween(IconPill, { BackgroundTransparency = 0.82 }, Creator.Motion.Smooth)
-		end)
 	end
 
 	function ButtonFrame:SetIconColor(Color)
