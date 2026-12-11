@@ -17,8 +17,8 @@ function Element:New(Config)
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
-		BaseStrokeTransparency = (Config.Variant or Config.Color) and 0.72 or 0.58,
-		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.42 or 0.32,
+		BaseStrokeTransparency = (Config.Variant or Config.Color) and 1 or 0.66,
+		HoverStrokeTransparency = (Config.Variant or Config.Color) and 0.78 or 0.42,
 	})
 
 	-- Softer pill-inspired surface & corner radius for buttons
@@ -32,25 +32,25 @@ function Element:New(Config)
 	local CustomBg = Creator.ResolveColor(Config.Color)
 	if Variant == "Primary" or Variant == "Accent" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Accent" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.88
+		ButtonFrame.Frame.BackgroundTransparency = 0.85
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Accent" })
-		ButtonFrame.Border.Transparency = 0.72
+		ButtonFrame.Border.Transparency = 1
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Accent" })
 		end
 	elseif Variant == "Success" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Success" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.89
+		ButtonFrame.Frame.BackgroundTransparency = 0.86
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Success" })
-		ButtonFrame.Border.Transparency = 0.72
+		ButtonFrame.Border.Transparency = 1
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Success" })
 		end
 	elseif Variant == "Danger" then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "Danger" })
-		ButtonFrame.Frame.BackgroundTransparency = 0.89
+		ButtonFrame.Frame.BackgroundTransparency = 0.86
 		Creator.OverrideTag(ButtonFrame.Border, { Color = "Danger" })
-		ButtonFrame.Border.Transparency = 0.72
+		ButtonFrame.Border.Transparency = 1
 		if not Config.TitleColor then
 			Creator.OverrideTag(ButtonFrame.TitleLabel, { TextColor3 = "Danger" })
 		end
@@ -59,12 +59,12 @@ function Element:New(Config)
 			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 		end
 		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.87
+		ButtonFrame.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.84
 		if Creator.Registry[ButtonFrame.Border] then
 			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
 		end
 		ButtonFrame.Border.Color = CustomBg
-		ButtonFrame.Border.Transparency = 0.72
+		ButtonFrame.Border.Transparency = 1
 	end
 
 	-- Right/left subtle icon pill with PasteBlox-style micro motion on hover & press

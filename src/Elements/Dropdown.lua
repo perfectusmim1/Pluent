@@ -158,7 +158,7 @@ function Element:New(Idx, Config)
 	})
 
 	local DropdownInnerStroke = New("UIStroke", {
-		Transparency = 0.45,
+		Transparency = 0.68,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		ThemeTag = {
 			Color = "InElementBorder",
@@ -169,7 +169,7 @@ function Element:New(Idx, Config)
 		Size = UDim2.fromOffset(TriggerWidth, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.92,
+		BackgroundTransparency = 0.90,
 		Parent = DropdownFrame.Frame,
 		Text = "",
 		ThemeTag = {
@@ -186,13 +186,13 @@ function Element:New(Idx, Config)
 	})
 
 	Creator.AddSignal(DropdownInner.MouseEnter, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.2 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.85 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseLeave, function()
 		if not Dropdown.Opened then
-			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
-			Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInnerStroke, { Transparency = 0.68 }, Creator.Motion.Fast)
 		end
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Down, function()
@@ -247,7 +247,7 @@ function Element:New(Idx, Config)
 		New("UIStroke", {
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Thickness = 1,
-			Transparency = 0.2,
+			Transparency = 0.5,
 			ThemeTag = {
 				Color = "DropdownBorder",
 			},
@@ -318,7 +318,7 @@ function Element:New(Idx, Config)
 		})
 
 		local SearchStroke = New("UIStroke", {
-			Transparency = 0.5,
+			Transparency = 0.72,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			ThemeTag = {
 				Color = "InElementBorder",
@@ -326,9 +326,9 @@ function Element:New(Idx, Config)
 		})
 
 		New("Frame", {
-			Size = UDim2.new(1, -12, 0, 30),
-			Position = UDim2.fromOffset(6, TopContentY),
-			BackgroundTransparency = 0.92,
+			Size = UDim2.new(1, -14, 0, 30),
+			Position = UDim2.fromOffset(7, TopContentY),
+			BackgroundTransparency = 0.91,
 			ClipsDescendants = true,
 			ZIndex = 23,
 			Parent = DropdownHolderFrame,
@@ -346,22 +346,22 @@ function Element:New(Idx, Config)
 
 		Creator.AddSignal(SearchBox.Focused, function()
 			Creator.OverrideTag(SearchStroke, { Color = "Accent" })
-			Creator.Tween(SearchStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
+			Creator.Tween(SearchStroke, { Transparency = 0.35 }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(SearchBox.FocusLost, function()
 			Creator.OverrideTag(SearchStroke, { Color = "InElementBorder" })
-			Creator.Tween(SearchStroke, { Transparency = 0.5 }, Creator.Motion.Fast)
+			Creator.Tween(SearchStroke, { Transparency = 0.72 }, Creator.Motion.Fast)
 		end)
 
-		TopContentY = TopContentY + 36
+		TopContentY = TopContentY + 37
 	end
 
-	-- Select All / Deselect All Action Bar (pinned at the top of Multi dropdowns)
+	-- Select All / Deselect All Action Bar (borderless soft tonal pills, pinned at top of Multi dropdowns)
 	if ShowSelectActions then
 		local ActionsHolder = New("Frame", {
 			Name = "SelectActionsBar",
-			Size = UDim2.new(1, -12, 0, 28),
-			Position = UDim2.fromOffset(6, TopContentY),
+			Size = UDim2.new(1, -14, 0, 30),
+			Position = UDim2.fromOffset(7, TopContentY),
 			BackgroundTransparency = 1,
 			ZIndex = 23,
 			Parent = DropdownHolderFrame,
@@ -370,19 +370,10 @@ function Element:New(Idx, Config)
 		local function MakeActionPill(Name, LabelText, IconName, ThemeColorKey, PosXScale, PosXOffset, OnClick)
 			local IconObj = Icons.Image({
 				Icon = IconName,
-				Size = UDim2.fromOffset(12, 12),
+				Size = UDim2.fromOffset(13, 13),
 				Colors = { ThemeColorKey },
 			})
 			IconObj.IconFrame.ZIndex = 25
-
-			local PillStroke = New("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Thickness = 1,
-				Transparency = 0.55,
-				ThemeTag = {
-					Color = ThemeColorKey,
-				},
-			})
 
 			local PillLabel = New("TextLabel", {
 				Text = LabelText,
@@ -401,7 +392,7 @@ function Element:New(Idx, Config)
 				Name = Name,
 				Size = UDim2.new(0.5, -3, 1, 0),
 				Position = UDim2.new(PosXScale, PosXOffset, 0, 0),
-				BackgroundTransparency = 0.87,
+				BackgroundTransparency = 0.85,
 				Text = "",
 				ZIndex = 24,
 				Parent = ActionsHolder,
@@ -412,32 +403,27 @@ function Element:New(Idx, Config)
 				New("UICorner", {
 					CornerRadius = UDim.new(0, 8),
 				}),
-				PillStroke,
 				New("UIListLayout", {
 					FillDirection = Enum.FillDirection.Horizontal,
 					HorizontalAlignment = Enum.HorizontalAlignment.Center,
 					VerticalAlignment = Enum.VerticalAlignment.Center,
-					Padding = UDim.new(0, 4),
+					Padding = UDim.new(0, 5),
 				}),
 				IconObj.IconFrame,
 				PillLabel,
 			})
 
 			Creator.AddSignal(PillBtn.MouseEnter, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
-				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.76 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseLeave, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
-				Creator.Tween(PillStroke, { Transparency = 0.55 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.85 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Down, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.70 }, Creator.Motion.Fast)
-				Creator.Tween(PillStroke, { Transparency = 0.8 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.68 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Up, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
-				Creator.Tween(PillStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.76 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
 
@@ -451,7 +437,7 @@ function Element:New(Idx, Config)
 			Dropdown:DeselectAll(true)
 		end)
 
-		TopContentY = TopContentY + 34
+		TopContentY = TopContentY + 36
 	end
 
 	DropdownScrollFrame.Position = UDim2.fromOffset(5, TopContentY)
@@ -610,8 +596,8 @@ function Element:New(Idx, Config)
 
 		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
 		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.92 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.68 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
 
 		local closeTween = Creator.Tween(DropdownHolderFrame, { Size = UDim2.new(1, 0, 0, 0) }, Creator.Motion.Exit)
