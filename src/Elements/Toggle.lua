@@ -82,14 +82,15 @@ function Element:New(Idx, Config)
 		Toggle.Value = Value
 
 		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "ToggleSlider" })
-		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "ToggleSlider" })
+		Creator.OverrideTag(ToggleBorder, { Color = "ToggleSlider" })
 		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
 
-		local circlePos = Toggle.Value and 24 or 4
+		local circlePos = Toggle.Value and 23 or 4
+		local circleSize = Toggle.Value and 17 or 16
 		TweenService:Create(
 			ToggleCircle,
 			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(16, 16) }
+			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(circleSize, circleSize) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
@@ -99,7 +100,7 @@ function Element:New(Idx, Config)
 		TweenService:Create(
 			ToggleBorder,
 			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Transparency = Toggle.Value and 0 or 0 }
+			{ Transparency = 0 }
 		):Play()
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)

@@ -16,7 +16,7 @@ return {
 	ElementTransparency = 0.945,
 
 	ToggleSlider = Color3.fromRGB(185, 185, 198),
-	ToggleToggled = Color3.fromRGB(8, 24, 40),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
 	SliderRail = Color3.fromRGB(38, 38, 44),
 

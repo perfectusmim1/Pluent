@@ -16,7 +16,7 @@ return {
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
 	ToggleSlider = Color3.fromRGB(185, 185, 198),
-	ToggleToggled = Color3.fromRGB(10, 22, 34),
+	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
 	SliderRail = Color3.fromRGB(42, 42, 50),
 
