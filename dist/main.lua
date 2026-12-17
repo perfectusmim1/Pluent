@@ -704,9 +704,12 @@ function Dialog:Create()
 
 	NewDialog.TintFrame = New("TextButton", {
 		Text = "",
+		AutoButtonColor = false,
+		Active = true,
 		Size = UDim2.fromScale(1, 1),
 		BackgroundColor3 = Color3.fromRGB(0, 0, 0),
 		BackgroundTransparency = 1,
+		ZIndex = 50,
 		Parent = Dialog.Window.Root,
 	}, {
 		New("UICorner", {
@@ -758,6 +761,7 @@ function Dialog:Create()
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0.5, 0, 0.5, 14),
 		GroupTransparency = 1,
+		ZIndex = 51,
 		Parent = NewDialog.TintFrame,
 		ThemeTag = {
 			BackgroundColor3 = "Dialog",
@@ -765,12 +769,6 @@ function Dialog:Create()
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 14),
-		}),
-		New("UIStroke", {
-			Transparency = 0.5,
-			ThemeTag = {
-				Color = "DialogBorder",
-			},
 		}),
 		NewDialog.Title,
 		NewDialog.ButtonHolderFrame,
