@@ -2334,13 +2334,20 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			return
 		end
 
+		local pillTargetColor = Active.PillColor or Creator.GetThemeProperty("SubTabActive")
+		if Creator.Registry[Tab.SubTabPill] then
+			Creator.Registry[Tab.SubTabPill].Properties.BackgroundColor3 = Active.PillColor and nil or "SubTabActive"
+		end
+
 		if Instant or Creator.IsReducedMotion() then
 			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 2)
 			Tab.SubTabPill.Size = UDim2.fromOffset(width, 30)
+			Tab.SubTabPill.BackgroundColor3 = pillTargetColor
 		else
 			Creator.Tween(Tab.SubTabPill, {
 				Position = UDim2.fromOffset(relX, 2),
 				Size = UDim2.fromOffset(width, 30),
+				BackgroundColor3 = pillTargetColor,
 			}, TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
 		end
 	end
@@ -2387,7 +2394,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			if other.Label then
 				other.Label.FontFace = Creator.Font(isActive and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold)
 			end
-			ApplyLabelGlow(other.Label, other.IconFrame, nil, other.CustomTitleColor, other.CustomIconColor, isActive and "selected" or "idle", Instant)
+			ApplyLabelGlow(other.Label, other.IconFrame, nil, other.CustomTitleColor, other.CustomIconColor, isActive and "selected" or "idle", Instant, {
+				AlwaysColorIcon = other.AlwaysColorIcon,
+				InactiveIconColor = other.InactiveIconColor,
+				ActiveIconColor = other.ActiveIconColor,
+			})
 
 			CancelSubTween(other.ContainerFrame)
 			if isActive then
@@ -2451,6 +2462,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local CustomTitleColor = Creator.ResolveColor(SubConfig.TitleColor)
 		local CustomIconColor = Creator.ResolveColor(SubConfig.IconColor)
 			or (SubConfig.IconColor ~= false and CustomTitleColor or nil)
+		local InactiveIconColor = Creator.ResolveColor(SubConfig.InactiveIconColor)
+		local ActiveIconColor = Creator.ResolveColor(SubConfig.ActiveIconColor)
+		local AlwaysColorIcon = (SubConfig.AlwaysColorIcon ~= nil) and (SubConfig.AlwaysColorIcon == true) or (Window.ColoredTabIcons == true)
+		local SubAccent = Creator.ResolveColor(SubConfig.Accent or SubConfig.AccentColor)
+		local PillColor = Creator.ResolveColor(SubConfig.PillColor or SubConfig.BackgroundColor or SubConfig.Color)
 
 		local SubIconFrame = nil
 		if SubConfig.Icon then
@@ -2558,10 +2574,23 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			IconFrame = SubIconFrame,
 			CustomTitleColor = CustomTitleColor,
 			CustomIconColor = CustomIconColor,
+			InactiveIconColor = InactiveIconColor,
+			ActiveIconColor = ActiveIconColor,
+			AlwaysColorIcon = AlwaysColorIcon,
+			AccentColor = SubAccent,
+			PillColor = PillColor,
 			ContainerFrame = SubContainerFrame,
 			Container = SubContainerFrame,
 			ScrollFrame = SubContainerFrame,
 		}
+
+		local function GetSubGlowOpts()
+			return {
+				AlwaysColorIcon = SubTab.AlwaysColorIcon,
+				InactiveIconColor = SubTab.InactiveIconColor,
+				ActiveIconColor = SubTab.ActiveIconColor,
+			}
+		end
 
 		function SubTab:SetTitle(NewText)
 			SubTab.Name = NewText
@@ -2575,12 +2604,19 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		function SubTab:SetTitleColor(Color)
 			SubTab.CustomTitleColor = Creator.ResolveColor(Color)
-			ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, SubTab.Selected and "selected" or (SubTab.Hovered and "hover" or "idle"), true)
+			ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, SubTab.Selected and "selected" or (SubTab.Hovered and "hover" or "idle"), true, GetSubGlowOpts())
 		end
 
 		function SubTab:SetIconColor(Color)
 			SubTab.CustomIconColor = Creator.ResolveColor(Color)
-			ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, SubTab.Selected and "selected" or (SubTab.Hovered and "hover" or "idle"), true)
+			ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, SubTab.Selected and "selected" or (SubTab.Hovered and "hover" or "idle"), true, GetSubGlowOpts())
+		end
+
+		function SubTab:SetPillColor(Color)
+			SubTab.PillColor = Creator.ResolveColor(Color)
+			if SubTab.Selected then
+				Tab:_UpdateSubTabPill(false)
+			end
 		end
 
 		function SubTab:AddRow(RowConfig)
@@ -2622,7 +2658,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Creator.AddSignal(SubButton.MouseEnter, function()
 			SubTab.Hovered = true
 			if not SubTab.Selected then
-				ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "hover", false)
+				ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "hover", false, GetSubGlowOpts())
 			end
 		end)
 
@@ -2630,9 +2666,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			SubTab.Hovered = false
 			SubButton.BackgroundTransparency = 1
 			if not SubTab.Selected then
-				ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "idle", false)
+				ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "idle", false, GetSubGlowOpts())
 			end
 		end)
+
+		ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "idle", true, GetSubGlowOpts())
 
 		Creator.AddSignal(SubButton.MouseButton1Click, function()
 			SubButton.BackgroundTransparency = 1

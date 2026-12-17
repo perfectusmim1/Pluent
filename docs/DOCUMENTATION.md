@@ -134,13 +134,21 @@ local SubTabs = MainTab:AddSubTabBar({
     Default = "Farm",
 })
 
--- Option B: Add SubTabs one by one at any time (even dynamically at runtime)
+-- Option B: Add SubTabs one by one at any time (full parity with Tab coloring + custom active PillColor & Accent)
 local ExtraSub = MainTab:AddSubTab({
     Title = "Extra",
     Icon = "zap",
-    TitleColor = "#34d399",
-    IconColor = "#34d399",
+    TitleColor = "#34d399",        -- Exact color when selected; boosts vibrancy on hover
+    IconColor = "#34d399",         -- Optional (inherits TitleColor if omitted; false for neutral)
+    InactiveIconColor = nil,       -- Optional specific icon color while unselected
+    ActiveIconColor = nil,         -- Optional specific icon color while selected
+    AlwaysColorIcon = false,       -- Optional: keep icon accent-colored even when unselected
+    PillColor = nil,               -- Optional custom active pill background color (alias: Color / BackgroundColor)
+    Accent = nil,                  -- Optional default accent color inherited by elements inside this SubTab
 })
+ExtraSub:SetTitleColor("#34d399")
+ExtraSub:SetIconColor("#34d399")
+ExtraSub:SetPillColor("#1e3a2f")
 
 MainTab:SelectSubTab("Rarities")
 ```
