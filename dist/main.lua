@@ -4442,7 +4442,7 @@ function Element:New(Config)
 		end
 	end
 
-	-- PasteBlox-style clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
+	-- Perfectus clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
 	if IsElevated then
 		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "SubTabActive" })
 		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
