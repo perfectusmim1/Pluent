@@ -15,10 +15,10 @@ return {
 	InElementBorder = Color3.fromRGB(150, 150, 150),
 	ElementTransparency = 0.65,
 
-	ToggleSlider = Color3.fromRGB(40, 40, 40),
+	ToggleSlider = Color3.fromRGB(70, 70, 80),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(40, 40, 40),
+	SliderRail = Color3.fromRGB(204, 204, 214),
 
 	DropdownFrame = Color3.fromRGB(200, 200, 200),
 	DropdownHolder = Color3.fromRGB(240, 240, 240),
@@ -45,6 +45,10 @@ return {
 	Hover = Color3.fromRGB(50, 50, 50),
 	HoverChange = 0.16,
 
-	SidebarBackground = Color3.fromRGB(200, 200, 200), -- Same as AcrylicMain — matches TitleBar
-	ContentBackground = Color3.fromRGB(230, 230, 230), -- Lighter content area
+	SidebarBackground = Color3.fromRGB(218, 218, 224),
+	ContentBackground = Color3.fromRGB(238, 238, 242),
+
+	SubTabBackground = Color3.fromRGB(214, 214, 222),
+	SubTabActive = Color3.fromRGB(255, 255, 255),
+	SubTabBorder = Color3.fromRGB(185, 185, 195),
 }

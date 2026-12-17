@@ -18,7 +18,7 @@ return {
 	ToggleSlider = Color3.fromRGB(185, 185, 198),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(38, 38, 44),
+	SliderRail = Color3.fromRGB(54, 54, 62),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
 	DropdownHolder = Color3.fromRGB(27, 27, 29), -- #1b1b1b

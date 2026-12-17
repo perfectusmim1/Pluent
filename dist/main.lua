@@ -8010,64 +8010,64 @@ return {
 end,[46]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(46)
 return {
 	Name = "Dark",
-	Accent = Color3.fromRGB(56, 148, 255), -- Crisp modern blue with strong contrast against white toggle knob
+	Accent = Color3.fromRGB(56, 152, 255), -- Crisp modern blue with strong contrast
 
-	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
-	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
-	AcrylicGradient = ColorSequence.new(Color3.fromRGB(18, 18, 21), Color3.fromRGB(12, 12, 14)),
+	AcrylicMain = Color3.fromRGB(18, 18, 22), -- Deep carbon base
+	AcrylicBorder = Color3.fromRGB(52, 52, 62), -- Subtle hairline outer border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(22, 22, 27), Color3.fromRGB(15, 15, 19)),
 	AcrylicNoise = 0.97,
 
-	TitleBarLine = Color3.fromRGB(33, 33, 39), -- Hairline separator (#1f1f1f / #212127)
-	Tab = Color3.fromRGB(238, 238, 242),
+	TitleBarLine = Color3.fromRGB(40, 40, 48), -- Clean hairline separator
+	Tab = Color3.fromRGB(238, 238, 244),
 
 	Element = Color3.fromRGB(255, 255, 255), -- Tonal surface stepping over carbon canvas
-	ElementBorder = Color3.fromRGB(45, 45, 53), -- Soft hairline card stroke
-	InElementBorder = Color3.fromRGB(58, 58, 68),
-	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
+	ElementBorder = Color3.fromRGB(56, 56, 66), -- Clean card border
+	InElementBorder = Color3.fromRGB(68, 68, 80),
+	ElementTransparency = 0.945, -- Crisp card contrast over ContentBackground
 
-	ToggleSlider = Color3.fromRGB(205, 205, 216),
+	ToggleSlider = Color3.fromRGB(210, 210, 220),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(38, 38, 46),
+	SliderRail = Color3.fromRGB(56, 56, 66), -- Clearly distinct from card surface (~37)
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
-	DropdownHolder = Color3.fromRGB(25, 25, 29), -- Perfectus raised surface-2
-	DropdownBorder = Color3.fromRGB(50, 50, 60),
+	DropdownHolder = Color3.fromRGB(28, 28, 34), -- Raised menu surface
+	DropdownBorder = Color3.fromRGB(58, 58, 68),
 	DropdownOption = Color3.fromRGB(255, 255, 255),
 
 	Keybind = Color3.fromRGB(255, 255, 255),
 
 	Input = Color3.fromRGB(255, 255, 255),
-	InputFocused = Color3.fromRGB(22, 22, 26),
-	InputIndicator = Color3.fromRGB(120, 120, 134),
+	InputFocused = Color3.fromRGB(26, 26, 32),
+	InputIndicator = Color3.fromRGB(130, 130, 146),
 
-	Dialog = Color3.fromRGB(26, 26, 30), -- Raised modal surface-2
-	DialogHolder = Color3.fromRGB(18, 18, 21),
-	DialogHolderLine = Color3.fromRGB(38, 38, 45),
-	DialogButton = Color3.fromRGB(36, 36, 42), -- Surface-3 pill button
-	DialogButtonBorder = Color3.fromRGB(58, 58, 68),
-	DialogBorder = Color3.fromRGB(52, 52, 62),
-	DialogInput = Color3.fromRGB(20, 20, 24),
-	DialogInputLine = Color3.fromRGB(120, 120, 134),
+	Dialog = Color3.fromRGB(28, 28, 34), -- Raised modal surface
+	DialogHolder = Color3.fromRGB(20, 20, 25),
+	DialogHolderLine = Color3.fromRGB(44, 44, 52),
+	DialogButton = Color3.fromRGB(44, 44, 52),
+	DialogButtonBorder = Color3.fromRGB(66, 66, 78),
+	DialogBorder = Color3.fromRGB(58, 58, 68),
+	DialogInput = Color3.fromRGB(22, 22, 27),
+	DialogInputLine = Color3.fromRGB(130, 130, 146),
 
-	Text = Color3.fromRGB(244, 244, 246), -- Perfectus primary foreground text
-	SubText = Color3.fromRGB(161, 161, 170), -- Perfectus muted text
+	Text = Color3.fromRGB(244, 244, 248), -- Perfectus primary foreground text
+	SubText = Color3.fromRGB(165, 165, 176), -- Perfectus muted text
 	Hover = Color3.fromRGB(255, 255, 255),
-	HoverChange = 0.035,
+	HoverChange = 0.04,
 
-	SidebarBackground = Color3.fromRGB(15, 15, 17), -- Surface-1 sidebar (#0f0f11)
-	ContentBackground = Color3.fromRGB(19, 19, 22), -- Surface-1.5 content (#131316)
+	SidebarBackground = Color3.fromRGB(18, 18, 22), -- Matches TitleBar tone
+	ContentBackground = Color3.fromRGB(24, 24, 29), -- Distinctly elevated content canvas
 
-	SubTabBackground = Color3.fromRGB(14, 14, 16), -- Inset pill container
-	SubTabActive = Color3.fromRGB(42, 42, 50), -- High-contrast active pill
-	SubTabBorder = Color3.fromRGB(48, 48, 58),
+	SubTabBackground = Color3.fromRGB(16, 16, 20), -- Inset pill container
+	SubTabActive = Color3.fromRGB(46, 46, 56), -- High-contrast active pill
+	SubTabBorder = Color3.fromRGB(52, 52, 62),
 
 	Success = Color3.fromRGB(52, 211, 153), -- Perfectus emerald
 	Danger = Color3.fromRGB(248, 113, 113), -- Perfectus coral
 	Warning = Color3.fromRGB(245, 184, 61), -- Perfectus amber
 
-	SecondaryContainer = Color3.fromRGB(28, 30, 38),
-	OnSecondaryContainer = Color3.fromRGB(244, 244, 246),
+	SecondaryContainer = Color3.fromRGB(28, 32, 42),
+	OnSecondaryContainer = Color3.fromRGB(244, 244, 248),
 }
 
 end,[47]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(47)
@@ -8250,7 +8250,7 @@ return {
 	ToggleSlider = Color3.fromRGB(185, 185, 198),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(38, 38, 44),
+	SliderRail = Color3.fromRGB(54, 54, 62),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
 	DropdownHolder = Color3.fromRGB(27, 27, 29), -- #1b1b1b
@@ -8310,10 +8310,10 @@ return {
 	InElementBorder = Color3.fromRGB(150, 150, 150),
 	ElementTransparency = 0.65,
 
-	ToggleSlider = Color3.fromRGB(40, 40, 40),
+	ToggleSlider = Color3.fromRGB(70, 70, 80),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(40, 40, 40),
+	SliderRail = Color3.fromRGB(204, 204, 214),
 
 	DropdownFrame = Color3.fromRGB(200, 200, 200),
 	DropdownHolder = Color3.fromRGB(240, 240, 240),
@@ -8340,8 +8340,12 @@ return {
 	Hover = Color3.fromRGB(50, 50, 50),
 	HoverChange = 0.16,
 
-	SidebarBackground = Color3.fromRGB(200, 200, 200), -- Same as AcrylicMain — matches TitleBar
-	ContentBackground = Color3.fromRGB(230, 230, 230), -- Lighter content area
+	SidebarBackground = Color3.fromRGB(218, 218, 224),
+	ContentBackground = Color3.fromRGB(238, 238, 242),
+
+	SubTabBackground = Color3.fromRGB(214, 214, 222),
+	SubTabActive = Color3.fromRGB(255, 255, 255),
+	SubTabBorder = Color3.fromRGB(185, 185, 195),
 }
 
 end,[52]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(52)

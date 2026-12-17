@@ -34,7 +34,6 @@ local Tabs = {
     Main = Window:AddTab({
         Title = "Main",
         Icon = "crosshair",
-        TitleColor = "#f4f4f6",
     }),
     Showcase = Window:AddTab({
         Title = "SubTabs",
@@ -64,9 +63,7 @@ local OverviewSec = Tabs.Main:AddSection({
 
 local LiveStatus = OverviewSec:AddParagraph({
     Title = "Hub Status",
-    TitleColor = "#f4f4f6",
     Content = "State: <font color=\"#a7a7a7\">Idle</font>  |  Delay: <b>0.5s</b>  |  Target: <b>2. Glacier</b>",
-    ContentColor = "#c8c8d0",
 })
 
 local FarmSec = Tabs.Main:AddSection("Automation Controls")
