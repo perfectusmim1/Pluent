@@ -1,6 +1,6 @@
 return {
 	Name = "Dark",
-	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue accent
+	Accent = Color3.fromRGB(56, 148, 255), -- Crisp modern blue with strong contrast against white toggle knob
 
 	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
 	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
@@ -15,10 +15,10 @@ return {
 	InElementBorder = Color3.fromRGB(58, 58, 68),
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(185, 185, 198),
+	ToggleSlider = Color3.fromRGB(205, 205, 216),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(42, 42, 50),
+	SliderRail = Color3.fromRGB(38, 38, 46),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
 	DropdownHolder = Color3.fromRGB(25, 25, 29), -- Perfectus raised surface-2

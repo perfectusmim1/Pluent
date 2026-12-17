@@ -6848,7 +6848,7 @@ function Element:New(Idx, Config)
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 	})
-	ToggleFrame.LabelHolder.Size = UDim2.new(1, -72, 0, 0)
+	ToggleFrame.LabelHolder.Size = UDim2.new(1, -70, 0, 0)
 	ToggleFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
 	Toggle.SetTitle = ToggleFrame.SetTitle
@@ -6856,11 +6856,12 @@ function Element:New(Idx, Config)
 	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
 	Toggle.SetDescColor = ToggleFrame.SetDescColor
 
+	-- Crisp, constant-size 16x16 thumb inside a smooth 44x24 pill track
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Size = UDim2.fromOffset(16, 16),
 		Position = UDim2.new(0, 4, 0.5, 0),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = Color3.fromRGB(220, 220, 230),
 		ZIndex = 2,
 		ThemeTag = {
 			BackgroundColor3 = "ToggleSlider",
@@ -6872,11 +6873,11 @@ function Element:New(Idx, Config)
 	})
 
 	local ToggleBorder = New("UIStroke", {
-		Transparency = 0,
-		Thickness = 1.8,
+		Transparency = 0.3,
+		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		ThemeTag = {
-			Color = "ToggleSlider",
+			Color = "InElementBorder",
 		},
 	})
 
@@ -6885,9 +6886,9 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		Parent = ToggleFrame.Frame,
-		BackgroundTransparency = 0.92,
+		BackgroundTransparency = 0,
 		ThemeTag = {
-			BackgroundColor3 = "ToggleSlider",
+			BackgroundColor3 = "SliderRail",
 		},
 	}, {
 		New("UICorner", {
@@ -6906,27 +6907,28 @@ function Element:New(Idx, Config)
 		Value = not not Value
 		Toggle.Value = Value
 
-		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "ToggleSlider" })
-		Creator.OverrideTag(ToggleBorder, { Color = "ToggleSlider" })
-		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
+		local targetBg = Creator.GetThemeProperty(Toggle.Value and "Accent" or "SliderRail")
+		local targetBorder = Creator.GetThemeProperty(Toggle.Value and "Accent" or "InElementBorder")
+		local targetCircle = Creator.GetThemeProperty(Toggle.Value and "ToggleToggled" or "ToggleSlider")
 
-		local circlePos = Toggle.Value and 23 or 4
-		local circleSize = Toggle.Value and 17 or 16
-		TweenService:Create(
-			ToggleCircle,
-			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(circleSize, circleSize) }
-		):Play()
-		TweenService:Create(
-			ToggleSlider,
-			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = Toggle.Value and 0 or 0.92 }
-		):Play()
-		TweenService:Create(
-			ToggleBorder,
-			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Transparency = 0 }
-		):Play()
+		Creator.Registry[ToggleSlider].Properties.BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail"
+		Creator.Registry[ToggleBorder].Properties.Color = Toggle.Value and "Accent" or "InElementBorder"
+		Creator.Registry[ToggleCircle].Properties.BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider"
+
+		local circlePos = Toggle.Value and 24 or 4
+		local ease = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+
+		TweenService:Create(ToggleCircle, ease, {
+			Position = UDim2.new(0, circlePos, 0.5, 0),
+			BackgroundColor3 = targetCircle,
+		}):Play()
+		TweenService:Create(ToggleSlider, ease, {
+			BackgroundColor3 = targetBg,
+		}):Play()
+		TweenService:Create(ToggleBorder, ease, {
+			Color = targetBorder,
+			Transparency = Toggle.Value and 0.45 or 0.25,
+		}):Play()
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)
 		Library:SafeCallback(Toggle.Changed, Toggle.Value)
@@ -8008,7 +8010,7 @@ return {
 end,[46]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(46)
 return {
 	Name = "Dark",
-	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue accent
+	Accent = Color3.fromRGB(56, 148, 255), -- Crisp modern blue with strong contrast against white toggle knob
 
 	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
 	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
@@ -8023,10 +8025,10 @@ return {
 	InElementBorder = Color3.fromRGB(58, 58, 68),
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(185, 185, 198),
+	ToggleSlider = Color3.fromRGB(205, 205, 216),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(42, 42, 50),
+	SliderRail = Color3.fromRGB(38, 38, 46),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
 	DropdownHolder = Color3.fromRGB(25, 25, 29), -- Perfectus raised surface-2
