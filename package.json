@@ -1,7 +1,7 @@
 {
   "name": "pluent",
   "version": "0.2.0",
-  "description": "Modernized Roblox Luau UI library with PasteBlox-inspired styling, SubTabs, rich Dropdowns, and smooth spring animations.",
+  "description": "Modernized Roblox Luau UI library by Perfectus with SubTabs, AddRow grouping, rich Dropdowns, and zero-jitter animations.",
   "main": "dist/main.lua",
   "scripts": {
     "build": "node build/bundle.mjs",

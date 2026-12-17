@@ -838,7 +838,7 @@ function Element:New(Idx, Config)
 					SetBackTransparency(CurrentTable.Selected and 0.90 or 1)
 				end)
 				Creator.AddSignal(Button.MouseButton1Down, function()
-					SetBackTransparency(0.84)
+					SetBackTransparency(0.95)
 				end)
 				Creator.AddSignal(Button.MouseButton1Up, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table

@@ -13,7 +13,7 @@ local Window = Pluent:CreateWindow({
     Size = UDim2.fromOffset(600, 460),
     Acrylic = false,
     Transparency = false,
-    Theme = "Dark",            -- "Dark" or "Glacier" (PasteBlox-inspired), plus 14+ themes
+    Theme = "Dark",            -- "Dark" or "Glacier" (Perfectus), plus 14+ themes
     MinimizeKey = Enum.KeyCode.RightShift,
     MinimizeButton = true,
 })
@@ -458,7 +458,7 @@ local ThemeSec = Tabs.Themes:AddSection({
 })
 
 ThemeSec:AddParagraph({
-    Title = "PasteBlox-Inspired Dark & Glacier",
+    Title = "Perfectus Dark & Glacier",
     Content = "Switch themes live to preview carbon stepping, borders, and accent contrast.",
 })
 

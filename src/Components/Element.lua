@@ -129,7 +129,6 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	end
 
 	if Hover then
-		Creator.CreateRipple(Element.Frame)
 		local CustomBaseAlpha = StyleConfig.BaseTransparency
 		local InitAlpha = CustomBaseAlpha ~= nil and CustomBaseAlpha or Creator.GetThemeProperty("ElementTransparency")
 		local Motor, SetTransparency = Creator.SpringMotor(
@@ -142,9 +141,27 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		)
 		Element._SetTransparency = SetTransparency
 
+		-- Dedicated smooth hover tint overlay (clear color shift on hover even for solid/dark buttons, zero white click flash)
+		local HoverOverlay = New("Frame", {
+			Name = "HoverOverlay",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 1,
+			Parent = Element.Frame,
+			ThemeTag = {
+				BackgroundColor3 = "Hover",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 11),
+			}),
+		})
+		Element.HoverOverlay = HoverOverlay
+
 		local Hovering = false
-		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.58
+		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or 0.72
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.36
+		Element.Border.Transparency = BaseStrokeTrans
 
 		local function getBaseAlpha()
 			if CustomBaseAlpha ~= nil then
@@ -155,34 +172,38 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 		local function getHoverAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.max(0, CustomBaseAlpha - 0.06)
+				return math.max(0, CustomBaseAlpha - 0.08)
 			end
-			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.15, 0, 1)
+			return math.clamp(getBaseAlpha() - 0.045, 0, 1)
 		end
 
 		local function getPressAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.min(1, CustomBaseAlpha + 0.04)
+				return math.min(1, CustomBaseAlpha + 0.05)
 			end
-			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.75, 0, 1)
+			return math.clamp(getBaseAlpha() + 0.015, 0, 1)
 		end
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
 			SetTransparency(getHoverAlpha())
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = 0.945 }, Creator.Motion.Fast)
 			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
 			SetTransparency(getBaseAlpha())
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
 			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
 			SetTransparency(getPressAlpha())
-			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.14) }, Creator.Motion.Fast)
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = 0.985 }, Creator.Motion.Fast)
+			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.12) }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
 			SetTransparency(Hovering and getHoverAlpha() or getBaseAlpha())
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = Hovering and 0.945 or 1 }, Creator.Motion.Smooth)
 			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 	end

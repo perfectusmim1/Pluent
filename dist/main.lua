@@ -640,14 +640,12 @@ return function(Parent, DialogCheck)
 		Button.Title,
 	})
 
-	Creator.CreateRipple(Button.Frame)
-
 	local Motor, SetTransparency = Creator.SpringMotor(1, Button.HoverFrame, "BackgroundTransparency", DialogCheck)
 	local Hovering = false
 	Creator.AddSignal(Button.Frame.MouseEnter, function()
 		Hovering = true
 		SetTransparency(0.92)
-		Creator.Tween(Button.Stroke, { Transparency = 0.22 }, Creator.Motion.Smooth)
+		Creator.Tween(Button.Stroke, { Transparency = 0.25 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseLeave, function()
 		Hovering = false
@@ -655,12 +653,12 @@ return function(Parent, DialogCheck)
 		Creator.Tween(Button.Stroke, { Transparency = 0.55 }, Creator.Motion.Smooth)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Down, function()
-		SetTransparency(0.86)
-		Creator.Tween(Button.Stroke, { Transparency = 0.85 }, Creator.Motion.Fast)
+		SetTransparency(0.98)
+		Creator.Tween(Button.Stroke, { Transparency = 0.82 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(Button.Frame.MouseButton1Up, function()
 		SetTransparency(Hovering and 0.92 or 1)
-		Creator.Tween(Button.Stroke, { Transparency = Hovering and 0.22 or 0.55 }, Creator.Motion.Smooth)
+		Creator.Tween(Button.Stroke, { Transparency = Hovering and 0.25 or 0.55 }, Creator.Motion.Smooth)
 	end)
 
 	return Button
@@ -945,7 +943,6 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	end
 
 	if Hover then
-		Creator.CreateRipple(Element.Frame)
 		local CustomBaseAlpha = StyleConfig.BaseTransparency
 		local InitAlpha = CustomBaseAlpha ~= nil and CustomBaseAlpha or Creator.GetThemeProperty("ElementTransparency")
 		local Motor, SetTransparency = Creator.SpringMotor(
@@ -958,9 +955,27 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		)
 		Element._SetTransparency = SetTransparency
 
+		-- Dedicated smooth hover tint overlay (clear color shift on hover even for solid/dark buttons, zero white click flash)
+		local HoverOverlay = New("Frame", {
+			Name = "HoverOverlay",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 1,
+			Parent = Element.Frame,
+			ThemeTag = {
+				BackgroundColor3 = "Hover",
+			},
+		}, {
+			New("UICorner", {
+				CornerRadius = UDim.new(0, 11),
+			}),
+		})
+		Element.HoverOverlay = HoverOverlay
+
 		local Hovering = false
-		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or Element.Border.Transparency
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.58
+		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or 0.72
+		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.36
+		Element.Border.Transparency = BaseStrokeTrans
 
 		local function getBaseAlpha()
 			if CustomBaseAlpha ~= nil then
@@ -971,34 +986,38 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 		local function getHoverAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.max(0, CustomBaseAlpha - 0.06)
+				return math.max(0, CustomBaseAlpha - 0.08)
 			end
-			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.15, 0, 1)
+			return math.clamp(getBaseAlpha() - 0.045, 0, 1)
 		end
 
 		local function getPressAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.min(1, CustomBaseAlpha + 0.04)
+				return math.min(1, CustomBaseAlpha + 0.05)
 			end
-			return math.clamp(getBaseAlpha() - Creator.GetThemeProperty("HoverChange") * 1.75, 0, 1)
+			return math.clamp(getBaseAlpha() + 0.015, 0, 1)
 		end
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
 			SetTransparency(getHoverAlpha())
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = 0.945 }, Creator.Motion.Fast)
 			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
 			SetTransparency(getBaseAlpha())
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
 			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
 			SetTransparency(getPressAlpha())
-			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.14) }, Creator.Motion.Fast)
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = 0.985 }, Creator.Motion.Fast)
+			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.12) }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
 			SetTransparency(Hovering and getHoverAlpha() or getBaseAlpha())
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = Hovering and 0.945 or 1 }, Creator.Motion.Smooth)
 			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
 		end)
 	end
@@ -1708,7 +1727,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	end
 
 	----------------------------------------------------------------
-	-- SUBTABS (Segmented Pill Bar inside a Tab — PasteBlox+ Style)
+	-- SUBTABS (Segmented Pill Bar inside a Tab — Perfectus Style)
 	----------------------------------------------------------------
 	local function EnsureSubTabShell()
 		if Tab.HasSubTabs then
@@ -1738,7 +1757,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Pure tonal sliding active pill (PasteBlox segmented style, zero border)
+		-- Pure tonal sliding active pill (Perfectus segmented style, zero border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),
@@ -4054,7 +4073,7 @@ Creator.Typography = {
 	Body = { Font = Enum.Font.BuilderSans, Size = 14 },
 }
 
--- Web & Rayfield-inspired animation curves (zero text-jitter Exponential/Quint Out)
+-- Perfectus animation curves (zero text-jitter Exponential/Quint Out)
 Creator.Motion = {
 	Fast = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 	Smooth = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
@@ -4181,35 +4200,8 @@ function Creator.AttachPressable(Button, Options)
 	return PressOverlay
 end
 
+-- Disabled white click flash so controls use clean tonal press depth instead
 function Creator.CreateRipple(Button)
-	Creator.AddSignal(Button.MouseButton1Click, function()
-		local parentCorner = Button:FindFirstChildOfClass("UICorner")
-		local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
-
-		local Overlay = Creator.New("Frame", {
-			Name = "ClickIndicator",
-			Parent = Button,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 0.91,
-			ZIndex = 95,
-		})
-		Creator.New("UICorner", { CornerRadius = cornerRadius, Parent = Overlay })
-		Creator.AddThemeObject(Overlay, { BackgroundColor3 = "Hover" })
-
-		local Tween = TweenService:Create(
-			Overlay,
-			TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{
-				BackgroundTransparency = 1,
-			}
-		)
-		Tween:Play()
-
-		Tween.Completed:Connect(function()
-			Creator.Registry[Overlay] = nil
-			Overlay:Destroy()
-		end)
-	end)
 end
 
 local function ApplyCustomProps(Object, Props)
@@ -4243,7 +4235,7 @@ function Creator.GetThemeProperty(Property)
 		return ThemeTable[Property]
 	end
 
-	-- Fallbacks for structural & PasteBlox-inspired surface tokens
+	-- Fallbacks for structural & Perfectus surface tokens
 	if Property == "SidebarBackground" then
 		return ThemeTable.DialogHolder or ThemeTable.AcrylicMain
 	elseif Property == "ContentBackground" then
@@ -4430,18 +4422,24 @@ function Element:New(Config)
 		CustomBaseAlpha = Config.BackgroundTransparency or 0.85
 	end
 
-	-- Clean tonal cards: no harsh colored borders or tinted neon boxes
+	-- Clean tonal cards with responsive hover color & border feedback
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 		BaseTransparency = CustomBaseAlpha,
-		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.86 or 0.78,
-		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.68 or 0.58,
+		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.72 or 0.72,
+		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.32 or 0.36,
 	})
 
 	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
 	if Corner then
 		Corner.CornerRadius = UDim.new(0, 11)
+	end
+	if ButtonFrame.HoverOverlay then
+		local overlayCorner = ButtonFrame.HoverOverlay:FindFirstChildOfClass("UICorner")
+		if overlayCorner then
+			overlayCorner.CornerRadius = UDim.new(0, 11)
+		end
 	end
 
 	-- PasteBlox-style clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
@@ -5948,7 +5946,7 @@ function Element:New(Idx, Config)
 					SetBackTransparency(CurrentTable.Selected and 0.90 or 1)
 				end)
 				Creator.AddSignal(Button.MouseButton1Down, function()
-					SetBackTransparency(0.84)
+					SetBackTransparency(0.95)
 				end)
 				Creator.AddSignal(Button.MouseButton1Up, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
@@ -6858,11 +6856,10 @@ function Element:New(Idx, Config)
 	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
 	Toggle.SetDescColor = ToggleFrame.SetDescColor
 
-	-- Soft filled pill switch (replaces harsh thick hollow ring)
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(18, 18),
-		Position = UDim2.new(0, 3, 0.5, 0),
+		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.new(0, 4, 0.5, 0),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 2,
 		ThemeTag = {
@@ -6875,21 +6872,22 @@ function Element:New(Idx, Config)
 	})
 
 	local ToggleBorder = New("UIStroke", {
-		Transparency = 0.55,
-		Thickness = 1,
+		Transparency = 0,
+		Thickness = 1.8,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		ThemeTag = {
-			Color = "InElementBorder",
+			Color = "ToggleSlider",
 		},
 	})
 
 	local ToggleSlider = New("Frame", {
-		Size = UDim2.fromOffset(46, 24),
+		Size = UDim2.fromOffset(44, 24),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		Parent = ToggleFrame.Frame,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = 0.92,
 		ThemeTag = {
-			BackgroundColor3 = "SliderRail",
+			BackgroundColor3 = "ToggleSlider",
 		},
 	}, {
 		New("UICorner", {
@@ -6908,25 +6906,25 @@ function Element:New(Idx, Config)
 		Value = not not Value
 		Toggle.Value = Value
 
-		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail" })
-		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "InElementBorder" })
+		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "ToggleSlider" })
+		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "ToggleSlider" })
 		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
 
-		local circlePos = Toggle.Value and 25 or 3
+		local circlePos = Toggle.Value and 24 or 4
 		TweenService:Create(
 			ToggleCircle,
 			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(18, 18) }
+			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(16, 16) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
 			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = Toggle.Value and 0.05 or 0.15 }
+			{ BackgroundTransparency = Toggle.Value and 0 or 0.92 }
 		):Play()
 		TweenService:Create(
 			ToggleBorder,
 			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Transparency = Toggle.Value and 0.35 or 0.55 }
+			{ Transparency = Toggle.Value and 0 or 0 }
 		):Play()
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)
@@ -8009,7 +8007,7 @@ return {
 end,[46]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(46)
 return {
 	Name = "Dark",
-	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Glacier sky blue accent
+	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue accent
 
 	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
 	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
@@ -8024,13 +8022,13 @@ return {
 	InElementBorder = Color3.fromRGB(58, 58, 68),
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(220, 220, 228),
+	ToggleSlider = Color3.fromRGB(185, 185, 198),
 	ToggleToggled = Color3.fromRGB(10, 22, 34),
 
 	SliderRail = Color3.fromRGB(42, 42, 50),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
-	DropdownHolder = Color3.fromRGB(25, 25, 29), -- PasteBlox raised surface-2 (#1b1b1b)
+	DropdownHolder = Color3.fromRGB(25, 25, 29), -- Perfectus raised surface-2
 	DropdownBorder = Color3.fromRGB(50, 50, 60),
 	DropdownOption = Color3.fromRGB(255, 255, 255),
 
@@ -8049,8 +8047,8 @@ return {
 	DialogInput = Color3.fromRGB(20, 20, 24),
 	DialogInputLine = Color3.fromRGB(120, 120, 134),
 
-	Text = Color3.fromRGB(244, 244, 246), -- PasteBlox --pb-fg (#f4f4f4)
-	SubText = Color3.fromRGB(161, 161, 170), -- PasteBlox --pb-fg-muted (#a7a7a7)
+	Text = Color3.fromRGB(244, 244, 246), -- Perfectus primary foreground text
+	SubText = Color3.fromRGB(161, 161, 170), -- Perfectus muted text
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.035,
 
@@ -8061,9 +8059,9 @@ return {
 	SubTabActive = Color3.fromRGB(42, 42, 50), -- High-contrast active pill
 	SubTabBorder = Color3.fromRGB(48, 48, 58),
 
-	Success = Color3.fromRGB(52, 211, 153), -- PasteBlox --pb-ok (#34d399)
-	Danger = Color3.fromRGB(248, 113, 113), -- PasteBlox --pb-danger (#f87171)
-	Warning = Color3.fromRGB(245, 184, 61), -- PasteBlox --pb-warn (#f5b83d)
+	Success = Color3.fromRGB(52, 211, 153), -- Perfectus emerald
+	Danger = Color3.fromRGB(248, 113, 113), -- Perfectus coral
+	Warning = Color3.fromRGB(245, 184, 61), -- Perfectus amber
 
 	SecondaryContainer = Color3.fromRGB(28, 30, 38),
 	OnSecondaryContainer = Color3.fromRGB(244, 244, 246),
@@ -8231,7 +8229,7 @@ return {
 end,[50]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(50)
 return {
 	Name = "Glacier",
-	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Baby Blue (#8ccfff)
+	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue (#8ccfff)
 
 	AcrylicMain = Color3.fromRGB(12, 12, 13), -- #0c0c0c canvas
 	AcrylicBorder = Color3.fromRGB(45, 45, 50), -- #2d2d2d strong hairline
@@ -8246,7 +8244,7 @@ return {
 	InElementBorder = Color3.fromRGB(56, 56, 64),
 	ElementTransparency = 0.945,
 
-	ToggleSlider = Color3.fromRGB(220, 220, 228),
+	ToggleSlider = Color3.fromRGB(185, 185, 198),
 	ToggleToggled = Color3.fromRGB(8, 24, 40),
 
 	SliderRail = Color3.fromRGB(38, 38, 44),

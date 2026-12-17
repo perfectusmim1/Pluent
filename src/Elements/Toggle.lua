@@ -31,11 +31,10 @@ function Element:New(Idx, Config)
 	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
 	Toggle.SetDescColor = ToggleFrame.SetDescColor
 
-	-- Soft filled pill switch (replaces harsh thick hollow ring)
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Size = UDim2.fromOffset(18, 18),
-		Position = UDim2.new(0, 3, 0.5, 0),
+		Size = UDim2.fromOffset(16, 16),
+		Position = UDim2.new(0, 4, 0.5, 0),
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		ZIndex = 2,
 		ThemeTag = {
@@ -48,21 +47,22 @@ function Element:New(Idx, Config)
 	})
 
 	local ToggleBorder = New("UIStroke", {
-		Transparency = 0.55,
-		Thickness = 1,
+		Transparency = 0,
+		Thickness = 1.8,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		ThemeTag = {
-			Color = "InElementBorder",
+			Color = "ToggleSlider",
 		},
 	})
 
 	local ToggleSlider = New("Frame", {
-		Size = UDim2.fromOffset(46, 24),
+		Size = UDim2.fromOffset(44, 24),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		Parent = ToggleFrame.Frame,
-		BackgroundTransparency = 0.15,
+		BackgroundTransparency = 0.92,
 		ThemeTag = {
-			BackgroundColor3 = "SliderRail",
+			BackgroundColor3 = "ToggleSlider",
 		},
 	}, {
 		New("UICorner", {
@@ -81,25 +81,25 @@ function Element:New(Idx, Config)
 		Value = not not Value
 		Toggle.Value = Value
 
-		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail" })
-		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "InElementBorder" })
+		Creator.OverrideTag(ToggleSlider, { BackgroundColor3 = Toggle.Value and "Accent" or "ToggleSlider" })
+		Creator.OverrideTag(ToggleBorder, { Color = Toggle.Value and "Accent" or "ToggleSlider" })
 		Creator.OverrideTag(ToggleCircle, { BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider" })
 
-		local circlePos = Toggle.Value and 25 or 3
+		local circlePos = Toggle.Value and 24 or 4
 		TweenService:Create(
 			ToggleCircle,
 			TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(18, 18) }
+			{ Position = UDim2.new(0, circlePos, 0.5, 0), Size = UDim2.fromOffset(16, 16) }
 		):Play()
 		TweenService:Create(
 			ToggleSlider,
 			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ BackgroundTransparency = Toggle.Value and 0.05 or 0.15 }
+			{ BackgroundTransparency = Toggle.Value and 0 or 0.92 }
 		):Play()
 		TweenService:Create(
 			ToggleBorder,
 			TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{ Transparency = Toggle.Value and 0.35 or 0.55 }
+			{ Transparency = Toggle.Value and 0 or 0 }
 		):Play()
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)

@@ -1,6 +1,6 @@
 return {
 	Name = "Dark",
-	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Glacier sky blue accent
+	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue accent
 
 	AcrylicMain = Color3.fromRGB(14, 14, 16), -- Deep carbon surface-0/1
 	AcrylicBorder = Color3.fromRGB(44, 44, 52), -- Subtle hairline outer border
@@ -15,13 +15,13 @@ return {
 	InElementBorder = Color3.fromRGB(58, 58, 68),
 	ElementTransparency = 0.94, -- Crisp dark card stepping (#1a1a1d over #121215)
 
-	ToggleSlider = Color3.fromRGB(220, 220, 228),
+	ToggleSlider = Color3.fromRGB(185, 185, 198),
 	ToggleToggled = Color3.fromRGB(10, 22, 34),
 
 	SliderRail = Color3.fromRGB(42, 42, 50),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
-	DropdownHolder = Color3.fromRGB(25, 25, 29), -- PasteBlox raised surface-2 (#1b1b1b)
+	DropdownHolder = Color3.fromRGB(25, 25, 29), -- Perfectus raised surface-2
 	DropdownBorder = Color3.fromRGB(50, 50, 60),
 	DropdownOption = Color3.fromRGB(255, 255, 255),
 
@@ -40,8 +40,8 @@ return {
 	DialogInput = Color3.fromRGB(20, 20, 24),
 	DialogInputLine = Color3.fromRGB(120, 120, 134),
 
-	Text = Color3.fromRGB(244, 244, 246), -- PasteBlox --pb-fg (#f4f4f4)
-	SubText = Color3.fromRGB(161, 161, 170), -- PasteBlox --pb-fg-muted (#a7a7a7)
+	Text = Color3.fromRGB(244, 244, 246), -- Perfectus primary foreground text
+	SubText = Color3.fromRGB(161, 161, 170), -- Perfectus muted text
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.035,
 
@@ -52,9 +52,9 @@ return {
 	SubTabActive = Color3.fromRGB(42, 42, 50), -- High-contrast active pill
 	SubTabBorder = Color3.fromRGB(48, 48, 58),
 
-	Success = Color3.fromRGB(52, 211, 153), -- PasteBlox --pb-ok (#34d399)
-	Danger = Color3.fromRGB(248, 113, 113), -- PasteBlox --pb-danger (#f87171)
-	Warning = Color3.fromRGB(245, 184, 61), -- PasteBlox --pb-warn (#f5b83d)
+	Success = Color3.fromRGB(52, 211, 153), -- Perfectus emerald
+	Danger = Color3.fromRGB(248, 113, 113), -- Perfectus coral
+	Warning = Color3.fromRGB(245, 184, 61), -- Perfectus amber
 
 	SecondaryContainer = Color3.fromRGB(28, 30, 38),
 	OnSecondaryContainer = Color3.fromRGB(244, 244, 246),

@@ -1,6 +1,6 @@
 # Pluent UI Documentation (v0.2)
 
-Complete API reference for **Pluent**, a lightweight, modernized Roblox Luau UI library featuring PasteBlox-inspired carbon surfaces, smooth spring/Quint animations, **SubTabs**, **Select All / Deselect All** overflow-safe **Dropdowns** with icon & color support, soft pill **Buttons**, and full **custom text/icon color** customization.
+Complete API reference for **Pluent**, a lightweight, modernized Roblox Luau UI library by **Perfectus** featuring deep carbon surfaces, smooth Exponential/Quint animations, **SubTabs**, **AddRow** multi-column grouping, **Select All / Deselect All** overflow-safe **Dropdowns** with icon & color support, soft pill **Buttons**, and full **custom text/icon color** customization.
 
 ---
 
@@ -69,7 +69,7 @@ local Window = Pluent:CreateWindow({
 
 ## 3. Themes
 
-Default themes include PasteBlox-inspired **`Dark`** and **`Glacier`**, plus `Darker`, `Light`, `Aqua`, `Amethyst`, `Rose`, `Synthwave`, `Sakura`, `MidnightGold`, `Brasil`, `Emerald`, `Aero`, `Cosmic`, `Nord`, `Dracula`.
+Default themes include Perfectus-crafted **`Dark`** and **`Glacier`**, plus `Darker`, `Light`, `Aqua`, `Amethyst`, `Rose`, `Synthwave`, `Sakura`, `MidnightGold`, `Brasil`, `Emerald`, `Aero`, `Cosmic`, `Nord`, `Dracula`.
 
 ```lua
 Pluent:SetTheme("Glacier")

@@ -1,12 +1,12 @@
 # Pluent
 
-Modern, lightweight Roblox Luau UI library featuring **PasteBlox-inspired carbon surfaces**, smooth **web-grade spring & Quint animations**, **SubTabs**, **Select All / Deselect All** overflow-safe **Dropdowns** with icon & custom color support, soft pill **Buttons**, and full **custom text/icon color** customization.
+Modern, lightweight Roblox Luau UI library by **Perfectus** featuring deep carbon surfaces, smooth **Exponential & Quint animations**, **SubTabs**, **Multi-Column Rows**, **Select All / Deselect All** overflow-safe **Dropdowns** with icon & custom color support, soft pill **Buttons**, and full **custom text/icon color** customization.
 
 ---
 
 ## Features
 
-- **PasteBlox-Inspired Aesthetics:** Deep carbon surface stepping (`Dark` & `Glacier` themes), 1px hairline strokes, rounded `14px` windows, and clean typographic hierarchy.
+- **Perfectus Carbon Aesthetics:** Deep carbon surface stepping (`Dark` & `Glacier` themes), subtle hairline strokes, rounded `14px` windows, and clean `BuilderSans` typographic hierarchy.
 - **Web-Grade Animations:** Smooth `UIScale` pressable micro-interactions, Quint/spring tab & dialog transitions, and animated sliding indicators.
 - **SubTabs & Multi-Column Rows (`AddSubTabBar` / `AddSubTab` / `AddRow`):** Segmented pill bar inside any tab with an animated sliding active indicator, plus horizontal `AddRow` grouping for placing buttons, toggles, or inputs side-by-side.
 - **Enhanced Dropdowns:**

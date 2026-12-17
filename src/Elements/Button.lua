@@ -28,18 +28,24 @@ function Element:New(Config)
 		CustomBaseAlpha = Config.BackgroundTransparency or 0.85
 	end
 
-	-- Clean tonal cards: no harsh colored borders or tinted neon boxes
+	-- Clean tonal cards with responsive hover color & border feedback
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
 		BaseTransparency = CustomBaseAlpha,
-		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.86 or 0.78,
-		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.68 or 0.58,
+		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.72 or 0.72,
+		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.32 or 0.36,
 	})
 
 	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
 	if Corner then
 		Corner.CornerRadius = UDim.new(0, 11)
+	end
+	if ButtonFrame.HoverOverlay then
+		local overlayCorner = ButtonFrame.HoverOverlay:FindFirstChildOfClass("UICorner")
+		if overlayCorner then
+			overlayCorner.CornerRadius = UDim.new(0, 11)
+		end
 	end
 
 	-- PasteBlox-style clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)

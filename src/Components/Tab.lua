@@ -283,7 +283,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	end
 
 	----------------------------------------------------------------
-	-- SUBTABS (Segmented Pill Bar inside a Tab — PasteBlox+ Style)
+	-- SUBTABS (Segmented Pill Bar inside a Tab — Perfectus Style)
 	----------------------------------------------------------------
 	local function EnsureSubTabShell()
 		if Tab.HasSubTabs then
@@ -313,7 +313,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Pure tonal sliding active pill (PasteBlox segmented style, zero border)
+		-- Pure tonal sliding active pill (Perfectus segmented style, zero border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),

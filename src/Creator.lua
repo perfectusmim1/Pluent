@@ -86,7 +86,7 @@ Creator.Typography = {
 	Body = { Font = Enum.Font.BuilderSans, Size = 14 },
 }
 
--- Web & Rayfield-inspired animation curves (zero text-jitter Exponential/Quint Out)
+-- Perfectus animation curves (zero text-jitter Exponential/Quint Out)
 Creator.Motion = {
 	Fast = TweenInfo.new(0.14, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 	Smooth = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
@@ -213,35 +213,8 @@ function Creator.AttachPressable(Button, Options)
 	return PressOverlay
 end
 
+-- Disabled white click flash so controls use clean tonal press depth instead
 function Creator.CreateRipple(Button)
-	Creator.AddSignal(Button.MouseButton1Click, function()
-		local parentCorner = Button:FindFirstChildOfClass("UICorner")
-		local cornerRadius = parentCorner and parentCorner.CornerRadius or UDim.new(0, 10)
-
-		local Overlay = Creator.New("Frame", {
-			Name = "ClickIndicator",
-			Parent = Button,
-			Size = UDim2.fromScale(1, 1),
-			BackgroundTransparency = 0.91,
-			ZIndex = 95,
-		})
-		Creator.New("UICorner", { CornerRadius = cornerRadius, Parent = Overlay })
-		Creator.AddThemeObject(Overlay, { BackgroundColor3 = "Hover" })
-
-		local Tween = TweenService:Create(
-			Overlay,
-			TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-			{
-				BackgroundTransparency = 1,
-			}
-		)
-		Tween:Play()
-
-		Tween.Completed:Connect(function()
-			Creator.Registry[Overlay] = nil
-			Overlay:Destroy()
-		end)
-	end)
 end
 
 local function ApplyCustomProps(Object, Props)
@@ -275,7 +248,7 @@ function Creator.GetThemeProperty(Property)
 		return ThemeTable[Property]
 	end
 
-	-- Fallbacks for structural & PasteBlox-inspired surface tokens
+	-- Fallbacks for structural & Perfectus surface tokens
 	if Property == "SidebarBackground" then
 		return ThemeTable.DialogHolder or ThemeTable.AcrylicMain
 	elseif Property == "ContentBackground" then

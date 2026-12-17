@@ -1,6 +1,6 @@
 return {
 	Name = "Glacier",
-	Accent = Color3.fromRGB(140, 207, 255), -- PasteBlox Baby Blue (#8ccfff)
+	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue (#8ccfff)
 
 	AcrylicMain = Color3.fromRGB(12, 12, 13), -- #0c0c0c canvas
 	AcrylicBorder = Color3.fromRGB(45, 45, 50), -- #2d2d2d strong hairline
@@ -15,7 +15,7 @@ return {
 	InElementBorder = Color3.fromRGB(56, 56, 64),
 	ElementTransparency = 0.945,
 
-	ToggleSlider = Color3.fromRGB(220, 220, 228),
+	ToggleSlider = Color3.fromRGB(185, 185, 198),
 	ToggleToggled = Color3.fromRGB(8, 24, 40),
 
 	SliderRail = Color3.fromRGB(38, 38, 44),
