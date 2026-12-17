@@ -133,6 +133,7 @@ function Library:CreateWindow(Config)
 		TabPosition = Config.TabPosition,
 		SidebarCollapsible = Config.SidebarCollapsible,
 		SidebarCollapsed = Config.SidebarCollapsed,
+		ColoredTabIcons = Config.ColoredTabIcons,
 		MinimizeButton = Config.MinimizeButton or false,
 		MinimizeButtonImage = Config.MinimizeButtonImage,
 		MinimizeButtonSize = Config.MinimizeButtonSize,

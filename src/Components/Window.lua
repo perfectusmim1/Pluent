@@ -40,6 +40,7 @@ return function(Config)
 		TabPosition = TabPosition,
 		SidebarCollapsible = SidebarCollapsible,
 		SidebarCollapsed = SidebarCollapsed,
+		ColoredTabIcons = Config.ColoredTabIcons == true,
 
 		Position = UDim2.fromOffset(
 			Camera.ViewportSize.X / 2 - Config.Size.X.Offset / 2,

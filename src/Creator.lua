@@ -153,6 +153,17 @@ function Creator.MixColor(A, B, Alpha)
 	)
 end
 
+-- HSV-preserving vibrancy/brightness adjustment (brightens a color in its own hue without washing it out to white!)
+function Creator.BoostColor(Color, SatMult, ValMult)
+	if typeof(Color) ~= "Color3" then
+		return Color
+	end
+	local h, s, v = Color3.toHSV(Color)
+	s = math.clamp(s * (SatMult or 1), 0, 1)
+	v = math.clamp(v * (ValMult or 1), 0, 1)
+	return Color3.fromHSV(h, s, v)
+end
+
 -- Dynamic container ordering (supports Before, After, Index, LayoutOrder, MoveBefore, MoveAfter, SetOrder)
 Creator.OrderStep = 100
 Creator._ContainerOrders = setmetatable({}, { __mode = "k" })

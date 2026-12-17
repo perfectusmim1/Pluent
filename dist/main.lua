@@ -146,6 +146,7 @@ function Library:CreateWindow(Config)
 		TabPosition = Config.TabPosition,
 		SidebarCollapsible = Config.SidebarCollapsible,
 		SidebarCollapsed = Config.SidebarCollapsed,
+		ColoredTabIcons = Config.ColoredTabIcons,
 		MinimizeButton = Config.MinimizeButton or false,
 		MinimizeButtonImage = Config.MinimizeButtonImage,
 		MinimizeButtonSize = Config.MinimizeButtonSize,
@@ -1577,22 +1578,31 @@ local function InitialOf(Name)
 	return string.upper(first)
 end
 
--- Smoothly brightens ANY tab/subtab label & icon color (both default AND custom colors like blue/green/gold!) on hover/select
-local function ApplyLabelGlow(Label, IconFrame, InitialLabel, CustomTitleColor, CustomIconColor, State, Instant)
+-- Preserves exact original hue when selected, boosts vibrancy in its own color on hover (never washes out to white!),
+-- and supports always-colored or custom inactive/active tab icons.
+local function ApplyLabelGlow(Label, IconFrame, InitialLabel, CustomTitleColor, CustomIconColor, State, Instant, Options)
+	Options = Options or {}
+	local AlwaysColorIcon = Options.AlwaysColorIcon == true
+	local InactiveIconColor = Options.InactiveIconColor
+	local ActiveIconColor = Options.ActiveIconColor
 	local info = Creator.Motion.Fast
+
 	if Label then
 		if CustomTitleColor then
 			local targetColor
 			local targetTrans
 			if State == "selected" then
-				targetColor = Creator.MixColor(CustomTitleColor, Color3.fromRGB(255, 255, 255), 0.18)
+				-- Exact original color at full opacity!
+				targetColor = CustomTitleColor
 				targetTrans = 0
 			elseif State == "hover" then
-				targetColor = Creator.MixColor(CustomTitleColor, Color3.fromRGB(255, 255, 255), 0.45)
+				-- Brighter & slightly more vivid in its OWN hue (no white wash-out!)
+				targetColor = Creator.BoostColor(CustomTitleColor, 1.12, 1.16)
 				targetTrans = 0
 			else
-				targetColor = CustomTitleColor
-				targetTrans = 0.28
+				-- Slightly calmer version of its own hue when unselected
+				targetColor = Creator.BoostColor(CustomTitleColor, 0.92, 0.80)
+				targetTrans = 0.16
 			end
 			if Instant then
 				Label.TextColor3 = targetColor
@@ -1617,9 +1627,10 @@ local function ApplyLabelGlow(Label, IconFrame, InitialLabel, CustomTitleColor, 
 
 	if InitialLabel then
 		if CustomTitleColor then
-			local targetColor = State == "hover" and Creator.MixColor(CustomTitleColor, Color3.fromRGB(255, 255, 255), 0.45) or CustomTitleColor
+			local targetColor = State == "selected" and CustomTitleColor
+				or (State == "hover" and Creator.BoostColor(CustomTitleColor, 1.12, 1.16) or Creator.BoostColor(CustomTitleColor, 0.92, 0.80))
 			InitialLabel.TextColor3 = targetColor
-			InitialLabel.TextTransparency = State == "idle" and 0.28 or 0
+			InitialLabel.TextTransparency = State == "idle" and 0.16 or 0
 		else
 			local tag = State == "selected" and "Accent" or (State == "hover" and "Text" or "SubText")
 			Creator.OverrideTag(InitialLabel, { TextColor3 = tag })
@@ -1627,19 +1638,44 @@ local function ApplyLabelGlow(Label, IconFrame, InitialLabel, CustomTitleColor, 
 	end
 
 	if IconFrame then
-		if CustomIconColor then
+		local resolvedIcon = CustomIconColor
+		if State == "selected" and ActiveIconColor then
+			resolvedIcon = ActiveIconColor
+		elseif State == "idle" and InactiveIconColor then
+			resolvedIcon = InactiveIconColor
+		end
+
+		if resolvedIcon then
 			local targetColor
 			local targetTrans
 			if State == "selected" then
-				targetColor = Creator.MixColor(CustomIconColor, Color3.fromRGB(255, 255, 255), 0.18)
+				targetColor = resolvedIcon
 				targetTrans = 0
 			elseif State == "hover" then
-				targetColor = Creator.MixColor(CustomIconColor, Color3.fromRGB(255, 255, 255), 0.45)
+				targetColor = Creator.BoostColor(resolvedIcon, 1.12, 1.16)
 				targetTrans = 0
 			else
-				targetColor = CustomIconColor
-				targetTrans = 0.28
+				targetColor = InactiveIconColor and resolvedIcon or Creator.BoostColor(resolvedIcon, 0.92, 0.82)
+				targetTrans = InactiveIconColor and 0 or 0.18
 			end
+			if Creator.Registry[IconFrame] then
+				Creator.Registry[IconFrame].Properties.ImageColor3 = nil
+			end
+			if Instant then
+				IconFrame.ImageColor3 = targetColor
+				IconFrame.ImageTransparency = targetTrans
+			else
+				Creator.Tween(IconFrame, { ImageColor3 = targetColor, ImageTransparency = targetTrans }, info)
+			end
+		elseif AlwaysColorIcon then
+			-- Window-wide or per-tab colored icons even when unselected (uses theme Accent!)
+			if Creator.Registry[IconFrame] then
+				Creator.Registry[IconFrame].Properties.ImageColor3 = "Accent"
+			end
+			local accent = Creator.GetThemeProperty("Accent")
+			local targetColor = State == "selected" and accent
+				or (State == "hover" and Creator.BoostColor(accent, 1.10, 1.15) or Creator.BoostColor(accent, 0.92, 0.84))
+			local targetTrans = State == "idle" and 0.22 or 0
 			if Instant then
 				IconFrame.ImageColor3 = targetColor
 				IconFrame.ImageTransparency = targetTrans
@@ -1748,19 +1784,35 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	local IsTopMode = Window.TabPosition == "Top"
 	local IsIconOnly = (not IsTopMode) and (Window.SidebarCollapsed or Window.TabStyle == "Icons")
 
+	local ResolvedTitleColor = Creator.ResolveColor(TabConfig.TitleColor)
+	-- If TitleColor is set and IconColor isn't explicitly false, inherit TitleColor so icon matches the tab color!
+	local ResolvedIconColor = Creator.ResolveColor(TabConfig.IconColor)
+		or (TabConfig.IconColor ~= false and ResolvedTitleColor or nil)
+
 	local Tab = {
 		Selected = false,
 		Index = TabIndex,
 		Name = Title,
 		Type = "Tab",
-		CustomTitleColor = Creator.ResolveColor(TabConfig.TitleColor),
-		CustomIconColor = Creator.ResolveColor(TabConfig.IconColor),
+		CustomTitleColor = ResolvedTitleColor,
+		CustomIconColor = ResolvedIconColor,
+		InactiveIconColor = Creator.ResolveColor(TabConfig.InactiveIconColor),
+		ActiveIconColor = Creator.ResolveColor(TabConfig.ActiveIconColor),
+		AlwaysColorIcon = (TabConfig.AlwaysColorIcon ~= nil) and (TabConfig.AlwaysColorIcon == true) or (Window.ColoredTabIcons == true),
 		CustomHeaderColor = Creator.ResolveColor(TabConfig.HeaderColor or TabConfig.TitleColor),
 		SubTabs = {},
 		SubTabOrder = {},
 		SelectedSubTab = nil,
 		HasSubTabs = false,
 	}
+
+	local function GetTabGlowOpts(tabObj)
+		return {
+			AlwaysColorIcon = tabObj.AlwaysColorIcon,
+			InactiveIconColor = tabObj.InactiveIconColor,
+			ActiveIconColor = tabObj.ActiveIconColor,
+		}
+	end
 
 	local IconFrame = nil
 	if Icon then
@@ -2003,7 +2055,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Tab.Hovered = true
 		if not Tab.Selected then
 			Tab.SetTransparency(0.93)
-			ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "hover", false)
+			ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "hover", false, GetTabGlowOpts(Tab))
 		end
 		if not IsTopMode and (Window.SidebarCollapsed or Window.TabStyle == "Icons") then
 			Window:ShowTabTooltip(Tab.Frame, Title)
@@ -2014,7 +2066,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Tab.Hovered = false
 		if not Tab.Selected then
 			Tab.SetTransparency(1)
-			ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "idle", false)
+			ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "idle", false, GetTabGlowOpts(Tab))
 		end
 		if not IsTopMode then
 			Window:HideTabTooltip()
@@ -2053,7 +2105,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 	function Tab:SetTitleColor(Color)
 		Tab.CustomTitleColor = Creator.ResolveColor(Color)
-		ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, Tab.Selected and "selected" or (Tab.Hovered and "hover" or "idle"), true)
+		ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, Tab.Selected and "selected" or (Tab.Hovered and "hover" or "idle"), true, GetTabGlowOpts(Tab))
 	end
 
 	function Tab:SetHeaderColor(Color)
@@ -2068,8 +2120,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 	function Tab:SetIconColor(Color)
 		Tab.CustomIconColor = Creator.ResolveColor(Color)
-		ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, Tab.Selected and "selected" or (Tab.Hovered and "hover" or "idle"), true)
+		ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, Tab.Selected and "selected" or (Tab.Hovered and "hover" or "idle"), true, GetTabGlowOpts(Tab))
 	end
+
+	-- Apply initial idle visual state cleanly (so colored/always-colored icons render immediately before any click!)
+	ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "idle", true, GetTabGlowOpts(Tab))
 
 	function Tab:AddRow(Config)
 		local Row = require(Components.Row)(Tab.Container, Tab.ScrollFrame, Config, Tab.AccentColor)
@@ -2357,6 +2412,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local SubIndex = #Tab.SubTabOrder + 1
 		local CustomTitleColor = Creator.ResolveColor(SubConfig.TitleColor)
 		local CustomIconColor = Creator.ResolveColor(SubConfig.IconColor)
+			or (SubConfig.IconColor ~= false and CustomTitleColor or nil)
 
 		local SubIconFrame = nil
 		if SubConfig.Icon then
@@ -2784,7 +2840,11 @@ function TabModule:SelectTab(Tab, Instant)
 		if TabObject.TextLabel then
 			TabObject.TextLabel.FontFace = Creator.Font(Enum.FontWeight.SemiBold)
 		end
-		ApplyLabelGlow(TabObject.TextLabel, TabObject.IconFrame, TabObject.InitialLabel, TabObject.CustomTitleColor, TabObject.CustomIconColor, "idle", Instant)
+		ApplyLabelGlow(TabObject.TextLabel, TabObject.IconFrame, TabObject.InitialLabel, TabObject.CustomTitleColor, TabObject.CustomIconColor, "idle", Instant, {
+			AlwaysColorIcon = TabObject.AlwaysColorIcon,
+			InactiveIconColor = TabObject.InactiveIconColor,
+			ActiveIconColor = TabObject.ActiveIconColor,
+		})
 	end
 
 	local SelectedTab = TabModule.Tabs[TargetIndex]
@@ -2800,7 +2860,11 @@ function TabModule:SelectTab(Tab, Instant)
 	if SelectedTab.TextLabel then
 		SelectedTab.TextLabel.FontFace = Creator.Font(Enum.FontWeight.Bold)
 	end
-	ApplyLabelGlow(SelectedTab.TextLabel, SelectedTab.IconFrame, SelectedTab.InitialLabel, SelectedTab.CustomTitleColor, SelectedTab.CustomIconColor, "selected", Instant)
+	ApplyLabelGlow(SelectedTab.TextLabel, SelectedTab.IconFrame, SelectedTab.InitialLabel, SelectedTab.CustomTitleColor, SelectedTab.CustomIconColor, "selected", Instant, {
+		AlwaysColorIcon = SelectedTab.AlwaysColorIcon,
+		InactiveIconColor = SelectedTab.InactiveIconColor,
+		ActiveIconColor = SelectedTab.ActiveIconColor,
+	})
 
 	if IsTopMode then
 		task.defer(function()
@@ -3676,6 +3740,7 @@ return function(Config)
 		TabPosition = TabPosition,
 		SidebarCollapsible = SidebarCollapsible,
 		SidebarCollapsed = SidebarCollapsed,
+		ColoredTabIcons = Config.ColoredTabIcons == true,
 
 		Position = UDim2.fromOffset(
 			Camera.ViewportSize.X / 2 - Config.Size.X.Offset / 2,
@@ -4899,6 +4964,17 @@ function Creator.MixColor(A, B, Alpha)
 		A.G + (B.G - A.G) * Alpha,
 		A.B + (B.B - A.B) * Alpha
 	)
+end
+
+-- HSV-preserving vibrancy/brightness adjustment (brightens a color in its own hue without washing it out to white!)
+function Creator.BoostColor(Color, SatMult, ValMult)
+	if typeof(Color) ~= "Color3" then
+		return Color
+	end
+	local h, s, v = Color3.toHSV(Color)
+	s = math.clamp(s * (SatMult or 1), 0, 1)
+	v = math.clamp(v * (ValMult or 1), 0, 1)
+	return Color3.fromHSV(h, s, v)
 end
 
 -- Dynamic container ordering (supports Before, After, Index, LayoutOrder, MoveBefore, MoveAfter, SetOrder)
