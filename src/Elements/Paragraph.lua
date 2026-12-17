@@ -30,7 +30,7 @@ function Paragraph:New(Config)
 		After = Config.After,
 	})
 	ParagraphObj.Frame.BackgroundTransparency = Config.BackgroundTransparency or Creator.GetThemeProperty("ElementTransparency") or 0.905
-	ParagraphObj.Border.Transparency = SectionAccent and 0.52 or 0.56
+	ParagraphObj.Border.Transparency = 1
 	ParagraphObj.TitleLabel.TextXAlignment = Justify
 	ParagraphObj.DescLabel.TextXAlignment = Justify
 

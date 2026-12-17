@@ -17,7 +17,6 @@ function Element:New(Config)
 	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
 	local CustomColor = Creator.ResolveColor(Config.Color or Config.BackgroundColor)
 
-	-- Resolve semantic / custom button color cleanly (e.g. Danger = red Delete button, Success = green, Primary = Accent, or custom Color)
 	local SemanticColorKey = nil
 	if Variant == "Primary" or Variant == "Accent" then
 		SemanticColorKey = "Accent"
@@ -37,53 +36,49 @@ function Element:New(Config)
 		if Config.BackgroundTransparency ~= nil then
 			CustomBaseAlpha = Config.BackgroundTransparency
 		elseif IsSolid then
-			CustomBaseAlpha = 0.08
+			CustomBaseAlpha = 0.06
 		else
-			-- Rich, distinct tinted surface (consistent with dark theme, never washed-out gray!)
+			-- Clean borderless tonal tint surface (zero thin neon outlines!)
 			CustomBaseAlpha = 0.80
 		end
 	end
 
-	-- Compute auto-contrasting TitleColor when Solid = true and no explicit TitleColor was passed
+	-- Auto-contrasting TitleColor AND DescriptionColor on Solid colored buttons so descriptions are always crystal clear!
 	local ResolvedTitleColor = Config.TitleColor
-	if not ResolvedTitleColor and IsSolid and ResolvedSurfaceColor then
-		ResolvedTitleColor = Creator.GetLuminance(ResolvedSurfaceColor) > 0.58
-			and Color3.fromRGB(18, 18, 22)
-			or Color3.fromRGB(255, 255, 255)
+	local ResolvedDescColor = Config.DescriptionColor
+	if IsSolid and ResolvedSurfaceColor then
+		local isBright = Creator.GetLuminance(ResolvedSurfaceColor) > 0.62
+		if not ResolvedTitleColor then
+			ResolvedTitleColor = isBright and Color3.fromRGB(16, 16, 20) or Color3.fromRGB(255, 255, 255)
+		end
+		if not ResolvedDescColor then
+			ResolvedDescColor = isBright and Color3.fromRGB(36, 36, 44) or Color3.fromRGB(238, 244, 242)
+		end
 	end
 
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = ResolvedTitleColor,
-		DescriptionColor = Config.DescriptionColor,
+		DescriptionColor = ResolvedDescColor,
 		AccentColor = (not ResolvedSurfaceColor) and SectionAccent or nil,
 		SurfaceColor = ResolvedSurfaceColor,
-		HoverTintColor = ResolvedSurfaceColor and (IsSolid and Color3.fromRGB(255, 255, 255) or Creator.MixColor(ResolvedSurfaceColor, Color3.fromRGB(255, 255, 255), 0.35)) or nil,
+		HoverTintColor = ResolvedSurfaceColor and (IsSolid and (Creator.GetLuminance(ResolvedSurfaceColor) > 0.62 and Color3.fromRGB(16, 16, 20) or Color3.fromRGB(255, 255, 255)) or Creator.MixColor(ResolvedSurfaceColor, Color3.fromRGB(255, 255, 255), 0.45)) or nil,
 		BaseTransparency = CustomBaseAlpha,
-		BaseStrokeTransparency = ResolvedSurfaceColor and (IsSolid and 0.35 or 0.48) or (SectionAccent and 0.56 or 0.62),
-		HoverStrokeTransparency = ResolvedSurfaceColor and 0.08 or (SectionAccent and 0.10 or 0.16),
 		LayoutOrder = Config.LayoutOrder,
 		Index = Config.Index,
 		Before = Config.Before,
 		After = Config.After,
 	})
 
-	-- Keep semantic variant colors live on theme switches
+	-- Keep semantic variant surface colors live on theme switches (border stays completely transparent/hidden)
 	if SemanticColorKey and not CustomColor then
 		Creator.AddThemeObject(ButtonFrame.Frame, {
 			BackgroundColor3 = SemanticColorKey,
 		})
-		Creator.AddThemeObject(ButtonFrame.Border, {
-			Color = SemanticColorKey,
-		})
 	elseif CustomColor then
 		ButtonFrame.Frame.BackgroundColor3 = CustomColor
-		ButtonFrame.Border.Color = CustomColor
-		if Creator.Registry[ButtonFrame.Border] then
-			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
-		end
 	end
 
-	-- Clean, boxless icon (never renders an empty box if icon asset isn't found)
+	-- Clean, boxless icon
 	local DefaultIcon = Config.Title:lower():find("refresh") and "refresh-cw" or "chevron-right"
 	local IconValue = Config.Icon ~= false and (Config.Icon or DefaultIcon) or nil
 	local IconFrame = nil
@@ -159,11 +154,7 @@ function Element:New(Config)
 			if Creator.Registry[ButtonFrame.Frame] then
 				Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
 			end
-			if Creator.Registry[ButtonFrame.Border] then
-				Creator.Registry[ButtonFrame.Border].Properties.Color = nil
-			end
 			ButtonFrame.Frame.BackgroundColor3 = resolved
-			ButtonFrame.Border.Color = resolved
 			if IconFrame and not HasExplicitIconColor then
 				IconFrame.ImageColor3 = resolved
 			end

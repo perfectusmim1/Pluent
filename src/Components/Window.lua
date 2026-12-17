@@ -60,7 +60,7 @@ return function(Config)
 		ZIndex = 12,
 	})
 
-	-- TabHolder (Horizontal pill bar for Top mode, Vertical rail for Left mode)
+	-- TabHolder (Horizontal pill bar for Top mode — pure borderless pill, no horizontal underline; Vertical rail for Left mode)
 	if IsTopTabs then
 		Window.TopTabPill = New("Frame", {
 			Name = "TopTabActivePill",
@@ -73,20 +73,6 @@ return function(Config)
 			},
 		}, {
 			New("UICorner", { CornerRadius = UDim.new(0, 9) }),
-		})
-
-		Window.TopTabIndicator = New("Frame", {
-			Name = "TopTabIndicator",
-			Size = UDim2.fromOffset(0, 2),
-			Position = UDim2.fromOffset(10, 40),
-			AnchorPoint = Vector2.new(0, 1),
-			BackgroundTransparency = 1,
-			ZIndex = 4,
-			ThemeTag = {
-				BackgroundColor3 = "Accent",
-			},
-		}, {
-			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		})
 
 		Window.TopTabListLayout = New("UIListLayout", {
@@ -123,7 +109,6 @@ return function(Config)
 			ClipsDescendants = true,
 		}, {
 			Window.TopTabPill,
-			Window.TopTabIndicator,
 			Window.TopTabButtonHolder,
 		})
 	else
@@ -165,24 +150,10 @@ return function(Config)
 	})
 	Window.TabFrame = TabFrame
 
-	-- Content cross-dissolve veil for fluid, zero-jitter tab transitions
-	Window.ContentVeil = New("Frame", {
-		Name = "ContentVeil",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = 35,
-		ThemeTag = {
-			BackgroundColor3 = "ContentBackground",
-		},
-	})
-
 	Window.ContainerHolder = New("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
-	}, {
-		Window.ContentVeil,
 	})
 
 	local function GetSidebarTotalWidth(tabW, collapsed)
@@ -203,23 +174,6 @@ return function(Config)
 	}, {
 		Window.ContainerHolder,
 	})
-
-	-- Shared indicator nestled inside the active tab's left edge (Left mode only)
-	Window.SidebarIndicator = not IsTopTabs and New("Frame", {
-		Name = "SidebarIndicator",
-		Size = UDim2.fromOffset(3, 16),
-		Position = UDim2.fromOffset(SidebarCollapsed and 11 or 15, 52),
-		AnchorPoint = Vector2.new(0, 0.5),
-		BackgroundTransparency = 1,
-		ZIndex = 6,
-		ThemeTag = {
-			BackgroundColor3 = "Accent",
-		},
-	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(1, 0),
-		}),
-	}) or nil
 
 	-- Horizontal Divider under the Titlebar
 	local TitleBarDivider = New("Frame", {
@@ -256,7 +210,6 @@ return function(Config)
 		},
 	}) or nil
 
-	-- Top Tab Bar background (Top mode) OR Sidebar solid background (Left mode)
 	local TopTabBackground = IsTopTabs and New("Frame", {
 		Name = "TopTabBackground",
 		Size = UDim2.new(1, 0, 0, TopTabBarHeight),
@@ -277,9 +230,7 @@ return function(Config)
 			BackgroundColor3 = "SidebarBackground",
 		},
 	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 14),
-		}),
+		New("UICorner", { CornerRadius = UDim.new(0, 14) }),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopLeft",
 			Size = UDim2.fromOffset(14, 14),
@@ -304,11 +255,8 @@ return function(Config)
 	}) or nil
 	Window.SidebarBackground = SidebarBackground
 
-	-- Content solid background
 	local ContentCoverChildren = {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 14),
-		}),
+		New("UICorner", { CornerRadius = UDim.new(0, 14) }),
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopLeft",
 			Size = UDim2.fromOffset(14, 14),
@@ -349,44 +297,53 @@ return function(Config)
 	}, ContentCoverChildren)
 	Window.ContentBackground = ContentBackground
 
-	-- Smooth full-window transition veil (eliminates text clipping/jitter during Minimize & Restore!)
-	local TransitionVeil = New("Frame", {
-		Name = "TransitionVeil",
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		Visible = false,
-		ZIndex = 45,
-		ThemeTag = {
-			BackgroundColor3 = "ContentBackground",
-		},
-	}, {
-		New("UICorner", { CornerRadius = UDim.new(0, 14) }),
-	})
-	Window.TransitionVeil = TransitionVeil
-
-	local RootChildren = {
-		Window.AcrylicPaint.Frame,
+	-- Fixed-size InnerFrame inside a ClipsDescendants BodyClip:
+	-- When Window.Root smoothly unrolls/collapses its height during Minimize & Restore,
+	-- InnerFrame keeps exact full size so ZERO text wraps, squishes, or jitters!
+	local InnerChildren = {
 		ContentBackground,
 		TitleBarDivider,
 		Window.ContainerCanvas,
 		TabFrame,
 		ResizeStartFrame,
-		TransitionVeil,
 	}
-	if SidebarBackground then table.insert(RootChildren, SidebarBackground) end
-	if TopTabBackground then table.insert(RootChildren, TopTabBackground) end
-	if SidebarDivider then table.insert(RootChildren, SidebarDivider) end
-	if TopTabDivider then table.insert(RootChildren, TopTabDivider) end
-	if Window.SidebarIndicator then table.insert(RootChildren, Window.SidebarIndicator) end
+	if SidebarBackground then table.insert(InnerChildren, SidebarBackground) end
+	if TopTabBackground then table.insert(InnerChildren, TopTabBackground) end
+	if SidebarDivider then table.insert(InnerChildren, SidebarDivider) end
+	if TopTabDivider then table.insert(InnerChildren, TopTabDivider) end
+
+	local InnerFrame = New("Frame", {
+		Name = "InnerFrame",
+		Size = Window.Size,
+		Position = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+	}, InnerChildren)
+	Window.InnerFrame = InnerFrame
+
+	local BodyClip = New("Frame", {
+		Name = "BodyClip",
+		Size = UDim2.fromScale(1, 1),
+		Position = UDim2.fromOffset(0, 0),
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ZIndex = 2,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(0, 14) }),
+		InnerFrame,
+	})
+	Window.BodyClip = BodyClip
 
 	Window.Root = New("Frame", {
 		BackgroundTransparency = 1,
-		Size = Window.Size,
-		Position = UDim2.fromOffset(Window.Position.X.Offset, Window.Position.Y.Offset + 14),
+		Size = UDim2.fromOffset(Window.Size.X.Offset, 0),
+		Position = UDim2.fromOffset(Window.Position.X.Offset, Window.Position.Y.Offset + 32),
 		Parent = Config.Parent,
-	}, RootChildren)
+	}, {
+		Window.AcrylicPaint.Frame,
+		BodyClip,
+	})
 
-	-- Floating Hover Tooltip for Minimized/Icon-only Left Sidebar tabs (parented to ScreenGui, zero UIScale!)
+	-- Floating Hover Tooltip for Minimized/Icon-only Left Sidebar tabs
 	local TooltipStroke = New("UIStroke", {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Thickness = 1,
@@ -455,7 +412,7 @@ return function(Config)
 			BackgroundTransparency = 0.04,
 		}, Creator.Motion.Fast)
 		Creator.Tween(TooltipLabel, { TextTransparency = 0 }, Creator.Motion.Fast)
-		Creator.Tween(TooltipStroke, { Transparency = 0.35 }, Creator.Motion.Fast)
+		Creator.Tween(TooltipStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
 	end
 
 	function Window:HideTabTooltip()
@@ -480,7 +437,7 @@ return function(Config)
 		SubTitle = Config.SubTitle,
 		SubTitleColor = Config.SubTitleColor,
 		SubTitlePosition = Config.SubTitlePosition,
-		Parent = Window.Root,
+		Parent = InnerFrame,
 		Window = Window,
 	})
 
@@ -495,34 +452,67 @@ return function(Config)
 
 	local PosMotor = Flipper.GroupMotor.new({
 		X = Window.Position.X.Offset,
-		Y = Window.Position.Y.Offset + 14,
+		Y = Window.Position.Y.Offset,
 	})
 
+	local IsMinimizeAnimating = false
+
 	SizeMotor:onStep(function(values)
-		Window.Root.Size = UDim2.new(0, values.X, 0, values.Y)
+		if IsMinimizeAnimating then return end
+		local sz = UDim2.new(0, values.X, 0, values.Y)
+		Window.Root.Size = sz
+		InnerFrame.Size = sz
 	end)
 
 	PosMotor:onStep(function(values)
+		if IsMinimizeAnimating then return end
 		Window.Root.Position = UDim2.new(0, values.X, 0, values.Y)
 	end)
 
-	-- Zero-jitter smooth drift-up entrance
-	TransitionVeil.BackgroundTransparency = 0.25
-	TransitionVeil.Visible = true
-	PosMotor:setGoal({
-		X = Spring(Window.Position.X.Offset, { frequency = 7.5, dampingRatio = 0.94 }),
-		Y = Spring(Window.Position.Y.Offset, { frequency = 7.5, dampingRatio = 0.94 }),
-	})
-	Creator.Tween(TransitionVeil, { BackgroundTransparency = 1 }, Creator.Motion.Smooth)
-	task.delay(0.25, function()
-		if not Window.Minimized then
-			TransitionVeil.Visible = false
+	local ActiveRootTween = nil
+	local function CancelRootTween()
+		if ActiveRootTween then
+			pcall(function() ActiveRootTween:Cancel() end)
+			ActiveRootTween = nil
 		end
-	end)
+	end
+
+	local function GetAcrylicVisuals()
+		local f = Window.AcrylicPaint and Window.AcrylicPaint.Frame
+		if not f then return nil, nil, nil end
+		return f:FindFirstChild("Shadow"), f:FindFirstChild("Background"), f:FindFirstChild("Border")
+	end
+
+	-- Silky curtain-unroll entrance animation (0.42s Exponential Out, zero text jitter!)
+	do
+		local shadow, bg, border = GetAcrylicVisuals()
+		if Creator.IsReducedMotion() then
+			Window.Root.Size = Window.Size
+			Window.Root.Position = Window.Position
+			InnerFrame.Size = Window.Size
+		else
+			IsMinimizeAnimating = true
+			if shadow then shadow.ImageTransparency = 1 end
+			local info = TweenInfo.new(0.42, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+			ActiveRootTween = TweenService:Create(Window.Root, info, {
+				Size = Window.Size,
+				Position = Window.Position,
+			})
+			ActiveRootTween:Play()
+			if shadow then
+				TweenService:Create(shadow, info, { ImageTransparency = 0.5 }):Play()
+			end
+			ActiveRootTween.Completed:Connect(function()
+				IsMinimizeAnimating = false
+			end)
+		end
+	end
 
 	local OldSizeX
 	local OldSizeY
 	Window.Maximize = function(Value, NoPos, Instant)
+		CancelRootTween()
+		IsMinimizeAnimating = false
 		Window.Maximized = Value
 		Window.TitleBar.MaxButton.SetIcon(Value and "lucide:copy" or "lucide:square")
 
@@ -551,6 +541,8 @@ return function(Config)
 			Input.UserInputType == Enum.UserInputType.MouseButton1
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
+			CancelRootTween()
+			IsMinimizeAnimating = false
 			Dragging = true
 			MousePos = Input.Position
 			StartPos = Window.Root.Position
@@ -588,6 +580,8 @@ return function(Config)
 			Input.UserInputType == Enum.UserInputType.MouseButton1
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
+			CancelRootTween()
+			IsMinimizeAnimating = false
 			Resizing = true
 			ResizePos = Input.Position
 		end
@@ -630,6 +624,7 @@ return function(Config)
 			if Resizing then
 				Resizing = false
 				Window.Size = UDim2.fromOffset(SizeMotor:getValue().X, SizeMotor:getValue().Y)
+				InnerFrame.Size = Window.Size
 			end
 		end
 	end)
@@ -656,7 +651,7 @@ return function(Config)
 		end
 	end)
 
-	-- Fluid, bug-free Minimize / Restore (zero UIScale text jitter, zero CanvasGroup blur!)
+	-- Buttery-smooth curtain-unroll Minimize & Restore (fixed InnerFrame = ZERO text jitter, ZERO stutter!)
 	local MinimizeToken = 0
 	function Window:Minimize()
 		Window.Minimized = not Window.Minimized
@@ -664,14 +659,17 @@ return function(Config)
 		local myToken = MinimizeToken
 
 		Window:HideTabTooltip()
+		CancelRootTween()
 
 		local targetX = Window.Maximized and 0 or Window.Position.X.Offset
 		local targetY = Window.Maximized and 0 or Window.Position.Y.Offset
 		local targetW = Window.Size.X.Offset
 		local targetH = Window.Size.Y.Offset
-
 		local reduced = Creator.IsReducedMotion()
-		local shadow = Window.AcrylicPaint and Window.AcrylicPaint.Frame and Window.AcrylicPaint.Frame:FindFirstChild("Shadow")
+		local shadow, bg, border = GetAcrylicVisuals()
+		local borderStroke = border and border:FindFirstChildOfClass("UIStroke")
+
+		InnerFrame.Size = UDim2.fromOffset(targetW, targetH)
 
 		if Window.Minimized then
 			for _, drop in next, Library._OpenDropdowns or {} do
@@ -686,76 +684,64 @@ return function(Config)
 			end
 
 			if reduced then
+				IsMinimizeAnimating = false
 				Window.Root.Visible = false
 			else
-				-- Phase 1: fast veil dissolve over inner chrome + smooth compact glide downward
-				TransitionVeil.BackgroundTransparency = 1
-				TransitionVeil.Visible = true
-				Creator.Tween(TransitionVeil, { BackgroundTransparency = 0 }, TweenInfo.new(0.11, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
-				if shadow then
-					Creator.Tween(shadow, { ImageTransparency = 1 }, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
-				end
+				IsMinimizeAnimating = true
+				local closeInfo = TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+				local fadeInfo = TweenInfo.new(0.24, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
-				PosMotor:setGoal({
-					X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
-					Y = Spring(targetY + 22, { frequency = 9, dampingRatio = 1 }),
+				ActiveRootTween = TweenService:Create(Window.Root, closeInfo, {
+					Size = UDim2.fromOffset(targetW, 0),
+					Position = UDim2.fromOffset(targetX, targetY + 34),
 				})
-				SizeMotor:setGoal({
-					X = Instant(targetW),
-					Y = Spring(math.max(96, targetH - 44), { frequency = 9, dampingRatio = 1 }),
-				})
+				ActiveRootTween:Play()
 
-				task.delay(0.18, function()
+				if shadow then TweenService:Create(shadow, fadeInfo, { ImageTransparency = 1 }):Play() end
+				if borderStroke then TweenService:Create(borderStroke, fadeInfo, { Transparency = 1 }):Play() end
+
+				ActiveRootTween.Completed:Connect(function()
 					if myToken == MinimizeToken and Window.Minimized then
 						Window.Root.Visible = false
-						TransitionVeil.Visible = false
-						TransitionVeil.BackgroundTransparency = 1
-						SizeMotor:setGoal({
-							X = Instant(targetW),
-							Y = Instant(targetH),
-						})
-						Window.Root.Size = UDim2.fromOffset(targetW, targetH)
+						IsMinimizeAnimating = false
 					end
 				end)
 			end
 		else
 			if reduced then
-				PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY) })
-				SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(targetH) })
+				IsMinimizeAnimating = false
 				Window.Root.Position = UDim2.fromOffset(targetX, targetY)
 				Window.Root.Size = UDim2.fromOffset(targetW, targetH)
-				TransitionVeil.Visible = false
 				if shadow then shadow.ImageTransparency = 0.5 end
+				if borderStroke then borderStroke.Transparency = 0.45 end
 				Window.Root.Visible = true
 			else
-				-- Restore smoothly from compact offset with crisp veil cross-reveal (zero text scale jitter!)
-				local startH = math.max(120, targetH - 32)
-				PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY + 20) })
-				SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(startH) })
-				Window.Root.Position = UDim2.fromOffset(targetX, targetY + 20)
-				Window.Root.Size = UDim2.fromOffset(targetW, startH)
-
-				TransitionVeil.BackgroundTransparency = 0
-				TransitionVeil.Visible = true
-				if shadow then shadow.ImageTransparency = 1 end
+				IsMinimizeAnimating = true
+				if not Window.Root.Visible then
+					Window.Root.Position = UDim2.fromOffset(targetX, targetY + 34)
+					Window.Root.Size = UDim2.fromOffset(targetW, 0)
+					if shadow then shadow.ImageTransparency = 1 end
+					if borderStroke then borderStroke.Transparency = 1 end
+				end
 				Window.Root.Visible = true
 
-				PosMotor:setGoal({
-					X = Spring(targetX, { frequency = 7.5, dampingRatio = 0.94 }),
-					Y = Spring(targetY, { frequency = 7.5, dampingRatio = 0.94 }),
-				})
-				SizeMotor:setGoal({
-					X = Instant(targetW),
-					Y = Spring(targetH, { frequency = 7.5, dampingRatio = 0.94 }),
-				})
-				if shadow then
-					Creator.Tween(shadow, { ImageTransparency = 0.5 }, Creator.Motion.Smooth)
-				end
-				Creator.Tween(TransitionVeil, { BackgroundTransparency = 1 }, TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+				local openInfo = TweenInfo.new(0.40, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
+				local fadeInfo = TweenInfo.new(0.30, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 
-				task.delay(0.24, function()
+				ActiveRootTween = TweenService:Create(Window.Root, openInfo, {
+					Size = UDim2.fromOffset(targetW, targetH),
+					Position = UDim2.fromOffset(targetX, targetY),
+				})
+				ActiveRootTween:Play()
+
+				if shadow then TweenService:Create(shadow, fadeInfo, { ImageTransparency = 0.5 }):Play() end
+				if borderStroke then TweenService:Create(borderStroke, fadeInfo, { Transparency = 0.45 }):Play() end
+
+				ActiveRootTween.Completed:Connect(function()
 					if myToken == MinimizeToken and not Window.Minimized then
-						TransitionVeil.Visible = false
+						IsMinimizeAnimating = false
+						PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY) })
+						SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(targetH) })
 					end
 				end)
 			end
@@ -774,6 +760,7 @@ return function(Config)
 
 	function Window:Destroy()
 		Library.Unloaded = true
+		CancelRootTween()
 		if require(Root).UseAcrylic and Window.AcrylicPaint and Window.AcrylicPaint.Model then
 			pcall(function() Window.AcrylicPaint.Model:Destroy() end)
 		end

@@ -89,7 +89,9 @@ function Element:New(Idx, Config)
 		end,
 	})
 
-	-- Translucent ghost hover preview (bar extension + subtle ghost endpoint marker!)
+	-- Translucent ghost hover preview:
+	--   Forward hover (hover > value): translucent accent extension ahead of fill
+	--   Backward hover (hover < value): darkened overlay over the segment that would be reduced!
 	local SliderGhostFill = New("Frame", {
 		Name = "GhostFill",
 		Size = UDim2.fromScale(0, 1),
@@ -104,6 +106,17 @@ function Element:New(Idx, Config)
 		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 	})
 
+	local SliderGhostDim = New("Frame", {
+		Name = "GhostDim",
+		Size = UDim2.fromScale(0, 1),
+		Position = UDim2.fromScale(0, 0),
+		BackgroundColor3 = Color3.fromRGB(10, 10, 14),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
 	local SliderGhostDot = New("Frame", {
 		Name = "GhostDot",
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -111,7 +124,7 @@ function Element:New(Idx, Config)
 		Size = UDim2.fromOffset(10, 10),
 		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
-		ZIndex = 6,
+		ZIndex = 7,
 		ThemeTag = not SectionAccent and {
 			BackgroundColor3 = "Accent",
 		} or nil,
@@ -190,12 +203,14 @@ function Element:New(Idx, Config)
 		SliderDisplay,
 		SliderGhostFill,
 		SliderFill,
+		SliderGhostDim,
 		SliderRail,
 	})
 
 	local function HideGhostPreview()
 		HoveringTrack = false
 		Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		Creator.Tween(SliderGhostDim, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
 		Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
 		if not Dragging and Slider.Value ~= nil then
 			SliderDisplay.Text = tostring(Slider.Value)
@@ -216,29 +231,38 @@ function Element:New(Idx, Config)
 		local hoverScale = math.clamp((hoverVal - Slider.Min) / range, 0, 1)
 		local curScale = math.clamp((Slider.Value - Slider.Min) / range, 0, 1)
 
-		-- Preview the unfilled extension ahead of the current fill bar with a translucent ghost bar!
+		-- Forward preview: translucent accent extension from current value to hovered value
 		if hoverScale > curScale + 0.005 then
+			Creator.Tween(SliderGhostDim, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+
 			SliderGhostFill.Position = UDim2.fromScale(curScale, 0)
 			SliderGhostFill.Size = UDim2.fromScale(hoverScale - curScale, 1)
-			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 0.58 }, Creator.Motion.Fast)
+			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 0.55 }, Creator.Motion.Fast)
 
 			SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
-			Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.52 }, Creator.Motion.Fast)
+			Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.48 }, Creator.Motion.Fast)
 
 			SliderDisplay.Text = tostring(hoverVal)
-			SliderDisplay.TextTransparency = 0.35
+			SliderDisplay.TextTransparency = 0.32
+		-- Backward preview: visibly darken the portion of the filled bar between hoverScale and curScale!
+		elseif hoverScale < curScale - 0.005 then
+			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+
+			SliderGhostDim.Position = UDim2.fromScale(hoverScale, 0)
+			SliderGhostDim.Size = UDim2.fromScale(curScale - hoverScale, 1)
+			Creator.Tween(SliderGhostDim, { BackgroundTransparency = 0.42 }, Creator.Motion.Fast)
+
+			SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
+			Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.35 }, Creator.Motion.Fast)
+
+			SliderDisplay.Text = tostring(hoverVal)
+			SliderDisplay.TextTransparency = 0.32
 		else
 			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
-			if math.abs(hoverScale - curScale) > 0.02 then
-				SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
-				Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.62 }, Creator.Motion.Fast)
-				SliderDisplay.Text = tostring(hoverVal)
-				SliderDisplay.TextTransparency = 0.35
-			else
-				Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
-				SliderDisplay.Text = tostring(Slider.Value)
-				SliderDisplay.TextTransparency = 0
-			end
+			Creator.Tween(SliderGhostDim, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+			Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+			SliderDisplay.Text = tostring(Slider.Value)
+			SliderDisplay.TextTransparency = 0
 		end
 	end
 

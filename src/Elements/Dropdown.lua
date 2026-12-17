@@ -169,19 +169,18 @@ function Element:New(Idx, Config)
 	})
 
 	local DropdownInnerStroke = New("UIStroke", {
-		Transparency = 0.56,
+		Transparency = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = SectionAccent or Color3.fromRGB(255, 255, 255),
-		ThemeTag = not SectionAccent and {
+		ThemeTag = {
 			Color = "InElementBorder",
-		} or nil,
+		},
 	})
 
 	local DropdownInner = New("TextButton", {
 		Size = UDim2.fromOffset(TriggerWidth, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.88,
+		BackgroundTransparency = 0.87,
 		Parent = DropdownFrame.Frame,
 		Text = "",
 		ZIndex = 4,
@@ -199,20 +198,18 @@ function Element:New(Idx, Config)
 	})
 
 	Creator.AddSignal(DropdownInner.MouseEnter, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.81 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.80 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseLeave, function()
 		if not Dropdown.Opened then
-			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.88 }, Creator.Motion.Fast)
-			Creator.Tween(DropdownInnerStroke, { Transparency = 0.56 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
 		end
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Down, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.77 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.75 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Up, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.80 }, Creator.Motion.Fast)
 	end)
 
 	local DropdownListLayout = New("UIListLayout", {
@@ -251,11 +248,10 @@ function Element:New(Idx, Config)
 	local DropdownHolderStroke = New("UIStroke", {
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		Thickness = 1,
-		Transparency = 0.42,
-		Color = SectionAccent or Color3.fromRGB(255, 255, 255),
-		ThemeTag = not SectionAccent and {
+		Transparency = 0.55,
+		ThemeTag = {
 			Color = "DropdownBorder",
-		} or nil,
+		},
 	})
 
 	-- Clipped content card (prevents ANY item/hover/focus overflow outside bounds!)
@@ -646,15 +642,10 @@ function Element:New(Idx, Config)
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 0,
 		}, Creator.Motion.Snappy)
-		Creator.Tween(DropdownHolderStroke, { Transparency = 0.42 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownHolderStroke, { Transparency = 0.55 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownShadow, { ImageTransparency = 0.28 }, Creator.Motion.Smooth)
 		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
-		if SectionAccent then
-			DropdownInnerStroke.Color = SectionAccent
-		else
-			Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
-		end
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.12 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.78 }, Creator.Motion.Fast)
 
 		local function finishOpen()
 			if myToken == OpenToken and Dropdown.Opened then
@@ -688,13 +679,7 @@ function Element:New(Idx, Config)
 		DropdownScrollFrame.ScrollBarImageTransparency = 1
 
 		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
-		if SectionAccent then
-			DropdownInnerStroke.Color = SectionAccent
-		else
-			Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
-		end
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.56 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.88 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
 		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
 
 		-- Fade stroke & background out BEFORE height hits 0 so ZERO leftover horizontal line ever renders!

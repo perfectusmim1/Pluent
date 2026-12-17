@@ -1,4 +1,3 @@
-local TweenService = game:GetService("TweenService")
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 
@@ -42,7 +41,7 @@ function Element:New(Idx, Config)
 
 	local Hovering = false
 
-	-- Crisp 16x16 thumb inside a smooth 44x24 pill track with tactile hover anticipation
+	-- Crisp 16x16 thumb inside a clean, borderless 44x24 pill track (stationary pill, subtle in-place thumb plump on hover)
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Size = UDim2.fromOffset(16, 16),
@@ -56,15 +55,6 @@ function Element:New(Idx, Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
 		}),
-	})
-
-	local ToggleBorder = New("UIStroke", {
-		Transparency = 0.25,
-		Thickness = 1,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		ThemeTag = {
-			Color = "InElementBorder",
-		},
 	})
 
 	local ToggleSlider = New("Frame", {
@@ -81,7 +71,6 @@ function Element:New(Idx, Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
 		}),
-		ToggleBorder,
 		ToggleCircle,
 	})
 
@@ -89,33 +78,26 @@ function Element:New(Idx, Config)
 		return SectionAccent or Creator.GetThemeProperty("Accent")
 	end
 
-	local function UpdateThumbHoverState()
-		local baseX = Toggle.Value and 24 or 4
-		local targetX = Hovering and (Toggle.Value and 21 or 5) or baseX
+	-- Keep ToggleSlider 100% stationary; only plump the thumb in-place (anchored to its active edge) on hover!
+	local function UpdateThumbVisual(UseSmooth)
 		local targetW = Hovering and 19 or 16
-		local pillOffsetX = Hovering and -14 or -12
-		local borderTrans = Hovering and 0.08 or (Toggle.Value and 0.35 or 0.25)
+		local targetX = Toggle.Value and (40 - targetW) or 4
+		local ease = UseSmooth and Creator.Motion.Smooth or Creator.Motion.Fast
 
-		Creator.Tween(ToggleSlider, {
-			Position = UDim2.new(1, pillOffsetX, 0.5, 0),
-		}, Creator.Motion.Smooth)
 		Creator.Tween(ToggleCircle, {
 			Position = UDim2.new(0, targetX, 0.5, 0),
 			Size = UDim2.fromOffset(targetW, 16),
-		}, Creator.Motion.Smooth)
-		Creator.Tween(ToggleBorder, {
-			Transparency = borderTrans,
-		}, Creator.Motion.Fast)
+		}, ease)
 	end
 
 	Creator.AddSignal(ToggleFrame.Frame.MouseEnter, function()
 		Hovering = true
-		UpdateThumbHoverState()
+		UpdateThumbVisual(false)
 	end)
 
 	Creator.AddSignal(ToggleFrame.Frame.MouseLeave, function()
 		Hovering = false
-		UpdateThumbHoverState()
+		UpdateThumbVisual(true)
 	end)
 
 	function Toggle:OnChanged(Func)
@@ -129,39 +111,30 @@ function Element:New(Idx, Config)
 
 		local activeAccent = GetActiveAccent()
 		local targetBg = Toggle.Value and activeAccent or Creator.GetThemeProperty("SliderRail")
-		local targetBorder = Toggle.Value and activeAccent or Creator.GetThemeProperty("InElementBorder")
 		local targetCircle = Creator.GetThemeProperty(Toggle.Value and "ToggleToggled" or "ToggleSlider")
 
 		if SectionAccent and Toggle.Value then
 			if Creator.Registry[ToggleSlider] then Creator.Registry[ToggleSlider].Properties.BackgroundColor3 = nil end
-			if Creator.Registry[ToggleBorder] then Creator.Registry[ToggleBorder].Properties.Color = nil end
 		else
 			if Creator.Registry[ToggleSlider] then
 				Creator.Registry[ToggleSlider].Properties.BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail"
-			end
-			if Creator.Registry[ToggleBorder] then
-				Creator.Registry[ToggleBorder].Properties.Color = Toggle.Value and "Accent" or "InElementBorder"
 			end
 		end
 		if Creator.Registry[ToggleCircle] then
 			Creator.Registry[ToggleCircle].Properties.BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider"
 		end
 
-		local circlePos = Hovering and (Toggle.Value and 21 or 5) or (Toggle.Value and 24 or 4)
-		local circleW = Hovering and 19 or 16
+		local targetW = Hovering and 19 or 16
+		local targetX = Toggle.Value and (40 - targetW) or 4
 		local ease = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 
 		Creator.Tween(ToggleCircle, {
-			Position = UDim2.new(0, circlePos, 0.5, 0),
-			Size = UDim2.fromOffset(circleW, 16),
+			Position = UDim2.new(0, targetX, 0.5, 0),
+			Size = UDim2.fromOffset(targetW, 16),
 			BackgroundColor3 = targetCircle,
 		}, ease)
 		Creator.Tween(ToggleSlider, {
 			BackgroundColor3 = targetBg,
-		}, ease)
-		Creator.Tween(ToggleBorder, {
-			Color = targetBorder,
-			Transparency = Hovering and 0.08 or (Toggle.Value and 0.35 or 0.25),
 		}, ease)
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)

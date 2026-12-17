@@ -1,7 +1,6 @@
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Icons = require(Root.Icons)
-local TweenService = game:GetService("TweenService")
 
 local New = Creator.New
 local Components = Root.Components
@@ -10,6 +9,7 @@ local TabModule = {
 	Window = nil,
 	Tabs = {},
 	Containers = {},
+	PageTweens = {},
 	SelectedTab = 0,
 	TabCount = 0,
 	SwitchToken = 0,
@@ -24,33 +24,127 @@ local function InitialOf(Name)
 	return string.upper(first)
 end
 
+-- Smoothly brightens ANY tab/subtab label & icon color (both default AND custom colors like blue/green/gold!) on hover/select
+local function ApplyLabelGlow(Label, IconFrame, InitialLabel, CustomTitleColor, CustomIconColor, State, Instant)
+	local info = Creator.Motion.Fast
+	if Label then
+		if CustomTitleColor then
+			local targetColor
+			local targetTrans
+			if State == "selected" then
+				targetColor = Creator.MixColor(CustomTitleColor, Color3.fromRGB(255, 255, 255), 0.18)
+				targetTrans = 0
+			elseif State == "hover" then
+				targetColor = Creator.MixColor(CustomTitleColor, Color3.fromRGB(255, 255, 255), 0.45)
+				targetTrans = 0
+			else
+				targetColor = CustomTitleColor
+				targetTrans = 0.28
+			end
+			if Instant then
+				Label.TextColor3 = targetColor
+				Label.TextTransparency = targetTrans
+			else
+				Creator.Tween(Label, { TextColor3 = targetColor, TextTransparency = targetTrans }, info)
+			end
+		else
+			local tag = (State == "selected" or State == "hover") and "Text" or "SubText"
+			if Creator.Registry[Label] then
+				Creator.Registry[Label].Properties.TextColor3 = tag
+			end
+			local targetColor = Creator.GetThemeProperty(tag)
+			if Instant then
+				Label.TextColor3 = targetColor
+				Label.TextTransparency = 0
+			else
+				Creator.Tween(Label, { TextColor3 = targetColor, TextTransparency = 0 }, info)
+			end
+		end
+	end
+
+	if InitialLabel then
+		if CustomTitleColor then
+			local targetColor = State == "hover" and Creator.MixColor(CustomTitleColor, Color3.fromRGB(255, 255, 255), 0.45) or CustomTitleColor
+			InitialLabel.TextColor3 = targetColor
+			InitialLabel.TextTransparency = State == "idle" and 0.28 or 0
+		else
+			local tag = State == "selected" and "Accent" or (State == "hover" and "Text" or "SubText")
+			Creator.OverrideTag(InitialLabel, { TextColor3 = tag })
+		end
+	end
+
+	if IconFrame then
+		if CustomIconColor then
+			local targetColor
+			local targetTrans
+			if State == "selected" then
+				targetColor = Creator.MixColor(CustomIconColor, Color3.fromRGB(255, 255, 255), 0.18)
+				targetTrans = 0
+			elseif State == "hover" then
+				targetColor = Creator.MixColor(CustomIconColor, Color3.fromRGB(255, 255, 255), 0.45)
+				targetTrans = 0
+			else
+				targetColor = CustomIconColor
+				targetTrans = 0.28
+			end
+			if Instant then
+				IconFrame.ImageColor3 = targetColor
+				IconFrame.ImageTransparency = targetTrans
+			else
+				Creator.Tween(IconFrame, { ImageColor3 = targetColor, ImageTransparency = targetTrans }, info)
+			end
+		else
+			local tag = State == "selected" and "Accent" or (State == "hover" and "Text" or "SubText")
+			if Creator.Registry[IconFrame] then
+				Creator.Registry[IconFrame].Properties.ImageColor3 = tag
+			end
+			local targetColor = Creator.GetThemeProperty(tag)
+			if Instant then
+				IconFrame.ImageColor3 = targetColor
+				IconFrame.ImageTransparency = 0
+			else
+				Creator.Tween(IconFrame, { ImageColor3 = targetColor, ImageTransparency = 0 }, info)
+			end
+		end
+	end
+end
+
 function TabModule:Init(Window)
 	TabModule.Window = Window
 	TabModule.Tabs = {}
 	TabModule.Containers = {}
+	TabModule.PageTweens = {}
 	TabModule.SelectedTab = 0
 	TabModule.TabCount = 0
 	TabModule.SwitchToken = 0
 
 	if Window.TabPosition == "Top" and Window.TopTabListLayout then
 		Creator.AddSignal(Window.TopTabListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-			TabModule:_UpdateTopTabIndicator(true)
+			TabModule:_UpdateTopTabPill(true)
 		end)
 		Creator.AddSignal(Window.TabHolder:GetPropertyChangedSignal("AbsoluteSize"), function()
-			TabModule:_UpdateTopTabIndicator(true)
+			TabModule:_UpdateTopTabPill(true)
 		end)
 	end
 
 	return TabModule
 end
 
-function TabModule:_UpdateTopTabIndicator(Instant)
+function TabModule:_CancelPageTween(Page)
+	local tw = TabModule.PageTweens[Page]
+	if tw then
+		pcall(function() tw:Cancel() end)
+		TabModule.PageTweens[Page] = nil
+	end
+end
+
+function TabModule:_UpdateTopTabPill(Instant)
 	local Window = TabModule.Window
 	if not Window or Window.TabPosition ~= "Top" then
 		return
 	end
 	local SelectedTab = TabModule.Tabs[TabModule.SelectedTab]
-	if not SelectedTab or not SelectedTab.Frame or not Window.TopTabButtonHolder then
+	if not SelectedTab or not SelectedTab.Frame or not Window.TopTabButtonHolder or not Window.TopTabPill then
 		return
 	end
 
@@ -66,54 +160,13 @@ function TabModule:_UpdateTopTabIndicator(Instant)
 		Size = UDim2.fromOffset(width, 32),
 		BackgroundTransparency = 0,
 	}
-	local barWidth = math.max(18, width - 20)
-	local barProps = {
-		Position = UDim2.fromOffset(relX + (width - barWidth) / 2, 42),
-		Size = UDim2.fromOffset(barWidth, 2),
-		BackgroundTransparency = 0,
-	}
 
 	if Instant or Creator.IsReducedMotion() then
-		if Window.TopTabPill then
-			Window.TopTabPill.Position = pillProps.Position
-			Window.TopTabPill.Size = pillProps.Size
-			Window.TopTabPill.BackgroundTransparency = 0
-		end
-		if Window.TopTabIndicator then
-			Window.TopTabIndicator.Position = barProps.Position
-			Window.TopTabIndicator.Size = barProps.Size
-			Window.TopTabIndicator.BackgroundTransparency = 0
-		end
+		Window.TopTabPill.Position = pillProps.Position
+		Window.TopTabPill.Size = pillProps.Size
+		Window.TopTabPill.BackgroundTransparency = 0
 	else
-		if Window.TopTabPill then
-			Creator.Tween(Window.TopTabPill, pillProps, Creator.Motion.Smooth)
-		end
-		if Window.TopTabIndicator then
-			Creator.Tween(Window.TopTabIndicator, barProps, Creator.Motion.Smooth)
-		end
-	end
-end
-
-function TabModule:_UpdateSidebarIndicator(Instant)
-	local Window = TabModule.Window
-	if not Window or Window.TabPosition == "Top" or not Window.SidebarIndicator then
-		return
-	end
-	local SelectedTab = TabModule.Tabs[TabModule.SelectedTab]
-	if not SelectedTab or not SelectedTab.Frame or not Window.Root then
-		return
-	end
-
-	local tabFrame = SelectedTab.Frame
-	local relY = tabFrame.AbsolutePosition.Y - Window.Root.AbsolutePosition.Y + tabFrame.AbsoluteSize.Y / 2
-	local targetX = Window.SidebarCollapsed and 10 or 15
-	local props = { Position = UDim2.fromOffset(targetX, relY), BackgroundTransparency = 0 }
-
-	if Instant or Creator.IsReducedMotion() then
-		Window.SidebarIndicator.Position = props.Position
-		Window.SidebarIndicator.BackgroundTransparency = 0
-	else
-		Creator.Tween(Window.SidebarIndicator, props, Creator.Motion.Smooth)
+		Creator.Tween(Window.TopTabPill, pillProps, TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
 	end
 end
 
@@ -128,10 +181,6 @@ function TabModule:SetSidebarCollapsed(Collapsed)
 			Tab:_ApplyCollapsedState(Collapsed)
 		end
 	end
-
-	task.defer(function()
-		TabModule:_UpdateSidebarIndicator(false)
-	end)
 end
 
 function TabModule:New(Title, Icon, Parent, TabConfig)
@@ -203,7 +252,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Text = Title,
 			RichText = true,
 			TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(238, 238, 245),
-			TextTransparency = 0,
+			TextTransparency = Tab.CustomTitleColor and 0.28 or 0,
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 			TextSize = 14,
 			TextXAlignment = Enum.TextXAlignment.Center,
@@ -263,7 +312,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Text = Title,
 			RichText = true,
 			TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(238, 238, 245),
-			TextTransparency = 0,
+			TextTransparency = Tab.CustomTitleColor and 0.28 or 0,
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 			TextSize = 15,
 			TextXAlignment = "Left",
@@ -278,19 +327,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			} or nil,
 		})
 
-		local TabStroke = New("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Thickness = 1,
-			Transparency = 1,
-			ThemeTag = {
-				Color = "ElementBorder",
-			},
-		})
-		Tab.Stroke = TabStroke
-
 		local LeftChildren = {
 			New("UICorner", { CornerRadius = UDim.new(0, 10) }),
-			TabStroke,
 			TextLabel,
 		}
 		if IconFrame then table.insert(LeftChildren, IconFrame) end
@@ -342,11 +380,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		UpdateTextLabelSize()
 	end
 
-	-- Outer wrapper for this Tab's page
 	Tab.PageFrame = New("Frame", {
 		Name = "TabPage_" .. tostring(TabIndex),
 		Size = UDim2.fromScale(1, 1),
-		Position = UDim2.fromOffset(0, 0),
+		Position = UDim2.fromScale(0, 0),
 		BackgroundTransparency = 1,
 		Visible = false,
 		ClipsDescendants = true,
@@ -367,7 +404,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		TextYAlignment = "Center",
 		Size = UDim2.new(1, 0, 0, 32),
 		BackgroundTransparency = 1,
-		LayoutOrder = -10000, -- Always stays pinned above dynamically inserted elements
+		LayoutOrder = -10000,
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
@@ -412,12 +449,9 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	Creator.AddSignal(Tab.Frame.MouseEnter, function()
 		Tab.Hovered = true
 		if not Tab.Selected then
-			Tab.SetTransparency(IsTopMode and 0.93 or 0.93)
-			if not Tab.CustomTitleColor and TextLabel then
-				Creator.OverrideTag(TextLabel, { TextColor3 = "Text" })
-			end
+			Tab.SetTransparency(0.93)
+			ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "hover", false)
 		end
-		-- Show floating hover tooltip when Left sidebar is collapsed or Icon-only
 		if not IsTopMode and (Window.SidebarCollapsed or Window.TabStyle == "Icons") then
 			Window:ShowTabTooltip(Tab.Frame, Title)
 		end
@@ -427,9 +461,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Tab.Hovered = false
 		if not Tab.Selected then
 			Tab.SetTransparency(1)
-			if not Tab.CustomTitleColor and TextLabel then
-				Creator.OverrideTag(TextLabel, { TextColor3 = "SubText" })
-			end
+			ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, "idle", false)
 		end
 		if not IsTopMode then
 			Window:HideTabTooltip()
@@ -455,7 +487,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	if IsTopMode then
 		Creator.AddSignal(Tab.Frame:GetPropertyChangedSignal("AbsoluteSize"), function()
 			if Tab.Selected then
-				TabModule:_UpdateTopTabIndicator(true)
+				TabModule:_UpdateTopTabPill(true)
 			end
 		end)
 	end
@@ -468,9 +500,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 	function Tab:SetTitleColor(Color)
 		Tab.CustomTitleColor = Creator.ResolveColor(Color)
-		if TextLabel then
-			Creator.ApplyCustomColor(TextLabel, "TextColor3", Color, Tab.Selected and "Text" or "SubText")
-		end
+		ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, Tab.Selected and "selected" or (Tab.Hovered and "hover" or "idle"), true)
 	end
 
 	function Tab:SetHeaderColor(Color)
@@ -485,9 +515,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 	function Tab:SetIconColor(Color)
 		Tab.CustomIconColor = Creator.ResolveColor(Color)
-		if IconFrame then
-			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, Tab.Selected and "Accent" or "SubText")
-		end
+		ApplyLabelGlow(TextLabel, IconFrame, InitialLabel, Tab.CustomTitleColor, Tab.CustomIconColor, Tab.Selected and "selected" or (Tab.Hovered and "hover" or "idle"), true)
 	end
 
 	function Tab:AddRow(Config)
@@ -527,8 +555,17 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	end
 
 	----------------------------------------------------------------
-	-- SUBTABS (Segmented Pill Bar inside a Tab — Perfectus Style)
+	-- SUBTABS (Borderless Segmented Pill Bar — Non-Overlapping Horizontal Push!)
 	----------------------------------------------------------------
+	local SubTabTweens = {}
+	local function CancelSubTween(Frame)
+		local tw = SubTabTweens[Frame]
+		if tw then
+			pcall(function() tw:Cancel() end)
+			SubTabTweens[Frame] = nil
+		end
+	end
+
 	local function EnsureSubTabShell()
 		if Tab.HasSubTabs then
 			return
@@ -619,14 +656,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			},
 		}, {
 			New("UICorner", { CornerRadius = UDim.new(0, 11) }),
-			New("UIStroke", {
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				Thickness = 1,
-				Transparency = 0.65,
-				ThemeTag = {
-					Color = "SubTabBorder",
-				},
-			}),
 			Tab.SubTabScroll,
 		})
 
@@ -666,7 +695,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.Tween(Tab.SubTabPill, {
 				Position = UDim2.fromOffset(relX, 2),
 				Size = UDim2.fromOffset(width, 30),
-			}, Creator.Motion.Smooth)
+			}, TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
 		end
 	end
 
@@ -700,7 +729,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Tab.SelectedSubTab = SubTabObj
 
 		local dir = (SubTabObj.Index >= prevIndex) and 1 or -1
-		local reduced = Instant or Creator.IsReducedMotion() or prevIndex == 0
+		local reduced = Instant or Creator.IsReducedMotion() or prevIndex == 0 or not prevSub
+		local slideInfo = TweenInfo.new(0.34, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 
 		for _, other in ipairs(Tab.SubTabOrder) do
 			local isActive = (other == SubTabObj)
@@ -710,57 +740,48 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			end
 			if other.Label then
 				other.Label.FontFace = Creator.Font(isActive and Enum.FontWeight.Bold or Enum.FontWeight.SemiBold)
-				if other.CustomTitleColor then
-					other.Label.TextColor3 = other.CustomTitleColor
-					other.Label.TextTransparency = isActive and 0 or 0.25
-				else
-					other.Label.TextTransparency = 0
-					Creator.OverrideTag(other.Label, { TextColor3 = isActive and "Text" or "SubText" })
-				end
 			end
-			if other.IconFrame then
-				if other.CustomIconColor then
-					other.IconFrame.ImageColor3 = other.CustomIconColor
-					other.IconFrame.ImageTransparency = isActive and 0 or 0.35
-				else
-					other.IconFrame.ImageTransparency = 0
-					Creator.OverrideTag(other.IconFrame, { ImageColor3 = isActive and "Accent" or "SubText" })
-				end
-			end
+			ApplyLabelGlow(other.Label, other.IconFrame, nil, other.CustomTitleColor, other.CustomIconColor, isActive and "selected" or "idle", Instant)
 
+			CancelSubTween(other.ContainerFrame)
 			if isActive then
 				other.ContainerFrame.Visible = true
 				if not reduced then
-					other.ContainerFrame.Position = UDim2.fromOffset(22 * dir, 0)
-					Creator.Tween(other.ContainerFrame, {
-						Position = UDim2.fromOffset(0, 0),
-					}, Creator.Motion.Snappy)
+					-- Edge-to-edge non-overlapping horizontal push: [1*dir -> 0]
+					other.ContainerFrame.Position = UDim2.fromScale(dir, 0)
+					SubTabTweens[other.ContainerFrame] = Creator.Tween(other.ContainerFrame, {
+						Position = UDim2.fromScale(0, 0),
+					}, slideInfo)
 				else
-					other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
+					other.ContainerFrame.Position = UDim2.fromScale(0, 0)
 				end
 			elseif other == prevSub and not reduced then
-				Creator.Tween(other.ContainerFrame, {
-					Position = UDim2.fromOffset(-18 * dir, 0),
-				}, TweenInfo.new(0.12, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
-				task.delay(0.12, function()
-					if Tab.SelectedSubTab ~= other then
-						other.ContainerFrame.Visible = false
-						other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
-					end
-				end)
+				-- Old page slides completely out edge-to-edge: [0 -> -1*dir]
+				other.ContainerFrame.Position = UDim2.fromScale(0, 0)
+				local exitTw = Creator.Tween(other.ContainerFrame, {
+					Position = UDim2.fromScale(-dir, 0),
+				}, slideInfo)
+				SubTabTweens[other.ContainerFrame] = exitTw
+				if exitTw then
+					exitTw.Completed:Connect(function()
+						if Tab.SelectedSubTab ~= other then
+							other.ContainerFrame.Visible = false
+							other.ContainerFrame.Position = UDim2.fromScale(0, 0)
+						end
+					end)
+				end
 			else
 				other.ContainerFrame.Visible = false
-				other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
+				other.ContainerFrame.Position = UDim2.fromScale(0, 0)
 			end
 		end
 
-		-- Recovery guarantee: ensure only active subtab remains visible after transition
-		task.delay(0.22, function()
+		task.delay(0.38, function()
 			if myToken == SubTabSwitchToken then
 				for _, other in ipairs(Tab.SubTabOrder) do
 					other.ContainerFrame.Visible = (other == Tab.SelectedSubTab)
 					if other == Tab.SelectedSubTab then
-						other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
+						other.ContainerFrame.Position = UDim2.fromScale(0, 0)
 					end
 				end
 			end
@@ -801,6 +822,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 			TextSize = 14,
 			TextColor3 = CustomTitleColor or Color3.fromRGB(174, 174, 184),
+			TextTransparency = CustomTitleColor and 0.28 or 0,
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(0, 0),
 			AutomaticSize = Enum.AutomaticSize.XY,
@@ -851,7 +873,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local SubContainerFrame = New("ScrollingFrame", {
 			Name = "SubTabContent_" .. SubTitle,
 			Size = UDim2.fromScale(1, 1),
-			Position = UDim2.fromOffset(0, 0),
+			Position = UDim2.fromScale(0, 0),
 			BackgroundTransparency = 1,
 			Parent = Tab.SubTabContentHolder,
 			Visible = false,
@@ -883,6 +905,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Index = SubIndex,
 			Type = "SubTab",
 			Selected = false,
+			Hovered = false,
 			Button = SubButton,
 			Label = SubLabel,
 			IconFrame = SubIconFrame,
@@ -905,16 +928,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		function SubTab:SetTitleColor(Color)
 			SubTab.CustomTitleColor = Creator.ResolveColor(Color)
-			Creator.ApplyCustomColor(SubLabel, "TextColor3", Color, SubTab.Selected and "Text" or "SubText")
-			SubLabel.TextTransparency = (SubTab.CustomTitleColor and not SubTab.Selected) and 0.32 or 0
+			ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, SubTab.Selected and "selected" or (SubTab.Hovered and "hover" or "idle"), true)
 		end
 
 		function SubTab:SetIconColor(Color)
 			SubTab.CustomIconColor = Creator.ResolveColor(Color)
-			if SubIconFrame then
-				Creator.ApplyCustomColor(SubIconFrame, "ImageColor3", Color, SubTab.Selected and "Accent" or "SubText")
-				SubIconFrame.ImageTransparency = (SubTab.CustomIconColor and not SubTab.Selected) and 0.35 or 0
-			end
+			ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, SubTab.Selected and "selected" or (SubTab.Hovered and "hover" or "idle"), true)
 		end
 
 		function SubTab:AddRow(RowConfig)
@@ -954,23 +973,17 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 
 		Creator.AddSignal(SubButton.MouseEnter, function()
+			SubTab.Hovered = true
 			if not SubTab.Selected then
-				if not SubTab.CustomTitleColor then
-					Creator.OverrideTag(SubLabel, { TextColor3 = "Text" })
-				else
-					SubLabel.TextTransparency = 0.08
-				end
+				ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "hover", false)
 			end
 		end)
 
 		Creator.AddSignal(SubButton.MouseLeave, function()
+			SubTab.Hovered = false
 			SubButton.BackgroundTransparency = 1
 			if not SubTab.Selected then
-				if not SubTab.CustomTitleColor then
-					Creator.OverrideTag(SubLabel, { TextColor3 = "SubText" })
-				else
-					SubLabel.TextTransparency = 0.25
-				end
+				ApplyLabelGlow(SubLabel, SubIconFrame, nil, SubTab.CustomTitleColor, SubTab.CustomIconColor, "idle", false)
 			end
 		end)
 
@@ -1181,7 +1194,6 @@ end
 function TabModule:SelectTab(Tab, Instant)
 	local Window = TabModule.Window
 
-	-- Support selecting by index, title string, or Tab table
 	local TargetIndex = Tab
 	if type(Tab) == "string" then
 		for idx, t in ipairs(TabModule.Tabs) do
@@ -1216,32 +1228,10 @@ function TabModule:SelectTab(Tab, Instant)
 		if not IsTopMode then
 			Creator.OverrideTag(TabObject.Frame, { BackgroundColor3 = "SelectedTabBackground" })
 		end
-		if TabObject.Stroke then
-			Creator.Tween(TabObject.Stroke, { Transparency = 1 }, Creator.Motion.Fast)
-		end
-
 		if TabObject.TextLabel then
 			TabObject.TextLabel.FontFace = Creator.Font(Enum.FontWeight.SemiBold)
-			if TabObject.CustomTitleColor then
-				TabObject.TextLabel.TextColor3 = TabObject.CustomTitleColor
-			else
-				Creator.OverrideTag(TabObject.TextLabel, { TextColor3 = "SubText" })
-			end
 		end
-		if TabObject.InitialLabel then
-			if TabObject.CustomTitleColor then
-				TabObject.InitialLabel.TextColor3 = TabObject.CustomTitleColor
-			else
-				Creator.OverrideTag(TabObject.InitialLabel, { TextColor3 = "SubText" })
-			end
-		end
-		if TabObject.IconFrame then
-			if TabObject.CustomIconColor then
-				TabObject.IconFrame.ImageColor3 = TabObject.CustomIconColor
-			else
-				Creator.OverrideTag(TabObject.IconFrame, { ImageColor3 = "SubText" })
-			end
-		end
+		ApplyLabelGlow(TabObject.TextLabel, TabObject.IconFrame, TabObject.InitialLabel, TabObject.CustomTitleColor, TabObject.CustomIconColor, "idle", Instant)
 	end
 
 	local SelectedTab = TabModule.Tabs[TargetIndex]
@@ -1254,94 +1244,66 @@ function TabModule:SelectTab(Tab, Instant)
 		SelectedTab.SetTransparency(1)
 	end
 
-	if SelectedTab.Stroke then
-		SelectedTab.Stroke.Transparency = 1
-	end
-
 	if SelectedTab.TextLabel then
 		SelectedTab.TextLabel.FontFace = Creator.Font(Enum.FontWeight.Bold)
-		if SelectedTab.CustomTitleColor then
-			SelectedTab.TextLabel.TextColor3 = SelectedTab.CustomTitleColor
-		else
-			Creator.OverrideTag(SelectedTab.TextLabel, { TextColor3 = "Text" })
-		end
 	end
-	if SelectedTab.InitialLabel then
-		if SelectedTab.CustomTitleColor then
-			SelectedTab.InitialLabel.TextColor3 = SelectedTab.CustomTitleColor
-		else
-			Creator.OverrideTag(SelectedTab.InitialLabel, { TextColor3 = "Accent" })
-		end
-	end
-	if SelectedTab.IconFrame then
-		if SelectedTab.CustomIconColor then
-			SelectedTab.IconFrame.ImageColor3 = SelectedTab.CustomIconColor
-		else
-			Creator.OverrideTag(SelectedTab.IconFrame, { ImageColor3 = "Accent" })
-		end
-	end
+	ApplyLabelGlow(SelectedTab.TextLabel, SelectedTab.IconFrame, SelectedTab.InitialLabel, SelectedTab.CustomTitleColor, SelectedTab.CustomIconColor, "selected", Instant)
 
 	if IsTopMode then
 		task.defer(function()
-			TabModule:_UpdateTopTabIndicator(Reduced)
-		end)
-	else
-		task.defer(function()
-			TabModule:_UpdateSidebarIndicator(Reduced)
+			TabModule:_UpdateTopTabPill(Reduced)
 		end)
 	end
 
-	-- Fluid directional page transition + subtle ContentVeil cross-dissolve + anti-stuck recovery!
+	-- Edge-to-edge NON-OVERLAPPING directional slide (0.34s Exponential Out):
+	-- PrevPage slides [0 -> -1*Dir], ActivePage slides [+1*Dir -> 0]. Physically impossible to overlap!
 	local ActivePage = TabModule.Containers[TargetIndex]
 	local Dir = (TargetIndex >= PrevIndex) and 1 or -1
+	local slideInfo = TweenInfo.new(0.34, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 
 	for idx, Container in next, TabModule.Containers do
+		TabModule:_CancelPageTween(Container)
 		if idx ~= TargetIndex and Container ~= PrevPage then
 			Container.Visible = false
-			Container.Position = UDim2.fromOffset(0, 0)
+			Container.Position = UDim2.fromScale(0, 0)
 		end
 	end
 
 	if Reduced or not PrevPage or PrevPage == ActivePage then
 		if PrevPage and PrevPage ~= ActivePage then
 			PrevPage.Visible = false
-			PrevPage.Position = UDim2.fromOffset(0, 0)
+			PrevPage.Position = UDim2.fromScale(0, 0)
 		end
-		ActivePage.Position = UDim2.fromOffset(0, 0)
+		ActivePage.Position = UDim2.fromScale(0, 0)
 		ActivePage.Visible = true
 	else
-		local enterOffset = IsTopMode and UDim2.fromOffset(26 * Dir, 0) or UDim2.fromOffset(0, 16 * Dir)
-		local exitOffset = IsTopMode and UDim2.fromOffset(-18 * Dir, 0) or UDim2.fromOffset(0, -12 * Dir)
+		local enterStart = IsTopMode and UDim2.fromScale(Dir, 0) or UDim2.fromScale(0, Dir)
+		local exitTarget = IsTopMode and UDim2.fromScale(-Dir, 0) or UDim2.fromScale(0, -Dir)
 
-		if Window.ContentVeil then
-			Window.ContentVeil.BackgroundTransparency = 0.58
-			Window.ContentVeil.Visible = true
-			Creator.Tween(Window.ContentVeil, { BackgroundTransparency = 1 }, TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+		PrevPage.Position = UDim2.fromScale(0, 0)
+		PrevPage.Visible = true
+		local exitTw = Creator.Tween(PrevPage, { Position = exitTarget }, slideInfo)
+		TabModule.PageTweens[PrevPage] = exitTw
+		if exitTw then
+			exitTw.Completed:Connect(function()
+				if TabModule.SelectedTab ~= PrevIndex and PrevPage then
+					PrevPage.Visible = false
+					PrevPage.Position = UDim2.fromScale(0, 0)
+				end
+			end)
 		end
 
-		Creator.Tween(PrevPage, { Position = exitOffset }, TweenInfo.new(0.12, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
-		task.delay(0.11, function()
-			if TabModule.SelectedTab ~= PrevIndex and PrevPage then
-				PrevPage.Visible = false
-				PrevPage.Position = UDim2.fromOffset(0, 0)
-			end
-		end)
-
-		ActivePage.Position = enterOffset
+		ActivePage.Position = enterStart
 		ActivePage.Visible = true
-		Creator.Tween(ActivePage, { Position = UDim2.fromOffset(0, 0) }, Creator.Motion.Snappy)
+		TabModule.PageTweens[ActivePage] = Creator.Tween(ActivePage, { Position = UDim2.fromScale(0, 0) }, slideInfo)
 
-		-- Automatic stuck-page recovery guarantee (inspired by Rayfield Gen2 1.2.8)
-		task.delay(0.24, function()
+		-- Automatic stuck-page recovery safety net
+		task.delay(0.38, function()
 			if myToken == TabModule.SwitchToken then
-				if Window.ContentVeil then
-					Window.ContentVeil.Visible = false
-					Window.ContentVeil.BackgroundTransparency = 1
-				end
 				for idx, Container in next, TabModule.Containers do
 					Container.Visible = (idx == TabModule.SelectedTab)
 					if idx == TabModule.SelectedTab then
-						Container.Position = UDim2.fromOffset(0, 0)
+						Container.Position = UDim2.fromScale(0, 0)
 					end
 				end
 			end
