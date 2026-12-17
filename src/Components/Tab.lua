@@ -205,6 +205,40 @@ function TabModule:_UpdateTopTabPill(Instant)
 	end
 end
 
+function TabModule:_UpdateSidebarIndicator(Instant)
+	local Window = TabModule.Window
+	if not Window or Window.TabPosition == "Top" or not Window.SidebarIndicator then
+		return
+	end
+	local SelectedTab = TabModule.Tabs[TabModule.SelectedTab]
+	if not SelectedTab or not SelectedTab.Frame or not Window.InnerFrame then
+		return
+	end
+
+	local tabFrame = SelectedTab.Frame
+	local relY = tabFrame.AbsolutePosition.Y - Window.InnerFrame.AbsolutePosition.Y + tabFrame.AbsoluteSize.Y / 2
+	local targetX = Window.SidebarCollapsed and 10 or 15
+	local targetColor = SelectedTab.CustomIconColor or SelectedTab.CustomTitleColor or Creator.GetThemeProperty("Accent")
+
+	if Creator.Registry[Window.SidebarIndicator] then
+		Creator.Registry[Window.SidebarIndicator].Properties.BackgroundColor3 = (SelectedTab.CustomIconColor or SelectedTab.CustomTitleColor) and nil or "Accent"
+	end
+
+	local props = {
+		Position = UDim2.fromOffset(targetX, relY),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = targetColor,
+	}
+
+	if Instant or Creator.IsReducedMotion() then
+		Window.SidebarIndicator.Position = props.Position
+		Window.SidebarIndicator.BackgroundTransparency = 0
+		Window.SidebarIndicator.BackgroundColor3 = targetColor
+	else
+		Creator.Tween(Window.SidebarIndicator, props, TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+	end
+end
+
 function TabModule:SetSidebarCollapsed(Collapsed)
 	local Window = TabModule.Window
 	if not Window or Window.TabPosition == "Top" then
@@ -216,6 +250,10 @@ function TabModule:SetSidebarCollapsed(Collapsed)
 			Tab:_ApplyCollapsedState(Collapsed)
 		end
 	end
+
+	task.defer(function()
+		TabModule:_UpdateSidebarIndicator(false)
+	end)
 end
 
 function TabModule:New(Title, Icon, Parent, TabConfig)
@@ -1315,6 +1353,10 @@ function TabModule:SelectTab(Tab, Instant)
 	if IsTopMode then
 		task.defer(function()
 			TabModule:_UpdateTopTabPill(Reduced)
+		end)
+	else
+		task.defer(function()
+			TabModule:_UpdateSidebarIndicator(Reduced)
 		end)
 	end
 

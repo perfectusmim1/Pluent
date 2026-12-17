@@ -298,6 +298,22 @@ return function(Config)
 	}, ContentCoverChildren)
 	Window.ContentBackground = ContentBackground
 
+	Window.SidebarIndicator = not IsTopTabs and New("Frame", {
+		Name = "SidebarIndicator",
+		Size = UDim2.fromOffset(3, 16),
+		Position = UDim2.fromOffset(SidebarCollapsed and 10 or 15, 52),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+	}) or nil
+
 	-- Fixed-size InnerFrame inside a ClipsDescendants BodyClip:
 	-- When Window.Root smoothly unrolls/collapses its height during Minimize & Restore,
 	-- InnerFrame keeps exact full size so ZERO text wraps, squishes, or jitters!
@@ -312,6 +328,7 @@ return function(Config)
 	if TopTabBackground then table.insert(InnerChildren, TopTabBackground) end
 	if SidebarDivider then table.insert(InnerChildren, SidebarDivider) end
 	if TopTabDivider then table.insert(InnerChildren, TopTabDivider) end
+	if Window.SidebarIndicator then table.insert(InnerChildren, Window.SidebarIndicator) end
 
 	local InnerFrame = New("Frame", {
 		Name = "InnerFrame",

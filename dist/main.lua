@@ -1759,6 +1759,40 @@ function TabModule:_UpdateTopTabPill(Instant)
 	end
 end
 
+function TabModule:_UpdateSidebarIndicator(Instant)
+	local Window = TabModule.Window
+	if not Window or Window.TabPosition == "Top" or not Window.SidebarIndicator then
+		return
+	end
+	local SelectedTab = TabModule.Tabs[TabModule.SelectedTab]
+	if not SelectedTab or not SelectedTab.Frame or not Window.InnerFrame then
+		return
+	end
+
+	local tabFrame = SelectedTab.Frame
+	local relY = tabFrame.AbsolutePosition.Y - Window.InnerFrame.AbsolutePosition.Y + tabFrame.AbsoluteSize.Y / 2
+	local targetX = Window.SidebarCollapsed and 10 or 15
+	local targetColor = SelectedTab.CustomIconColor or SelectedTab.CustomTitleColor or Creator.GetThemeProperty("Accent")
+
+	if Creator.Registry[Window.SidebarIndicator] then
+		Creator.Registry[Window.SidebarIndicator].Properties.BackgroundColor3 = (SelectedTab.CustomIconColor or SelectedTab.CustomTitleColor) and nil or "Accent"
+	end
+
+	local props = {
+		Position = UDim2.fromOffset(targetX, relY),
+		BackgroundTransparency = 0,
+		BackgroundColor3 = targetColor,
+	}
+
+	if Instant or Creator.IsReducedMotion() then
+		Window.SidebarIndicator.Position = props.Position
+		Window.SidebarIndicator.BackgroundTransparency = 0
+		Window.SidebarIndicator.BackgroundColor3 = targetColor
+	else
+		Creator.Tween(Window.SidebarIndicator, props, TweenInfo.new(0.28, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+	end
+end
+
 function TabModule:SetSidebarCollapsed(Collapsed)
 	local Window = TabModule.Window
 	if not Window or Window.TabPosition == "Top" then
@@ -1770,6 +1804,10 @@ function TabModule:SetSidebarCollapsed(Collapsed)
 			Tab:_ApplyCollapsedState(Collapsed)
 		end
 	end
+
+	task.defer(function()
+		TabModule:_UpdateSidebarIndicator(false)
+	end)
 end
 
 function TabModule:New(Title, Icon, Parent, TabConfig)
@@ -2869,6 +2907,10 @@ function TabModule:SelectTab(Tab, Instant)
 	if IsTopMode then
 		task.defer(function()
 			TabModule:_UpdateTopTabPill(Reduced)
+		end)
+	else
+		task.defer(function()
+			TabModule:_UpdateSidebarIndicator(Reduced)
 		end)
 	end
 
@@ -3998,6 +4040,22 @@ return function(Config)
 	}, ContentCoverChildren)
 	Window.ContentBackground = ContentBackground
 
+	Window.SidebarIndicator = not IsTopTabs and New("Frame", {
+		Name = "SidebarIndicator",
+		Size = UDim2.fromOffset(3, 16),
+		Position = UDim2.fromOffset(SidebarCollapsed and 10 or 15, 52),
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		ThemeTag = {
+			BackgroundColor3 = "Accent",
+		},
+	}, {
+		New("UICorner", {
+			CornerRadius = UDim.new(1, 0),
+		}),
+	}) or nil
+
 	-- Fixed-size InnerFrame inside a ClipsDescendants BodyClip:
 	-- When Window.Root smoothly unrolls/collapses its height during Minimize & Restore,
 	-- InnerFrame keeps exact full size so ZERO text wraps, squishes, or jitters!
@@ -4012,6 +4070,7 @@ return function(Config)
 	if TopTabBackground then table.insert(InnerChildren, TopTabBackground) end
 	if SidebarDivider then table.insert(InnerChildren, SidebarDivider) end
 	if TopTabDivider then table.insert(InnerChildren, TopTabDivider) end
+	if Window.SidebarIndicator then table.insert(InnerChildren, Window.SidebarIndicator) end
 
 	local InnerFrame = New("Frame", {
 		Name = "InnerFrame",
