@@ -102,11 +102,19 @@ local MainTab = Window:AddTab({
     TitleColor = "#f4f4f6",      -- Optional
     IconColor = "#8ccfff",       -- Optional
     HeaderColor = "#8ccfff",     -- Optional header inside tab page
-    Badge = {                    -- Optional pill badge
+    Badge = {                    -- Optional pill badge (or call MainTab:AddBadge(config) later)
         Title = "NEW",
         Color = Color3.fromHex("#8ccfff"),
+        TextColor = nil,         -- Optional auto-contrast
+        Icon = nil,
     },
 })
+
+-- Runtime Badge updates:
+local badge = MainTab:AddBadge({ Title = "HOT", Color = Color3.fromHex("#f87171") })
+badge:SetTitle("v0.3")
+badge:SetColor(Color3.fromHex("#3898ff"))
+-- badge:Destroy()
 ```
 
 ### SubTabs (Segmented Pill Bar Inside a Tab)
@@ -281,15 +289,18 @@ local Slider = Sec:AddSlider("WalkSpeed", {
 ### Dropdown
 
 - Selected option's icon & color render inside the collapsed trigger box.
-- Multi-select `Select All` / `Deselect All` pinned top pills (`AllowSelectAll = true`).
+- Multi-select `Select All` / `Deselect All` pinned top pills (`AllowSelectAll = true`), plus `Dropdown:SelectAll()` and `Dropdown:DeselectAll()`.
 - Symmetrical top/bottom spacing, zero scrollbar flash on short lists, zero leftover closing line, strict `ClipsDescendants` + viewport clamping + upward flip.
+- Inline option tables (`{ Value, Label, Icon, Color, IconColor }`) or `ValueIcons` / `ValueColors` / `ValueIconColors` maps, plus `Search = true`, `AllowNull = true`, `CloseOnSelect = false`.
 
 ```lua
 local RarityDrop = Sec:AddDropdown("KeepRarities", {
     Title = "Auto Keep Rarities",
     Multi = true,
     Search = true,
+    AllowSelectAll = true,
     MaxHeight = 240,
+    MaxWidth = 300,
     Values = {
         { Value = "Common", Label = "Common", Icon = "circle", Color = "#a7a7a7" },
         { Value = "Rare", Label = "Rare", Icon = "shield", Color = "#8ccfff" },
@@ -297,6 +308,22 @@ local RarityDrop = Sec:AddDropdown("KeepRarities", {
         { Value = "Mythic", Label = "Mythic", Icon = "flame", Color = "#ff7eb6" },
     },
     Default = { "Legendary", "Mythic" },
+})
+
+RarityDrop:SelectAll()
+RarityDrop:DeselectAll()
+RarityDrop:SetValues({ "Rare", "Mythic" }) -- Replace values dynamically
+
+local WorldDrop = Sec:AddDropdown("TargetWorld", {
+    Title = "Target World",
+    Values = { "1. Forest", "2. Glacier", "3. Inferno" },
+    ValueIcons = { ["1. Forest"] = "trees", ["2. Glacier"] = "snowflake", ["3. Inferno"] = "flame" },
+    ValueColors = { ["1. Forest"] = "#34d399", ["2. Glacier"] = "#8ccfff", ["3. Inferno"] = "#f87171" },
+    ValueIconColors = { ["1. Forest"] = "#34d399" },
+    Multi = false,
+    AllowNull = false,
+    CloseOnSelect = true,
+    Default = "1. Forest",
 })
 ```
 
