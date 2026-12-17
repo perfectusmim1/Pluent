@@ -13,7 +13,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(20, 48, 30),
 	InElementBorder = Color3.fromRGB(220, 190, 40),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(255, 220, 0), -- Glowing yellow active switch
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -45,6 +45,6 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(8, 36, 16), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(8, 36, 16), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(14, 52, 26), -- Slightly lighter forest
 }

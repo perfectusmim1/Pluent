@@ -14,50 +14,73 @@ function Element:New(Config)
 	Config.IconPosition = Config.IconPosition or "end"
 
 	local Variant = Config.Variant
-	local CustomBg = Creator.ResolveColor(Config.Color)
-	local IsPrimary = (Variant == "Primary" or Variant == "Accent")
-	local IsSemantic = (Variant == "Success" or Variant == "Danger")
-	local IsElevated = IsPrimary or IsSemantic
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+	local CustomColor = Creator.ResolveColor(Config.Color or Config.BackgroundColor)
+
+	-- Resolve semantic / custom button color cleanly (e.g. Danger = red Delete button, Success = green, Primary = Accent, or custom Color)
+	local SemanticColorKey = nil
+	if Variant == "Primary" or Variant == "Accent" then
+		SemanticColorKey = "Accent"
+	elseif Variant == "Success" then
+		SemanticColorKey = "Success"
+	elseif Variant == "Danger" then
+		SemanticColorKey = "Danger"
+	elseif Variant == "Warning" then
+		SemanticColorKey = "Warning"
+	end
+
+	local ResolvedSurfaceColor = CustomColor or (SemanticColorKey and Creator.GetThemeProperty(SemanticColorKey)) or nil
+	local IsSolid = Config.Solid == true
 
 	local CustomBaseAlpha = nil
-	if IsPrimary then
-		CustomBaseAlpha = 0.08
-	elseif IsSemantic then
-		CustomBaseAlpha = 0.22
-	elseif CustomBg then
-		CustomBaseAlpha = Config.BackgroundTransparency or 0.85
+	if ResolvedSurfaceColor then
+		if Config.BackgroundTransparency ~= nil then
+			CustomBaseAlpha = Config.BackgroundTransparency
+		elseif IsSolid then
+			CustomBaseAlpha = 0.08
+		else
+			-- Rich, distinct tinted surface (consistent with dark theme, never washed-out gray!)
+			CustomBaseAlpha = 0.80
+		end
 	end
 
-	-- Clean tonal cards with responsive hover color & border feedback
+	-- Compute auto-contrasting TitleColor when Solid = true and no explicit TitleColor was passed
+	local ResolvedTitleColor = Config.TitleColor
+	if not ResolvedTitleColor and IsSolid and ResolvedSurfaceColor then
+		ResolvedTitleColor = Creator.GetLuminance(ResolvedSurfaceColor) > 0.58
+			and Color3.fromRGB(18, 18, 22)
+			or Color3.fromRGB(255, 255, 255)
+	end
+
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
-		TitleColor = Config.TitleColor,
+		TitleColor = ResolvedTitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = (not ResolvedSurfaceColor) and SectionAccent or nil,
+		SurfaceColor = ResolvedSurfaceColor,
+		HoverTintColor = ResolvedSurfaceColor and (IsSolid and Color3.fromRGB(255, 255, 255) or Creator.MixColor(ResolvedSurfaceColor, Color3.fromRGB(255, 255, 255), 0.35)) or nil,
 		BaseTransparency = CustomBaseAlpha,
-		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.72 or 0.72,
-		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.32 or 0.36,
+		BaseStrokeTransparency = ResolvedSurfaceColor and (IsSolid and 0.35 or 0.48) or (SectionAccent and 0.56 or 0.62),
+		HoverStrokeTransparency = ResolvedSurfaceColor and 0.08 or (SectionAccent and 0.10 or 0.16),
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
 
-	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
-	if Corner then
-		Corner.CornerRadius = UDim.new(0, 11)
-	end
-	if ButtonFrame.HoverOverlay then
-		local overlayCorner = ButtonFrame.HoverOverlay:FindFirstChildOfClass("UICorner")
-		if overlayCorner then
-			overlayCorner.CornerRadius = UDim.new(0, 11)
+	-- Keep semantic variant colors live on theme switches
+	if SemanticColorKey and not CustomColor then
+		Creator.AddThemeObject(ButtonFrame.Frame, {
+			BackgroundColor3 = SemanticColorKey,
+		})
+		Creator.AddThemeObject(ButtonFrame.Border, {
+			Color = SemanticColorKey,
+		})
+	elseif CustomColor then
+		ButtonFrame.Frame.BackgroundColor3 = CustomColor
+		ButtonFrame.Border.Color = CustomColor
+		if Creator.Registry[ButtonFrame.Border] then
+			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
 		end
-	end
-
-	-- Perfectus clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
-	if IsElevated then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "SubTabActive" })
-		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
-	elseif CustomBg then
-		if Creator.Registry[ButtonFrame.Frame] then
-			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
-		end
-		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
 	end
 
 	-- Clean, boxless icon (never renders an empty box if icon asset isn't found)
@@ -65,12 +88,14 @@ function Element:New(Config)
 	local IconValue = Config.Icon ~= false and (Config.Icon or DefaultIcon) or nil
 	local IconFrame = nil
 	local BaseIconPos = nil
+	local HasExplicitIconColor = Creator.ResolveColor(Config.IconColor) ~= nil
 
 	if IconValue then
 		local IconColor = Creator.ResolveColor(Config.IconColor)
-			or ((Variant == "Primary" or Variant == "Accent") and "Accent")
-			or (Variant == "Success" and "Success")
-			or (Variant == "Danger" and "Danger")
+			or (IsSolid and ResolvedTitleColor)
+			or CustomColor
+			or SemanticColorKey
+			or SectionAccent
 			or "SubText"
 
 		local IconObject = Icons.Image({
@@ -79,9 +104,9 @@ function Element:New(Config)
 			Colors = { IconColor },
 		})
 
-		-- Only attach if icon actually resolved to a real image asset
 		if IconObject and IconObject.IconFrame and IconObject.IconFrame.Image ~= "" then
 			IconFrame = IconObject.IconFrame
+			IconFrame.ZIndex = 4
 
 			if Config.IconPosition == "start" then
 				IconFrame.AnchorPoint = Vector2.new(0, 0.5)
@@ -99,11 +124,11 @@ function Element:New(Config)
 			IconFrame.Parent = ButtonFrame.Frame
 
 			Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
-				local shiftX = Config.IconPosition == "start" and 0 or 2
+				local shiftX = Config.IconPosition == "start" and 0 or 3
 				Creator.Tween(IconFrame, {
 					Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
 				}, Creator.Motion.Smooth)
-				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+				if not HasExplicitIconColor and not SemanticColorKey and not CustomColor and not SectionAccent then
 					Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
 				end
 			end)
@@ -112,7 +137,7 @@ function Element:New(Config)
 				Creator.Tween(IconFrame, {
 					Position = BaseIconPos,
 				}, Creator.Motion.Smooth)
-				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+				if not HasExplicitIconColor and not SemanticColorKey and not CustomColor and not SectionAccent then
 					Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
 				end
 			end)
@@ -122,8 +147,26 @@ function Element:New(Config)
 	end
 
 	function ButtonFrame:SetIconColor(Color)
+		HasExplicitIconColor = Creator.ResolveColor(Color) ~= nil
 		if IconFrame then
 			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, "SubText")
+		end
+	end
+
+	function ButtonFrame:SetColor(Color)
+		local resolved = Creator.ResolveColor(Color)
+		if resolved then
+			if Creator.Registry[ButtonFrame.Frame] then
+				Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
+			end
+			if Creator.Registry[ButtonFrame.Border] then
+				Creator.Registry[ButtonFrame.Border].Properties.Color = nil
+			end
+			ButtonFrame.Frame.BackgroundColor3 = resolved
+			ButtonFrame.Border.Color = resolved
+			if IconFrame and not HasExplicitIconColor then
+				IconFrame.ImageColor3 = resolved
+			end
 		end
 	end
 

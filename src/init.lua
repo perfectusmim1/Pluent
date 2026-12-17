@@ -18,7 +18,7 @@ ProtectGui(GUI)
 NotificationModule:Init(GUI)
 
 local Library = {
-	Version = "0.2.0",
+	Version = "0.3.0",
 
 	OpenFrames = {},
 	Options = {},
@@ -32,6 +32,7 @@ local Library = {
 	UseAcrylic = false,
 	Acrylic = false,
 	Transparency = false,
+	ReducedMotion = false,
 	MinimizeKeybind = nil,
 	MinimizeKey = Enum.KeyCode.LeftControl,
 
@@ -67,10 +68,10 @@ end
 
 function Library:Round(Number, Factor)
 	if Factor == 0 then
-		return math.floor(Number)
+		return math.floor(Number + 0.5)
 	end
-	Number = tostring(Number)
-	return Number:find("%.") and tonumber(Number:sub(1, Number:find("%.") + Factor)) or Number
+	local mult = 10 ^ Factor
+	return math.floor(Number * mult + 0.5) / mult
 end
 
 local Icons = require(Root.Icons).Init(Creator.New, "Text")
@@ -91,6 +92,7 @@ for _, ElementComponent in ipairs(ElementsTable) do
 		ElementComponent.Container = self.Container
 		ElementComponent.Type = self.Type
 		ElementComponent.ScrollFrame = self.ScrollFrame
+		ElementComponent.AccentColor = self.AccentColor
 		ElementComponent.Library = Library
 
 		return ElementComponent:New(Idx, Config)
@@ -111,8 +113,9 @@ function Library:CreateWindow(Config)
 	Library.UseAcrylic = Config.Acrylic or false
 	Library.Acrylic = Config.Acrylic or false
 	Library.Theme = Config.Theme or "Dark"
-
+	Library.ReducedMotion = Config.ReducedMotion or false
 	Library.Transparency = Config.Transparency or false
+
 	if Config.Acrylic then
 		Acrylic.init()
 	end
@@ -127,6 +130,9 @@ function Library:CreateWindow(Config)
 		SubTitlePosition = Config.SubTitlePosition,
 		TabWidth = Config.TabWidth,
 		TabStyle = Config.TabStyle,
+		TabPosition = Config.TabPosition,
+		SidebarCollapsible = Config.SidebarCollapsible,
+		SidebarCollapsed = Config.SidebarCollapsed,
 		MinimizeButton = Config.MinimizeButton or false,
 		MinimizeButtonImage = Config.MinimizeButtonImage,
 		MinimizeButtonSize = Config.MinimizeButtonSize,
@@ -146,17 +152,27 @@ function Library:SetTheme(Value)
 	end
 end
 
+function Library:SetReducedMotion(Value)
+	Library.ReducedMotion = not not Value
+end
+
 function Library:Destroy()
 	if Library.Window then
 		Library.Unloaded = true
-		if Library.UseAcrylic then
-			Library.Window.AcrylicPaint.Model:Destroy()
+		if Library.UseAcrylic and Library.Window.AcrylicPaint and Library.Window.AcrylicPaint.Model then
+			pcall(function() Library.Window.AcrylicPaint.Model:Destroy() end)
 		end
 		if Library.Window.MinimizeGui then
-			Library.Window.MinimizeGui:Destroy()
+			pcall(function() Library.Window.MinimizeGui:Destroy() end)
+		end
+		if Library.Window.TabTooltip then
+			pcall(function() Library.Window.TabTooltip:Destroy() end)
 		end
 		Creator.Disconnect()
-		Library.GUI:Destroy()
+		if Library.GUI and Library.GUI.Parent then
+			pcall(function() Library.GUI:Destroy() end)
+		end
+		Library.Window = nil
 	end
 end
 
@@ -175,9 +191,10 @@ function Library:ToggleAcrylic(Value)
 end
 
 function Library:ToggleTransparency(Value)
+	Library.Transparency = not not Value
 	if Library.Window then
 		Library.Window.AcrylicPaint.Frame.Background.BackgroundTransparency = Value and 0.35 or 0
-		
+
 		local sidebarTrans = Value and 1 or 0
 		local contentTrans = Value and 0.7 or 0
 
@@ -193,6 +210,7 @@ function Library:ToggleTransparency(Value)
 		end
 
 		updateTrans(Library.Window.SidebarBackground, sidebarTrans)
+		updateTrans(Library.Window.TopTabBackground, sidebarTrans)
 		updateTrans(Library.Window.ContentBackground, contentTrans)
 	end
 end

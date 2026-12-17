@@ -17,6 +17,8 @@ function Element:New(Idx, Config)
 	assert(Config.Max, "Slider - Missing maximum value.")
 	assert(Config.Rounding, "Slider - Missing rounding value.")
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Slider = {
 		Value = nil,
 		Min = Config.Min,
@@ -27,21 +29,29 @@ function Element:New(Idx, Config)
 	}
 
 	local Dragging = false
+	local HoveringTrack = false
 
 	local IsInRow = (self.Type == "Row")
-	local RailMaxWidth = IsInRow and 90 or 150
+	local RailMaxWidth = IsInRow and 90 or 154
 
 	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + 46), 0, 0)
+	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + 52), 0, 0)
 	SliderFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Slider.Frame = SliderFrame.Frame
 	Slider.SetTitle = SliderFrame.SetTitle
 	Slider.SetDesc = SliderFrame.SetDesc
 	Slider.SetTitleColor = SliderFrame.SetTitleColor
 	Slider.SetDescColor = SliderFrame.SetDescColor
+	Creator.AttachOrderMethods(Slider, SliderFrame.Frame)
 
 	local SoccerBallLabel = New("ImageLabel", {
 		Image = "rbxassetid://4642432897",
@@ -50,14 +60,15 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		Visible = false,
-		ZIndex = 5,
+		ZIndex = 8,
 	})
 
 	local SliderDot = New("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
 		Size = UDim2.fromOffset(14, 14),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = SectionAccent or Color3.new(1, 1, 1),
+		ZIndex = 7,
 	}, {
 		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		New("UIStroke", {
@@ -70,36 +81,71 @@ function Element:New(Idx, Config)
 
 	Creator.AddThemeObject(SliderDot, {
 		BackgroundColor3 = function(GetTheme)
-			local isBrasil = (Library.Theme == "Brasil")
+			local isBrasil = (Library.Theme == "Brasil") and (SectionAccent == nil)
 			SoccerBallLabel.Visible = isBrasil
 			SliderDot.BackgroundTransparency = isBrasil and 1 or 0
 			SliderDot.Size = isBrasil and UDim2.fromOffset(22, 22) or UDim2.fromOffset(14, 14)
-			SliderDot.BackgroundColor3 = GetTheme("Accent")
+			SliderDot.BackgroundColor3 = SectionAccent or GetTheme("Accent")
 		end,
+	})
+
+	-- Translucent ghost hover preview (bar extension + subtle ghost endpoint marker!)
+	local SliderGhostFill = New("Frame", {
+		Name = "GhostFill",
+		Size = UDim2.fromScale(0, 1),
+		Position = UDim2.fromScale(0, 0),
+		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+		ThemeTag = not SectionAccent and {
+			BackgroundColor3 = "Accent",
+		} or nil,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
+	local SliderGhostDot = New("Frame", {
+		Name = "GhostDot",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		ThemeTag = not SectionAccent and {
+			BackgroundColor3 = "Accent",
+		} or nil,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 	})
 
 	local SliderHitbox = New("TextButton", {
 		BackgroundTransparency = 1,
 		Text = "",
-		Size = UDim2.new(1, 0, 1, 20),
-		Position = UDim2.fromOffset(0, -10),
+		Size = UDim2.new(1, 14, 1, 24),
+		Position = UDim2.fromOffset(-7, -12),
 		AutoButtonColor = false,
+		ZIndex = 9,
 	})
 
 	local SliderRail = New("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(7, 0),
 		Size = UDim2.new(1, -14, 1, 0),
+		ZIndex = 6,
 	}, {
+		SliderGhostDot,
 		SliderDot,
 		SliderHitbox,
 	})
 
 	local SliderFill = New("Frame", {
 		Size = UDim2.new(0, 0, 1, 0),
-		ThemeTag = {
+		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
+		ZIndex = 5,
+		ThemeTag = not SectionAccent and {
 			BackgroundColor3 = "Accent",
-		},
+		} or nil,
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
@@ -115,20 +161,22 @@ function Element:New(Idx, Config)
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0, 100, 0, 14),
-		Position = UDim2.new(0, -4, 0.5, 0),
+		Position = UDim2.new(0, -6, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		ClearTextOnFocus = false,
+		ZIndex = 5,
 		ThemeTag = {
 			TextColor3 = "SubText",
 		},
 	})
 
 	local SliderInner = New("Frame", {
-		Size = UDim2.new(1, 0, 0, 4),
+		Size = UDim2.new(1, 0, 0, 5),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		BackgroundTransparency = 0,
 		Parent = SliderFrame.Frame,
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "SliderRail",
 		},
@@ -140,9 +188,78 @@ function Element:New(Idx, Config)
 			MaxSize = Vector2.new(RailMaxWidth, math.huge),
 		}),
 		SliderDisplay,
+		SliderGhostFill,
 		SliderFill,
 		SliderRail,
 	})
+
+	local function HideGhostPreview()
+		HoveringTrack = false
+		Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		if not Dragging and Slider.Value ~= nil then
+			SliderDisplay.Text = tostring(Slider.Value)
+			SliderDisplay.TextTransparency = 0
+		end
+	end
+
+	local function UpdateGhostPreview(MouseX)
+		if Dragging or SliderRail.AbsoluteSize.X <= 0 or Slider.Value == nil then
+			return
+		end
+		local rawScale = math.clamp((MouseX - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+		local range = Slider.Max - Slider.Min
+		if range == 0 then
+			return
+		end
+		local hoverVal = Library:Round(Slider.Min + (range * rawScale), Slider.Rounding)
+		local hoverScale = math.clamp((hoverVal - Slider.Min) / range, 0, 1)
+		local curScale = math.clamp((Slider.Value - Slider.Min) / range, 0, 1)
+
+		-- Preview the unfilled extension ahead of the current fill bar with a translucent ghost bar!
+		if hoverScale > curScale + 0.005 then
+			SliderGhostFill.Position = UDim2.fromScale(curScale, 0)
+			SliderGhostFill.Size = UDim2.fromScale(hoverScale - curScale, 1)
+			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 0.58 }, Creator.Motion.Fast)
+
+			SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
+			Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.52 }, Creator.Motion.Fast)
+
+			SliderDisplay.Text = tostring(hoverVal)
+			SliderDisplay.TextTransparency = 0.35
+		else
+			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+			if math.abs(hoverScale - curScale) > 0.02 then
+				SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
+				Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.62 }, Creator.Motion.Fast)
+				SliderDisplay.Text = tostring(hoverVal)
+				SliderDisplay.TextTransparency = 0.35
+			else
+				Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+				SliderDisplay.Text = tostring(Slider.Value)
+				SliderDisplay.TextTransparency = 0
+			end
+		end
+	end
+
+	Creator.AddSignal(SliderHitbox.MouseEnter, function()
+		HoveringTrack = true
+		if Library.Theme ~= "Brasil" or SectionAccent then
+			Creator.Tween(SliderDot, { Size = UDim2.fromOffset(16, 16) }, Creator.Motion.Fast)
+		end
+	end)
+
+	Creator.AddSignal(SliderHitbox.MouseMoved, function(x)
+		HoveringTrack = true
+		UpdateGhostPreview(x)
+	end)
+
+	Creator.AddSignal(SliderHitbox.MouseLeave, function()
+		HideGhostPreview()
+		if not Dragging and (Library.Theme ~= "Brasil" or SectionAccent) then
+			Creator.Tween(SliderDot, { Size = UDim2.fromOffset(14, 14) }, Creator.Motion.Smooth)
+		end
+	end)
 
 	Creator.AddSignal(SliderHitbox.InputBegan, function(Input)
 		if
@@ -150,12 +267,15 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
-			if Library.Theme ~= "Brasil" then
+			HideGhostPreview()
+			if Library.Theme ~= "Brasil" or SectionAccent then
 				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
 			end
-			local SizeScale =
-				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
-			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			if SliderRail.AbsoluteSize.X > 0 then
+				local SizeScale =
+					math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+				Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			end
 		end
 	end)
 
@@ -165,7 +285,8 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
-			if Library.Theme ~= "Brasil" then
+			HideGhostPreview()
+			if Library.Theme ~= "Brasil" or SectionAccent then
 				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
 			end
 		end
@@ -178,8 +299,8 @@ function Element:New(Idx, Config)
 		then
 			if Dragging then
 				Dragging = false
-				if Library.Theme ~= "Brasil" then
-					Creator.Tween(SliderDot, { Size = UDim2.fromOffset(14, 14) }, Creator.Motion.Smooth)
+				if Library.Theme ~= "Brasil" or SectionAccent then
+					Creator.Tween(SliderDot, { Size = UDim2.fromOffset(HoveringTrack and 16 or 14, HoveringTrack and 16 or 14) }, Creator.Motion.Smooth)
 				end
 			end
 		end
@@ -193,13 +314,15 @@ function Element:New(Idx, Config)
 				or Input.UserInputType == Enum.UserInputType.Touch
 			)
 		then
-			local SizeScale =
-				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
-			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			if SliderRail.AbsoluteSize.X > 0 then
+				local SizeScale =
+					math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+				Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			end
 		end
 	end)
 
-	Creator.AddSignal(SliderDisplay.FocusLost, function(Enter)
+	Creator.AddSignal(SliderDisplay.FocusLost, function()
 		local Number = tonumber(SliderDisplay.Text)
 		if Number then
 			Slider:SetValue(Number)
@@ -215,7 +338,7 @@ function Element:New(Idx, Config)
 
 	function Slider:SetValue(Value)
 		self.Value = Library:Round(math.clamp(Value, Slider.Min, Slider.Max), Slider.Rounding)
-		
+
 		local percent = (Slider.Max ~= Slider.Min) and ((self.Value - Slider.Min) / (Slider.Max - Slider.Min)) or 0
 		Creator.Tween(SliderDot, {
 			Position = UDim2.new(percent, 0, 0.5, 0),
@@ -224,6 +347,7 @@ function Element:New(Idx, Config)
 			Size = UDim2.fromScale(percent, 1),
 		}, Creator.Motion.Fast)
 		SliderDisplay.Text = tostring(self.Value)
+		SliderDisplay.TextTransparency = 0
 
 		SoccerBallLabel.Rotation = percent * 360 * 3
 

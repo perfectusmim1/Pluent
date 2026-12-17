@@ -2,10 +2,11 @@ local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local New = Creator.New
 
-return function(Parent, ScrollFrame, Config)
+return function(Parent, ScrollFrame, Config, InheritedAccent)
 	Config = Config or {}
 	local Gap = Config.Gap or 6
 	local Weights = Config.Weights -- optional e.g. { 0.65, 0.35 }
+	local RowAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor or Config.Color) or InheritedAccent
 
 	local RowLayout = New("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
@@ -20,20 +21,16 @@ return function(Parent, ScrollFrame, Config)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		LayoutOrder = 7,
+		LayoutOrder = 0,
 		Parent = Parent,
 	}, {
 		RowLayout,
 	})
 
-	local function Reflow()
-		local Items = {}
-		for _, Child in ipairs(RowFrame:GetChildren()) do
-			if Child:IsA("GuiObject") then
-				table.insert(Items, Child)
-			end
-		end
+	Creator.ApplyOrder(Parent, RowFrame, Config)
 
+	local function Reflow()
+		local Items = Creator.GetOrderedChildren(RowFrame)
 		local Count = #Items
 		if Count == 0 then
 			return
@@ -50,7 +47,6 @@ return function(Parent, ScrollFrame, Config)
 		end
 
 		for i, Child in ipairs(Items) do
-			Child.LayoutOrder = i
 			local Ratio
 			if WeightSum > 0 then
 				Ratio = (tonumber(Weights[i]) or 1) / WeightSum
@@ -74,12 +70,15 @@ return function(Parent, ScrollFrame, Config)
 		Root = RowFrame,
 		Container = RowFrame,
 		ScrollFrame = ScrollFrame,
+		AccentColor = RowAccent,
 		Reflow = Reflow,
 	}
 
 	function Row:Destroy()
 		RowFrame:Destroy()
 	end
+
+	Creator.AttachOrderMethods(Row, RowFrame)
 
 	return Row
 end

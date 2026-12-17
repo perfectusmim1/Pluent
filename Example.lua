@@ -1,486 +1,286 @@
+--[[
+    Pluent v0.3.0 — Complete Feature Showcase
+    Demonstrates:
+      - Left Collapsible Sidebar (icon-only mode + floating hover tooltips) OR Top Tab Bar (TabPosition = "Top")
+      - Fluid zero-jitter Minimize & directional Tab transitions + ReducedMotion
+      - Section-level Color Theming (Easy = Green, Medium = Orange, Hard = Red)
+      - Slider Ghost Hover Preview (hover empty track to preview target value)
+      - Toggle hover micro-motion + Adaptive Hover on Dark/Light/Custom buttons
+      - Custom per-button colors (Red Delete button, Solid confirm button, Variants)
+      - Dynamic positional insertion (Before / After / Index) & runtime reordering
+      - SubTabs, Multi-Column Rows, Rich Dropdowns (short + long), SaveManager & InterfaceManager
+]]
+
 local Pluent = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/dist/main.lua"))()
 local SaveManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/Addons/SaveManager.lua"))()
 local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.com/perfectusmim1/Pluent/main/Addons/InterfaceManager.lua"))()
 
+local Options = Pluent.Options
+
 local Window = Pluent:CreateWindow({
-    Title = "Pluent",
-    TitleColor = Color3.fromRGB(244, 244, 246),
-    SubTitle = "Showcase",
-    SubTitleColor = "#8ccfff",
-    SubTitlePosition = "Side", -- "Side" or "Below"
-    TabStyle = "Tabs",         -- "Tabs" or "Icons"
-    TabWidth = 148,
-    Size = UDim2.fromOffset(600, 460),
-    Acrylic = false,
-    Transparency = false,
-    Theme = "Dark",            -- "Dark" or "Glacier" (Perfectus), plus 14+ themes
-    MinimizeKey = Enum.KeyCode.RightShift,
-    MinimizeButton = true,
+	Title = "Pluent",
+	TitleColor = Color3.fromRGB(246, 246, 250),
+	SubTitle = "v0.3",
+	SubTitleColor = "#3898ff",
+	TabPosition = "Left",        -- Change to "Top" for horizontal top tab navigation!
+	SidebarCollapsible = true,   -- Collapse button in TitleBar -> icon-only mode + hover tooltips
+	SidebarCollapsed = false,
+	TabWidth = 148,
+	Size = UDim2.fromOffset(620, 480),
+	Acrylic = false,
+	Transparency = false,
+	Theme = "Dark",
+	MinimizeKey = Enum.KeyCode.RightShift,
+	MinimizeButton = true,
 })
 
-local VersionTag = Window:Tag({
-    Title = "v" .. Pluent.Version,
-    Icon = "sparkles",
-    Color = Color3.fromHex("#8ccfff"),
-})
-
-local StatusTag = Window:Tag({
-    Title = "Idle",
-    Icon = "activity",
-    Color = Color3.fromHex("#34d399"),
+Window:Tag({
+	Title = "v0.3.0",
+	Icon = "sparkles",
+	Color = Color3.fromHex("#3898ff"),
 })
 
 local Tabs = {
-    Main = Window:AddTab({
-        Title = "Main",
-        Icon = "crosshair",
-    }),
-    Showcase = Window:AddTab({
-        Title = "SubTabs",
-        Icon = "layers",
-        TitleColor = "#8ccfff",
-        Badge = { Title = "NEW", Color = Color3.fromHex("#8ccfff") },
-    }),
-    Themes = Window:AddTab({
-        Title = "Themes",
-        Icon = "palette",
-    }),
-    Settings = Window:AddTab({
-        Title = "Settings",
-        Icon = "settings",
-    }),
+	Main = Window:AddTab({ Title = "Main", Icon = "crosshair" }),
+	Dungeons = Window:AddTab({ Title = "Dungeons", Icon = "swords", Badge = { Title = "COLORED", Color = Color3.fromHex("#22c55e") } }),
+	SubTabs = Window:AddTab({ Title = "SubTabs", Icon = "layers", TitleColor = "#8ccfff" }),
+	Dynamic = Window:AddTab({ Title = "Dynamic", Icon = "zap", TitleColor = "#34d399" }),
+	Settings = Window:AddTab({ Title = "Settings", Icon = "settings" }),
 }
 
-local Options = Pluent.Options
-
 ----------------------------------------------------------------
--- TAB 1: MAIN (Standard Controls, Live Status, Notifications)
+-- TAB 1: Main Controls (Toggle Hover, Slider Ghost Preview, Short & Long Dropdowns)
 ----------------------------------------------------------------
-local OverviewSec = Tabs.Main:AddSection({
-    Title = "Live Overview",
-    TitleColor = "#8ccfff",
+local MainSec = Tabs.Main:AddSection("Automation Controls")
+
+local QuickRow = MainSec:AddRow({ Gap = 6 })
+QuickRow:AddToggle("AutoFarm", {
+	Title = "Auto Farm",
+	Description = "Hover for tactile pill glide",
+	Default = true,
+})
+QuickRow:AddToggle("AutoCollect", {
+	Title = "Auto Collect",
+	Description = "Instant pickup loop",
+	Default = false,
 })
 
-local LiveStatus = OverviewSec:AddParagraph({
-    Title = "Hub Status",
-    Content = "State: <font color=\"#a7a7a7\">Idle</font>  |  Delay: <b>0.5s</b>  |  Target: <b>2. Glacier</b>",
+MainSec:AddSlider("FarmRange", {
+	Title = "Farm Range (Ghost Preview)",
+	Description = "Hover anywhere on the unfilled track to preview target value before clicking.",
+	Default = 20,
+	Min = 0,
+	Max = 50,
+	Rounding = 0,
 })
 
-local FarmSec = Tabs.Main:AddSection("Automation Controls")
-
--- Side-by-side 2-Column Toggles (AddRow)
-local ToggleRow = FarmSec:AddRow({ Gap = 6 })
-local AutoFarmToggle = ToggleRow:AddToggle("AutoFarm", {
-    Title = "Auto Farm",
-    Default = false,
-    Callback = function(Value)
-        StatusTag:SetTitle(Value and "Active" or "Idle")
-        StatusTag:SetColor(Value and Color3.fromHex("#34d399") or Color3.fromHex("#a7a7a7"))
-        LiveStatus:SetDesc(
-            string.format(
-                "State: <font color=\"%s\">%s</font>  |  Delay: <b>%ss</b>",
-                Value and "#34d399" or "#a7a7a7",
-                Value and "Farming" or "Idle",
-                tostring(Options.FarmDelay and Options.FarmDelay.Value or 0.5)
-            )
-        )
-    end,
-})
-ToggleRow:AddToggle("AutoCollect", {
-    Title = "Auto Collect",
-    Default = true,
+MainSec:AddDropdown("ShortMode", {
+	Title = "Target Mode (Short Dropdown)",
+	Description = "Symmetrical padding, zero scrollbar flash, clean close.",
+	Values = { "Manual Input", "Auto: Strongest Hero", "Auto: Weakest Team Slot" },
+	Default = "Manual Input",
 })
 
-FarmSec:AddSlider("FarmDelay", {
-    Title = "Action Delay (s)",
-    Description = "Refined slim rail with smooth thumb expansion while dragging",
-    Default = 0.5,
-    Min = 0.1,
-    Max = 5,
-    Rounding = 1,
-    Callback = function(Value)
-        if AutoFarmToggle and AutoFarmToggle.Value then
-            LiveStatus:SetDesc(string.format("State: <font color=\"#34d399\">Farming</font>  |  Delay: <b>%ss</b>", tostring(Value)))
-        end
-    end,
+local ActionRow = MainSec:AddRow({ Gap = 6 })
+ActionRow:AddButton({
+	Title = "Toggle Sidebar",
+	Variant = "Primary",
+	Icon = "panel-left",
+	Callback = function()
+		Window:ToggleSidebar()
+	end,
+})
+ActionRow:AddButton({
+	Title = "Delete Config",
+	Color = "#ef4444", -- Custom red button!
+	Icon = "trash-2",
+	Callback = function()
+		Window:Dialog({
+			Title = "Delete Config",
+			Content = "Are you sure you want to delete the active profile?",
+			Buttons = {
+				{ Title = "Delete", Callback = function()
+					Pluent:Notify({ Title = "Deleted", TitleColor = "#ef4444", Content = "Profile deleted.", Duration = 3 })
+				end },
+				{ Title = "Cancel" },
+			},
+		})
+	end,
 })
 
-FarmSec:AddInput("MinThreshold", {
-    Title = "Min Chance (1 in X)",
-    Description = "Supports shorthand text like 100k, 1.5m, 10b",
-    Placeholder = "e.g. 100k, 1.5m",
-    Default = "100k",
-    Numeric = false,
-    Callback = function(Text)
-        print("Threshold:", Text)
-    end,
-})
-
-FarmSec:AddKeybind("QuickToggle", {
-    Title = "Toggle Auto Farm Key",
-    Description = "Press key to toggle Auto Farm on/off",
-    Mode = "Toggle",
-    Default = "F",
-    Callback = function()
-        AutoFarmToggle:SetValue(not AutoFarmToggle.Value)
-    end,
-})
-
-FarmSec:AddColorpicker("HighlightColor", {
-    Title = "Highlight Color",
-    Description = "Colorpicker with optional transparency",
-    Default = Color3.fromRGB(140, 207, 255),
-    Transparency = 0,
-    Callback = function(Color)
-        VersionTag:SetColor(Color)
-    end,
-})
-
-Tabs.Main:AddDivider({ Width = 1 })
-
-local NotifSec = Tabs.Main:AddSection("Notifications & Dialogs")
-
-NotifSec:AddButton({
-    Title = "Success Notification",
-    Description = "Triggers a custom-colored toast notification",
-    Variant = "Success",
-    Icon = "circle-check",
-    Callback = function()
-        Pluent:Notify({
-            Title = "Drop Collected",
-            TitleColor = "#34d399",
-            Content = "Found <font color=\"#ff7eb6\"><b>Mythic Crystal</b></font> (1 in 250k)",
-            SubContent = "Auto-locked in inventory",
-            Duration = 4,
-        })
-    end,
-})
-
-NotifSec:AddButton({
-    Title = "Open Confirm Dialog",
-    Description = "Zero text-jitter drift + fade modal dialog",
-    Variant = "Primary",
-    Icon = "message-square",
-    Callback = function()
-        Window:Dialog({
-            Title = "Reset Session",
-            Content = "Are you sure you want to reset all session counters? This action cannot be undone.",
-            Buttons = {
-                {
-                    Title = "Confirm",
-                    Callback = function()
-                        Pluent:Notify({ Title = "Reset", TitleColor = "#8ccfff", Content = "Counters cleared.", Duration = 3 })
-                    end,
-                },
-                { Title = "Cancel" },
-            },
-        })
-    end,
+MainSec:AddButton({
+	Title = "Solid Green Confirm Button",
+	Description = "High-emphasis solid custom color button with adaptive hover",
+	Color = "#22c55e",
+	Solid = true,
+	Icon = "check",
+	Callback = function()
+		Pluent:Notify({ Title = "Confirmed", TitleColor = "#22c55e", Content = "Action executed!", Duration = 3 })
+	end,
 })
 
 ----------------------------------------------------------------
--- TAB 2: SUBTABS (Dropdowns, Buttons, Colors, Dynamic APIs)
+-- TAB 2: Section-Level Color Theming (Easy / Medium / Hard)
 ----------------------------------------------------------------
-local SubTabs = Tabs.Showcase:AddSubTabBar({
-    SubTabs = {
-        { Title = "Dropdowns", Icon = "list-checks" },
-        { Title = "Buttons", Icon = "mouse-pointer-click", TitleColor = "#8ccfff" },
-        { Title = "Colors", Icon = "sparkles", TitleColor = "#ffc48f" },
-        { Title = "Dynamic", Icon = "zap", TitleColor = "#34d399" },
-    },
-    Default = "Dropdowns",
+local EasySec = Tabs.Dungeons:AddSection({
+	Title = "Easy Dungeon",
+	Accent = "#22c55e", -- Green theme inherited by ALL child controls!
+})
+EasySec:AddToggle("EasyAuto", { Title = "Auto Easy Dungeon", Description = "All controls here inherit Green", Default = true })
+EasySec:AddSlider("EasyDelay", { Title = "Easy Clear Speed", Default = 15, Min = 0, Max = 50, Rounding = 0 })
+EasySec:AddDropdown("EasyBoss", {
+	Title = "Easy Boss Filter",
+	Values = { "Slime King", "Goblin Chief", "Forest Golem" },
+	Default = "Slime King",
 })
 
--- SubTab 2.1: Dropdowns
-local DropSec = SubTabs.Dropdowns:AddSection({
-    Title = "Rich Dropdowns (Selected Icon + Select All + Overflow Safe)",
-    TitleColor = "#8ccfff",
+local MediumSec = Tabs.Dungeons:AddSection({
+	Title = "Medium Dungeon",
+	Accent = "#f59e0b", -- Orange/Amber theme!
+})
+MediumSec:AddToggle("MedAuto", { Title = "Auto Medium Dungeon", Description = "All controls here inherit Orange", Default = true })
+MediumSec:AddSlider("MedDelay", { Title = "Medium Clear Speed", Default = 30, Min = 0, Max = 50, Rounding = 0 })
+
+local HardSec = Tabs.Dungeons:AddSection({
+	Title = "Hard Dungeon",
+	Accent = "#ef4444", -- Red theme!
+})
+HardSec:AddToggle("HardAuto", { Title = "Auto Hard Dungeon", Description = "All controls here inherit Red", Default = true })
+HardSec:AddSlider("HardDelay", { Title = "Hard Clear Speed", Default = 45, Min = 0, Max = 50, Rounding = 0 })
+HardSec:AddButton({ Title = "Force Leave Hard Dungeon", Icon = "log-out", Callback = function() end })
+
+----------------------------------------------------------------
+-- TAB 3: SubTabs + Rich Multi-Dropdowns
+----------------------------------------------------------------
+local Sub = Tabs.SubTabs:AddSubTabBar({
+	SubTabs = {
+		{ Title = "Dropdowns", Icon = "list-checks" },
+		{ Title = "Buttons", Icon = "mouse-pointer-click", TitleColor = "#8ccfff" },
+		{ Title = "Colors", Icon = "sparkles", TitleColor = "#ffc48f" },
+	},
+	Default = "Dropdowns",
 })
 
-local RarityDropdown = DropSec:AddDropdown("RarityFilter", {
-    Title = "Auto Keep Rarities",
-    Description = "Pinned Select All / Deselect All, live search, icons & custom text colors.",
-    Multi = true,
-    Search = true,
-    MaxHeight = 230,
-    MaxWidth = 300,
-    Values = {
-        { Value = "Common", Label = "Common", Icon = "circle", Color = "#a7a7a7" },
-        { Value = "Uncommon", Label = "Uncommon", Icon = "leaf", Color = "#34d399" },
-        { Value = "Rare", Label = "Rare", Icon = "shield", Color = "#8ccfff" },
-        { Value = "Epic", Label = "Epic", Icon = "sparkles", Color = "#b69cff" },
-        { Value = "Legendary", Label = "Legendary", Icon = "crown", Color = Color3.fromRGB(255, 196, 143) },
-        { Value = "Mythic", Label = "Mythic", Icon = "flame", Color = "#ff7eb6" },
-        { Value = "Secret", Label = "Secret Ultra Rare Celestial Tier (Clamped Width Test)", Icon = "star", Color = "#f87171" },
-    },
-    Default = { "Legendary", "Mythic" },
-    Callback = function(Selected)
-        local items = {}
-        for k, v in pairs(Selected) do
-            if v then table.insert(items, k) end
-        end
-        print("Selected rarities:", table.concat(items, ", "))
-    end,
+local DropSec = Sub.Dropdowns:AddSection({ Title = "Rich Multi-Dropdown", TitleColor = "#8ccfff" })
+DropSec:AddDropdown("KeepRarities", {
+	Title = "Auto Keep Rarities",
+	Description = "Pinned Select All / Deselect All, live search, icons & colors.",
+	Multi = true,
+	Search = true,
+	MaxHeight = 230,
+	Values = {
+		{ Value = "Common", Label = "Common", Icon = "circle", Color = "#a7a7a7" },
+		{ Value = "Uncommon", Label = "Uncommon", Icon = "leaf", Color = "#34d399" },
+		{ Value = "Rare", Label = "Rare", Icon = "shield", Color = "#8ccfff" },
+		{ Value = "Epic", Label = "Epic", Icon = "sparkles", Color = "#b69cff" },
+		{ Value = "Legendary", Label = "Legendary", Icon = "crown", Color = "#ffc48f" },
+		{ Value = "Mythic", Label = "Mythic", Icon = "flame", Color = "#ff7eb6" },
+		{ Value = "Secret", Label = "Secret Ultra Celestial Tier", Icon = "star", Color = "#f87171" },
+	},
+	Default = { "Legendary", "Mythic" },
 })
 
-local WorldDropdown = DropSec:AddDropdown("TargetWorld", {
-    Title = "Target World",
-    Description = "Shows selected option's icon & color directly inside the trigger box.",
-    Values = { "1. Forest", "2. Glacier", "3. Inferno", "4. Void Citadel", "5. Astral Peak" },
-    ValueIcons = {
-        ["1. Forest"] = "trees",
-        ["2. Glacier"] = "snowflake",
-        ["3. Inferno"] = "flame",
-        ["4. Void Citadel"] = "moon",
-        ["5. Astral Peak"] = "sparkles",
-    },
-    ValueColors = {
-        ["1. Forest"] = "#34d399",
-        ["2. Glacier"] = "#8ccfff",
-        ["3. Inferno"] = "#f87171",
-        ["4. Void Citadel"] = "#b69cff",
-        ["5. Astral Peak"] = "#ffc48f",
-    },
-    Multi = false,
-    Default = "2. Glacier",
+DropSec:AddDropdown("TargetWorld", {
+	Title = "Target World",
+	Description = "Selected option icon & color appear right in the trigger.",
+	Values = { "1. Forest", "2. Glacier", "3. Inferno" },
+	ValueIcons = { ["1. Forest"] = "trees", ["2. Glacier"] = "snowflake", ["3. Inferno"] = "flame" },
+	ValueColors = { ["1. Forest"] = "#34d399", ["2. Glacier"] = "#8ccfff", ["3. Inferno"] = "#f87171" },
+	Multi = false,
+	Default = "2. Glacier",
 })
 
-local QuickActionsRow = DropSec:AddRow({ Gap = 6 })
-QuickActionsRow:AddButton({
-    Title = "Select All",
-    Variant = "Success",
-    Icon = "check-check",
-    Callback = function()
-        RarityDropdown:SelectAll()
-    end,
+local BtnSec = Sub.Buttons:AddSection("Variants & Custom Colors")
+local VarRow = BtnSec:AddRow({ Gap = 6 })
+VarRow:AddButton({ Title = "Primary", Variant = "Primary", Icon = "sparkles", Callback = function() end })
+VarRow:AddButton({ Title = "Success", Variant = "Success", Icon = "check", Callback = function() end })
+VarRow:AddButton({ Title = "Danger", Variant = "Danger", Icon = "trash-2", Callback = function() end })
+VarRow:AddButton({ Title = "Warning", Variant = "Warning", Icon = "alert-triangle", Callback = function() end })
+
+local ColSec = Sub.Colors:AddSection({ Title = "Custom Colors & RichText", TitleColor = "#ffc48f" })
+ColSec:AddParagraph({
+	Title = "Live Status",
+	TitleColor = "#8ccfff",
+	Content = 'Status: <font color="#34d399"><b>Active</b></font>  •  Mode: <font color="#ffc48f"><b>Perfectus v0.3</b></font>',
+	ContentColor = "#c4c4d0",
 })
-QuickActionsRow:AddButton({
-    Title = "Deselect All",
-    Variant = "Danger",
-    Icon = "x",
-    Callback = function()
-        RarityDropdown:DeselectAll()
-    end,
+ColSec:AddInput("MinChance", { Title = "Min Chance", Placeholder = "e.g. 100k, 1.5m", Default = "100k" })
+ColSec:AddKeybind("QuickKey", { Title = "Quick Toggle Key", Mode = "Toggle", Default = "F" })
+ColSec:AddColorpicker("ESPColor", { Title = "ESP Color", Default = Color3.fromRGB(56, 152, 255) })
+
+----------------------------------------------------------------
+-- TAB 4: Dynamic Positional Insertion (Before / After / Index)
+----------------------------------------------------------------
+local DynSec = Tabs.Dynamic:AddSection({ Title = "Dynamic Positioning Sandbox", Accent = "#3898ff" })
+local AnchorToggle = DynSec:AddToggle("AnchorToggle", {
+	Title = "Anchor Toggle (Reference Element)",
+	Description = "Use the buttons below to insert new toggles ABOVE, BELOW, or at Index 1!",
+	Default = true,
 })
 
--- SubTab 2.2: Buttons & Multi-Column Rows
-local BtnSec = SubTabs.Buttons:AddSection("Button Variants & Multi-Column Rows")
-
-local TripleRow = BtnSec:AddRow({ Gap = 6 })
-TripleRow:AddButton({
-    Title = "Primary",
-    Variant = "Primary",
-    Icon = "sparkles",
-    Callback = function()
-        Pluent:Notify({ Title = "Primary", TitleColor = "#8ccfff", Content = "Primary row button clicked!", Duration = 2 })
-    end,
+local insertCounter = 0
+local DynBtnRow = DynSec:AddRow({ Gap = 6 })
+DynBtnRow:AddButton({
+	Title = "Insert Above Anchor",
+	Variant = "Success",
+	Icon = "arrow-up",
+	Callback = function()
+		insertCounter = insertCounter + 1
+		DynSec:AddToggle("DynAbove_" .. insertCounter, {
+			Title = "Inserted Above #" .. insertCounter,
+			Default = true,
+			Before = AnchorToggle,
+		})
+	end,
 })
-TripleRow:AddButton({
-    Title = "Success",
-    Variant = "Success",
-    Icon = "check",
-    Callback = function()
-        Pluent:Notify({ Title = "Success", TitleColor = "#34d399", Content = "Success row button clicked!", Duration = 2 })
-    end,
+DynBtnRow:AddButton({
+	Title = "Insert Below Anchor",
+	Variant = "Primary",
+	Icon = "arrow-down",
+	Callback = function()
+		insertCounter = insertCounter + 1
+		DynSec:AddToggle("DynBelow_" .. insertCounter, {
+			Title = "Inserted Below #" .. insertCounter,
+			Default = false,
+			After = AnchorToggle,
+		})
+	end,
 })
-TripleRow:AddButton({
-    Title = "Danger",
-    Variant = "Danger",
-    Icon = "trash-2",
-    Callback = function()
-        Window:Dialog({
-            Title = "Delete Preset?",
-            Content = "This demonstrates a Danger row button paired with a zero-jitter Confirm dialog.",
-            Buttons = {
-                { Title = "Delete", Callback = function() end },
-                { Title = "Keep" },
-            },
-        })
-    end,
-})
-
-BtnSec:AddButton({
-    Title = "Default Soft Surface Button",
-    Description = "Clean carbon surface with subtle border & icon slide on hover",
-    Icon = "arrow-right",
-    Callback = function()
-        Pluent:Notify({ Title = "Button", Content = "Default button clicked.", Duration = 2 })
-    end,
-})
-
-BtnSec:AddButton({
-    Title = "Primary Accent Button",
-    Description = "Soft accent surface with crisp hover border highlight",
-    Variant = "Primary",
-    Icon = "sparkles",
-    Callback = function()
-        Pluent:Notify({ Title = "Primary", TitleColor = "#8ccfff", Content = "Primary action executed!", Duration = 2 })
-    end,
-})
-
-BtnSec:AddButton({
-    Title = "Success Variant Button",
-    Description = "Emerald semantic tint for positive confirmations",
-    Variant = "Success",
-    Icon = "check",
-    Callback = function()
-        Pluent:Notify({ Title = "Success", TitleColor = "#34d399", Content = "Operation succeeded!", Duration = 2 })
-    end,
-})
-
-BtnSec:AddButton({
-    Title = "Danger Variant Button",
-    Description = "Coral semantic tint for destructive actions",
-    Variant = "Danger",
-    Icon = "trash-2",
-    Callback = function()
-        Window:Dialog({
-            Title = "Delete Preset?",
-            Content = "This demonstrates a Danger button paired with a Confirm dialog.",
-            Buttons = {
-                { Title = "Delete", Callback = function() end },
-                { Title = "Keep" },
-            },
-        })
-    end,
-})
-
-BtnSec:AddButton({
-    Title = "Custom Color & Leading Icon",
-    Description = "IconPosition = \"start\" with custom Lavender color",
-    Color = "#b69cff",
-    TitleColor = "#d8ccff",
-    IconColor = "#d8ccff",
-    Icon = "wand-2",
-    IconPosition = "start",
-    Callback = function() end,
-})
-
-BtnSec:AddButton({
-    Title = "Minimal Text-Only Button (Icon = false)",
-    Icon = false,
-    Callback = function() end,
-})
-
--- SubTab 2.3: Custom Typography & Colors
-local ColorSec = SubTabs.Colors:AddSection({
-    Title = "Custom Text & Icon Colors",
-    TitleColor = "#ffc48f",
-})
-
-local DemoPara = ColorSec:AddParagraph({
-    Title = "RichText & Custom Color Card",
-    TitleColor = "#8ccfff",
-    Content = "Mix <font color=\"#34d399\"><b>Emerald</b></font>, <font color=\"#ff7eb6\"><b>Bubblegum</b></font>, and <font color=\"#ffc48f\"><b>Peach</b></font> inline, or update colors live via setters.",
-    ContentColor = "#d4d4d8",
-})
-
-ColorSec:AddButton({
-    Title = "Tint Window & Section Colors (Peach / Pink)",
-    Icon = "paintbrush",
-    Callback = function()
-        Window:SetTitleColor("#ffc48f")
-        Window:SetSubtitleColor("#ff7eb6")
-        ColorSec:SetTitleColor("#ff7eb6")
-        DemoPara:SetTitleColor("#34d399")
-        DemoPara:SetContentColor("#f4f4f6")
-    end,
-})
-
-ColorSec:AddButton({
-    Title = "Reset Colors to Theme Defaults",
-    Icon = "rotate-ccw",
-    Callback = function()
-        Window:SetTitleColor(nil)
-        Window:SetSubtitleColor("#8ccfff")
-        ColorSec:SetTitleColor("#ffc48f")
-        DemoPara:SetTitleColor("#8ccfff")
-        DemoPara:SetContentColor("#d4d4d8")
-    end,
-})
-
--- SubTab 2.4: Dynamic Runtime Updates
-local DynSec = SubTabs.Dynamic:AddSection({
-    Title = "Dynamic Runtime Controls",
-    TitleColor = "#34d399",
-})
-
-local addedExtraSub = false
-DynSec:AddButton({
-    Title = "Add a New SubTab Dynamically",
-    Description = "Calls Tabs.Showcase:AddSubTab(...) at runtime",
-    Variant = "Primary",
-    Icon = "plus",
-    Callback = function()
-        if addedExtraSub then
-            Tabs.Showcase:SelectSubTab("Bonus")
-            return
-        end
-        addedExtraSub = true
-        local BonusSub = Tabs.Showcase:AddSubTab({
-            Title = "Bonus",
-            Icon = "gift",
-            TitleColor = "#ff7eb6",
-        })
-        BonusSub:AddParagraph({
-            Title = "Dynamically Created SubTab",
-            TitleColor = "#ff7eb6",
-            Content = "This SubTab was appended live and the sliding pill indicator automatically adapts.",
-        })
-        Tabs.Showcase:SelectSubTab("Bonus")
-    end,
-})
-
-DynSec:AddButton({
-    Title = "Add Event World to Dropdown",
-    Description = "Appends a new colored + icon option via SetValues()",
-    Icon = "sparkles",
-    Callback = function()
-        WorldDropdown:SetValues({
-            { Value = "1. Forest", Label = "1. Forest", Icon = "trees", Color = "#34d399" },
-            { Value = "2. Glacier", Label = "2. Glacier", Icon = "snowflake", Color = "#8ccfff" },
-            { Value = "3. Inferno", Label = "3. Inferno", Icon = "flame", Color = "#f87171" },
-            { Value = "6. Eclipse Event", Label = "6. Eclipse Event", Icon = "eclipse", Color = "#ff7eb6" },
-        })
-        WorldDropdown:SetValue("6. Eclipse Event")
-    end,
+DynBtnRow:AddButton({
+	Title = "Insert at Top (Index 1)",
+	Variant = "Warning",
+	Icon = "chevrons-up",
+	Callback = function()
+		insertCounter = insertCounter + 1
+		DynSec:AddToggle("DynTop_" .. insertCounter, {
+			Title = "Pinned Top #" .. insertCounter,
+			Default = true,
+			Index = 1,
+		})
+	end,
 })
 
 ----------------------------------------------------------------
--- TAB 3: THEMES (Quick Theme Switcher)
-----------------------------------------------------------------
-local ThemeSec = Tabs.Themes:AddSection({
-    Title = "Theme Presets",
-    TitleColor = "#8ccfff",
-})
-
-ThemeSec:AddParagraph({
-    Title = "Perfectus Dark & Glacier",
-    Content = "Switch themes live to preview carbon stepping, borders, and accent contrast.",
-})
-
-for _, themeName in ipairs({ "Dark", "Glacier", "Darker", "Dracula", "Nord", "Rose", "Amethyst", "Light" }) do
-    ThemeSec:AddButton({
-        Title = "Apply " .. themeName .. " Theme",
-        Icon = "swatch-book",
-        Callback = function()
-            Pluent:SetTheme(themeName)
-        end,
-    })
-end
-
-----------------------------------------------------------------
--- TAB 4: SETTINGS (InterfaceManager & SaveManager)
+-- TAB 5: Settings (InterfaceManager + SaveManager)
 ----------------------------------------------------------------
 SaveManager:SetLibrary(Pluent)
 InterfaceManager:SetLibrary(Pluent)
+
 SaveManager:IgnoreThemeSettings()
 SaveManager:SetIgnoreIndexes({})
-InterfaceManager:SetFolder("PluentHub")
-SaveManager:SetFolder("PluentHub/Showcase")
+
+InterfaceManager:SetFolder("PluentExample")
+SaveManager:SetFolder("PluentExample/Game")
 
 InterfaceManager:BuildInterfaceSection(Tabs.Settings)
 SaveManager:BuildConfigSection(Tabs.Settings)
 
 Window:SelectTab(1)
 SaveManager:AutoLoad()
+
+Pluent:Notify({
+	Title = "Pluent v0.3 Loaded",
+	TitleColor = "#3898ff",
+	Content = "Try collapsing the sidebar, hovering sliders for ghost preview, or checking the Dungeons tab!",
+	Duration = 5,
+})

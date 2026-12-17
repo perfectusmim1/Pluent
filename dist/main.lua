@@ -31,7 +31,7 @@ ProtectGui(GUI)
 NotificationModule:Init(GUI)
 
 local Library = {
-	Version = "0.2.0",
+	Version = "0.3.0",
 
 	OpenFrames = {},
 	Options = {},
@@ -45,6 +45,7 @@ local Library = {
 	UseAcrylic = false,
 	Acrylic = false,
 	Transparency = false,
+	ReducedMotion = false,
 	MinimizeKeybind = nil,
 	MinimizeKey = Enum.KeyCode.LeftControl,
 
@@ -80,10 +81,10 @@ end
 
 function Library:Round(Number, Factor)
 	if Factor == 0 then
-		return math.floor(Number)
+		return math.floor(Number + 0.5)
 	end
-	Number = tostring(Number)
-	return Number:find("%.") and tonumber(Number:sub(1, Number:find("%.") + Factor)) or Number
+	local mult = 10 ^ Factor
+	return math.floor(Number * mult + 0.5) / mult
 end
 
 local Icons = require(Root.Icons).Init(Creator.New, "Text")
@@ -104,6 +105,7 @@ for _, ElementComponent in ipairs(ElementsTable) do
 		ElementComponent.Container = self.Container
 		ElementComponent.Type = self.Type
 		ElementComponent.ScrollFrame = self.ScrollFrame
+		ElementComponent.AccentColor = self.AccentColor
 		ElementComponent.Library = Library
 
 		return ElementComponent:New(Idx, Config)
@@ -124,8 +126,9 @@ function Library:CreateWindow(Config)
 	Library.UseAcrylic = Config.Acrylic or false
 	Library.Acrylic = Config.Acrylic or false
 	Library.Theme = Config.Theme or "Dark"
-
+	Library.ReducedMotion = Config.ReducedMotion or false
 	Library.Transparency = Config.Transparency or false
+
 	if Config.Acrylic then
 		Acrylic.init()
 	end
@@ -140,6 +143,9 @@ function Library:CreateWindow(Config)
 		SubTitlePosition = Config.SubTitlePosition,
 		TabWidth = Config.TabWidth,
 		TabStyle = Config.TabStyle,
+		TabPosition = Config.TabPosition,
+		SidebarCollapsible = Config.SidebarCollapsible,
+		SidebarCollapsed = Config.SidebarCollapsed,
 		MinimizeButton = Config.MinimizeButton or false,
 		MinimizeButtonImage = Config.MinimizeButtonImage,
 		MinimizeButtonSize = Config.MinimizeButtonSize,
@@ -159,17 +165,27 @@ function Library:SetTheme(Value)
 	end
 end
 
+function Library:SetReducedMotion(Value)
+	Library.ReducedMotion = not not Value
+end
+
 function Library:Destroy()
 	if Library.Window then
 		Library.Unloaded = true
-		if Library.UseAcrylic then
-			Library.Window.AcrylicPaint.Model:Destroy()
+		if Library.UseAcrylic and Library.Window.AcrylicPaint and Library.Window.AcrylicPaint.Model then
+			pcall(function() Library.Window.AcrylicPaint.Model:Destroy() end)
 		end
 		if Library.Window.MinimizeGui then
-			Library.Window.MinimizeGui:Destroy()
+			pcall(function() Library.Window.MinimizeGui:Destroy() end)
+		end
+		if Library.Window.TabTooltip then
+			pcall(function() Library.Window.TabTooltip:Destroy() end)
 		end
 		Creator.Disconnect()
-		Library.GUI:Destroy()
+		if Library.GUI and Library.GUI.Parent then
+			pcall(function() Library.GUI:Destroy() end)
+		end
+		Library.Window = nil
 	end
 end
 
@@ -188,9 +204,10 @@ function Library:ToggleAcrylic(Value)
 end
 
 function Library:ToggleTransparency(Value)
+	Library.Transparency = not not Value
 	if Library.Window then
 		Library.Window.AcrylicPaint.Frame.Background.BackgroundTransparency = Value and 0.35 or 0
-		
+
 		local sidebarTrans = Value and 1 or 0
 		local contentTrans = Value and 0.7 or 0
 
@@ -206,6 +223,7 @@ function Library:ToggleTransparency(Value)
 		end
 
 		updateTrans(Library.Window.SidebarBackground, sidebarTrans)
+		updateTrans(Library.Window.TopTabBackground, sidebarTrans)
 		updateTrans(Library.Window.ContentBackground, contentTrans)
 	end
 end
@@ -820,17 +838,21 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 	StyleConfig = StyleConfig or {}
 	local Element = {}
 
+	local AccentColor = Creator.ResolveColor(StyleConfig.AccentColor)
+	local SurfaceColor = Creator.ResolveColor(StyleConfig.SurfaceColor)
+
 	Element.TitleLabel = New("TextLabel", {
 		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = Title,
 		RichText = true,
-		TextColor3 = Color3.fromRGB(244, 244, 246),
+		TextColor3 = Color3.fromRGB(246, 246, 250),
 		TextSize = 15,
 		TextTruncate = Enum.TextTruncate.AtEnd,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.new(1, 0, 0, 18),
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
+		ZIndex = 3,
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
@@ -840,7 +862,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		Text = Desc,
 		RichText = true,
-		TextColor3 = Color3.fromRGB(174, 174, 184),
+		TextColor3 = Color3.fromRGB(172, 172, 186),
 		TextSize = 13,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
@@ -848,17 +870,22 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 15),
+		ZIndex = 3,
 		ThemeTag = {
 			TextColor3 = "SubText",
 		},
 	})
 
+	local HasAccentBar = AccentColor ~= nil and StyleConfig.ShowAccentBar ~= false
+	local LabelLeftPad = HasAccentBar and 17 or 14
+
 	Element.LabelHolder = New("Frame", {
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(14, 0),
-		Size = UDim2.new(1, -32, 0, 0),
+		Position = UDim2.fromOffset(LabelLeftPad, 0),
+		Size = UDim2.new(1, -(LabelLeftPad + 18), 0, 0),
+		ZIndex = 3,
 	}, {
 		New("UIListLayout", {
 			SortOrder = Enum.SortOrder.LayoutOrder,
@@ -866,43 +893,81 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 			Padding = UDim.new(0, 2),
 		}),
 		New("UIPadding", {
-			PaddingBottom = UDim.new(0, 12),
-			PaddingTop = UDim.new(0, 12),
+			PaddingBottom = UDim.new(0, 11),
+			PaddingTop = UDim.new(0, 11),
 		}),
 		Element.TitleLabel,
 		Element.DescLabel,
 	})
 
+	local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or (AccentColor and 0.56 or 0.62)
+	local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or (AccentColor and 0.10 or 0.16)
+
 	Element.Border = New("UIStroke", {
-		Transparency = 0.78,
+		Transparency = BaseStrokeTrans,
 		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Color = Color3.fromRGB(255, 255, 255),
-		ThemeTag = {
+		Color = AccentColor or Color3.fromRGB(255, 255, 255),
+		ThemeTag = not AccentColor and {
 			Color = "ElementBorder",
-		},
+		} or nil,
 	})
 
-	Element.Frame = New("TextButton", {
-		Size = UDim2.new(1, 0, 0, 0),
-		BackgroundTransparency = 0.94,
-		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
-		Parent = Parent,
-		AutomaticSize = Enum.AutomaticSize.Y,
-		ClipsDescendants = true,
-		Text = "",
-		LayoutOrder = 7,
-		ThemeTag = {
-			BackgroundColor3 = "Element",
-			BackgroundTransparency = "ElementTransparency",
-		},
-	}, {
+	local Children = {
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 11),
 		}),
 		Element.Border,
 		Element.LabelHolder,
-	})
+	}
+
+	-- Subtle vertical accent bar when inheriting a Section color theme (e.g. Easy/Medium/Hard)
+	if HasAccentBar then
+		Element.AccentBar = New("Frame", {
+			Name = "SectionAccentBar",
+			Size = UDim2.new(0, 3, 0.54, 0),
+			Position = UDim2.new(0, 5, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundColor3 = AccentColor,
+			BackgroundTransparency = 0.12,
+			ZIndex = 4,
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+		table.insert(Children, Element.AccentBar)
+	end
+
+	-- Optional subtle ambient surface tint when Section Accent is active without custom button SurfaceColor
+	if AccentColor and not SurfaceColor then
+		Element.AccentTint = New("Frame", {
+			Name = "SectionAccentTint",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundColor3 = AccentColor,
+			BackgroundTransparency = 0.935,
+			ZIndex = 1,
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(0, 11) }),
+		})
+		table.insert(Children, Element.AccentTint)
+	end
+
+	Element.Frame = New("TextButton", {
+		Size = UDim2.new(1, 0, 0, 0),
+		BackgroundTransparency = StyleConfig.BaseTransparency or 0.905,
+		BackgroundColor3 = SurfaceColor or Color3.fromRGB(255, 255, 255),
+		Parent = Parent,
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
+		Text = "",
+		LayoutOrder = 0,
+		ThemeTag = not SurfaceColor and {
+			BackgroundColor3 = "Element",
+			BackgroundTransparency = StyleConfig.BaseTransparency == nil and "ElementTransparency" or nil,
+		} or nil,
+	}, Children)
+
+	-- Dynamic positional ordering (Before / After / Index / LayoutOrder)
+	Creator.ApplyOrder(Parent, Element.Frame, StyleConfig)
 
 	function Element:SetTitle(Set)
 		Element.TitleLabel.Text = Set
@@ -932,6 +997,8 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		Element.Frame:Destroy()
 	end
 
+	Creator.AttachOrderMethods(Element, Element.Frame)
+
 	Element:SetTitle(Title)
 	Element:SetDesc(Desc)
 
@@ -942,6 +1009,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		Element:SetDescColor(StyleConfig.DescriptionColor or StyleConfig.DescColor or StyleConfig.ContentColor)
 	end
 
+	-- Adaptive hover & press response (computes unmistakable contrast for default, light, dark, semantic & custom surfaces!)
 	if Hover then
 		local CustomBaseAlpha = StyleConfig.BaseTransparency
 		local InitAlpha = CustomBaseAlpha ~= nil and CustomBaseAlpha or Creator.GetThemeProperty("ElementTransparency")
@@ -951,20 +1019,34 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 			"BackgroundTransparency",
 			false,
 			CustomBaseAlpha == nil,
-			{ frequency = 10, dampingRatio = 0.92 }
+			{ frequency = 11, dampingRatio = 0.92 }
 		)
 		Element._SetTransparency = SetTransparency
 
-		-- Dedicated smooth hover tint overlay (clear color shift on hover even for solid/dark buttons, zero white click flash)
+		local function ResolveAdaptiveHoverColor()
+			if StyleConfig.HoverTintColor then
+				return StyleConfig.HoverTintColor
+			end
+			if SurfaceColor then
+				-- If surface is bright, darken slightly on hover; if dark/saturated, brighten cleanly
+				if Creator.GetLuminance(SurfaceColor) > 0.62 then
+					return Color3.fromRGB(20, 20, 26)
+				end
+				return Color3.fromRGB(255, 255, 255)
+			end
+			if AccentColor then
+				return Creator.MixColor(AccentColor, Color3.fromRGB(255, 255, 255), 0.35)
+			end
+			return Creator.GetThemeProperty("Hover")
+		end
+
 		local HoverOverlay = New("Frame", {
 			Name = "HoverOverlay",
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			ZIndex = 1,
+			BackgroundColor3 = ResolveAdaptiveHoverColor(),
+			ZIndex = 2,
 			Parent = Element.Frame,
-			ThemeTag = {
-				BackgroundColor3 = "Hover",
-			},
 		}, {
 			New("UICorner", {
 				CornerRadius = UDim.new(0, 11),
@@ -972,9 +1054,13 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		})
 		Element.HoverOverlay = HoverOverlay
 
+		Creator.AddThemeObject(HoverOverlay, {
+			BackgroundColor3 = function()
+				HoverOverlay.BackgroundColor3 = ResolveAdaptiveHoverColor()
+			end,
+		})
+
 		local Hovering = false
-		local BaseStrokeTrans = StyleConfig.BaseStrokeTransparency or 0.72
-		local HoverStrokeTrans = StyleConfig.HoverStrokeTransparency or 0.36
 		Element.Border.Transparency = BaseStrokeTrans
 
 		local function getBaseAlpha()
@@ -985,40 +1071,106 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		end
 
 		local function getHoverAlpha()
+			local base = getBaseAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.max(0, CustomBaseAlpha - 0.08)
+				-- For tinted cards (e.g. 0.80), make deeper/richer; for solid cards (0.05), keep crisp
+				return math.max(0, base - 0.10)
 			end
-			return math.clamp(getBaseAlpha() - 0.045, 0, 1)
+			local delta = Creator.GetThemeProperty("HoverChange") or 0.055
+			return math.clamp(base - delta, 0, 1)
 		end
 
 		local function getPressAlpha()
+			local base = getBaseAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.min(1, CustomBaseAlpha + 0.05)
+				return math.max(0, base - 0.16)
 			end
-			return math.clamp(getBaseAlpha() + 0.015, 0, 1)
+			return math.clamp(base - 0.02, 0, 1)
+		end
+
+		local function getHoverOverlayAlpha()
+			if SurfaceColor then
+				return 0.86
+			elseif AccentColor then
+				return 0.88
+			end
+			return Creator.IsLightTheme() and 0.91 or 0.90
+		end
+
+		local function getPressOverlayAlpha()
+			if SurfaceColor then
+				return 0.80
+			elseif AccentColor then
+				return 0.82
+			end
+			return Creator.IsLightTheme() and 0.86 or 0.85
+		end
+
+		local function getHoverBorderColor()
+			if AccentColor then
+				return Creator.MixColor(AccentColor, Color3.fromRGB(255, 255, 255), 0.22)
+			elseif SurfaceColor then
+				return Creator.MixColor(SurfaceColor, Color3.fromRGB(255, 255, 255), 0.25)
+			end
+			local borderCol = Creator.GetThemeProperty("ElementBorder")
+			local accentCol = Creator.GetThemeProperty("Accent")
+			return Creator.MixColor(borderCol, accentCol, 0.32)
+		end
+
+		local function getBaseBorderColor()
+			if AccentColor then
+				return AccentColor
+			elseif SurfaceColor then
+				return SurfaceColor
+			end
+			return Creator.GetThemeProperty("ElementBorder")
 		end
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
 			Hovering = true
 			SetTransparency(getHoverAlpha())
-			Creator.Tween(HoverOverlay, { BackgroundTransparency = 0.945 }, Creator.Motion.Fast)
-			Creator.Tween(Element.Border, { Transparency = HoverStrokeTrans }, Creator.Motion.Smooth)
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = getHoverOverlayAlpha() }, Creator.Motion.Fast)
+			Creator.Tween(Element.Border, {
+				Transparency = HoverStrokeTrans,
+				Color = getHoverBorderColor(),
+			}, Creator.Motion.Fast)
+			if Element.AccentBar then
+				Creator.Tween(Element.AccentBar, {
+					Size = UDim2.new(0, 3, 0.72, 0),
+					BackgroundTransparency = 0,
+				}, Creator.Motion.Smooth)
+			end
 		end)
+
 		Creator.AddSignal(Element.Frame.MouseLeave, function()
 			Hovering = false
 			SetTransparency(getBaseAlpha())
 			Creator.Tween(HoverOverlay, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
-			Creator.Tween(Element.Border, { Transparency = BaseStrokeTrans }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, {
+				Transparency = BaseStrokeTrans,
+				Color = getBaseBorderColor(),
+			}, Creator.Motion.Smooth)
+			if Element.AccentBar then
+				Creator.Tween(Element.AccentBar, {
+					Size = UDim2.new(0, 3, 0.54, 0),
+					BackgroundTransparency = 0.12,
+				}, Creator.Motion.Smooth)
+			end
 		end)
+
 		Creator.AddSignal(Element.Frame.MouseButton1Down, function()
 			SetTransparency(getPressAlpha())
-			Creator.Tween(HoverOverlay, { BackgroundTransparency = 0.985 }, Creator.Motion.Fast)
-			Creator.Tween(Element.Border, { Transparency = math.min(1, BaseStrokeTrans + 0.12) }, Creator.Motion.Fast)
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = getPressOverlayAlpha() }, Creator.Motion.Fast)
+			Creator.Tween(Element.Border, { Transparency = math.max(0, HoverStrokeTrans - 0.06) }, Creator.Motion.Fast)
 		end)
+
 		Creator.AddSignal(Element.Frame.MouseButton1Up, function()
 			SetTransparency(Hovering and getHoverAlpha() or getBaseAlpha())
-			Creator.Tween(HoverOverlay, { BackgroundTransparency = Hovering and 0.945 or 1 }, Creator.Motion.Smooth)
-			Creator.Tween(Element.Border, { Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans }, Creator.Motion.Smooth)
+			Creator.Tween(HoverOverlay, { BackgroundTransparency = Hovering and getHoverOverlayAlpha() or 1 }, Creator.Motion.Smooth)
+			Creator.Tween(Element.Border, {
+				Transparency = Hovering and HoverStrokeTrans or BaseStrokeTrans,
+				Color = Hovering and getHoverBorderColor() or getBaseBorderColor(),
+			}, Creator.Motion.Smooth)
 		end)
 	end
 
@@ -1283,10 +1435,11 @@ local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local New = Creator.New
 
-return function(Parent, ScrollFrame, Config)
+return function(Parent, ScrollFrame, Config, InheritedAccent)
 	Config = Config or {}
 	local Gap = Config.Gap or 6
 	local Weights = Config.Weights -- optional e.g. { 0.65, 0.35 }
+	local RowAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor or Config.Color) or InheritedAccent
 
 	local RowLayout = New("UIListLayout", {
 		FillDirection = Enum.FillDirection.Horizontal,
@@ -1301,20 +1454,16 @@ return function(Parent, ScrollFrame, Config)
 		Size = UDim2.new(1, 0, 0, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		LayoutOrder = 7,
+		LayoutOrder = 0,
 		Parent = Parent,
 	}, {
 		RowLayout,
 	})
 
-	local function Reflow()
-		local Items = {}
-		for _, Child in ipairs(RowFrame:GetChildren()) do
-			if Child:IsA("GuiObject") then
-				table.insert(Items, Child)
-			end
-		end
+	Creator.ApplyOrder(Parent, RowFrame, Config)
 
+	local function Reflow()
+		local Items = Creator.GetOrderedChildren(RowFrame)
 		local Count = #Items
 		if Count == 0 then
 			return
@@ -1331,7 +1480,6 @@ return function(Parent, ScrollFrame, Config)
 		end
 
 		for i, Child in ipairs(Items) do
-			Child.LayoutOrder = i
 			local Ratio
 			if WeightSum > 0 then
 				Ratio = (tonumber(Weights[i]) or 1) / WeightSum
@@ -1355,12 +1503,15 @@ return function(Parent, ScrollFrame, Config)
 		Root = RowFrame,
 		Container = RowFrame,
 		ScrollFrame = ScrollFrame,
+		AccentColor = RowAccent,
 		Reflow = Reflow,
 	}
 
 	function Row:Destroy()
 		RowFrame:Destroy()
 	end
+
+	Creator.AttachOrderMethods(Row, RowFrame)
 
 	return Row
 end
@@ -1383,6 +1534,12 @@ return function(Title, Parent, Justify, Config)
 
 	Justify = JustifyMap[Justify] or JustifyMap.Left
 
+	-- Section-level accent color (themes the header AND every child element inside this section!)
+	local AccentColor = Creator.ResolveColor(Config.Accent or Config.AccentColor or Config.ThemeColor or Config.Color)
+	local CustomTitleColor = Creator.ResolveColor(Config.TitleColor) or AccentColor
+
+	Section.AccentColor = AccentColor
+
 	Section.Layout = New("UIListLayout", {
 		Padding = UDim.new(0, 6),
 		SortOrder = Enum.SortOrder.LayoutOrder,
@@ -1396,6 +1553,24 @@ return function(Title, Parent, Justify, Config)
 		Section.Layout,
 	})
 
+	local HeaderChildren = {}
+	local TitleXOffset = 2
+
+	if AccentColor then
+		Section.AccentPill = New("Frame", {
+			Name = "SectionAccentPill",
+			Size = UDim2.fromOffset(4, 15),
+			Position = UDim2.new(0, 2, 0.5, 0),
+			AnchorPoint = Vector2.new(0, 0.5),
+			BackgroundColor3 = AccentColor,
+			BackgroundTransparency = 0,
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+		table.insert(HeaderChildren, Section.AccentPill)
+		TitleXOffset = 12
+	end
+
 	Section.TitleLabel = New("TextLabel", {
 		RichText = true,
 		Text = Title,
@@ -1404,27 +1579,37 @@ return function(Title, Parent, Justify, Config)
 		TextSize = 16,
 		TextXAlignment = Justify,
 		TextYAlignment = "Center",
-		Size = UDim2.new(1, -12, 0, 22),
-		Position = UDim2.fromOffset(2, 2),
+		Size = UDim2.new(1, -(TitleXOffset + 10), 0, 22),
+		Position = UDim2.fromOffset(TitleXOffset, 0),
+		BackgroundTransparency = 1,
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
 	})
+	table.insert(HeaderChildren, Section.TitleLabel)
 
-	local CustomTitleColor = Config.TitleColor or Config.Color
 	if CustomTitleColor then
 		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", CustomTitleColor, "Text")
 	end
 
+	local HeaderFrame = New("Frame", {
+		Name = "SectionHeader",
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, 0, 0, 22),
+		Position = UDim2.fromOffset(0, 2),
+	}, HeaderChildren)
+
 	Section.Root = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(1, 0, 0, 28),
-		LayoutOrder = 7,
+		LayoutOrder = 0,
 		Parent = Parent,
 	}, {
-		Section.TitleLabel,
+		HeaderFrame,
 		Section.Container,
 	})
+
+	Creator.ApplyOrder(Parent, Section.Root, Config)
 
 	function Section:SetTitle(NewTitle)
 		Section.TitleLabel.Text = NewTitle
@@ -1433,6 +1618,25 @@ return function(Title, Parent, Justify, Config)
 	function Section:SetTitleColor(Color)
 		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", Color, "Text")
 	end
+
+	function Section:SetAccent(Color)
+		local resolved = Creator.ResolveColor(Color)
+		Section.AccentColor = resolved
+		if Section.AccentPill and resolved then
+			Section.AccentPill.BackgroundColor3 = resolved
+		end
+		if resolved then
+			Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", resolved, "Text")
+		end
+	end
+
+	function Section:Destroy()
+		if Section.Root then
+			Section.Root:Destroy()
+		end
+	end
+
+	Creator.AttachOrderMethods(Section, Section.Root)
 
 	Creator.AddSignal(Section.Layout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
 		Section.Container.Size = UDim2.new(1, 0, 0, Section.Layout.AbsoluteContentSize.Y)
@@ -1443,7 +1647,6 @@ end
 
 end,[14]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(14)
 local Root = script.Parent.Parent
-local Flipper = require(Root.Packages.Flipper)
 local Creator = require(Root.Creator)
 local Icons = require(Root.Icons)
 local TweenService = game:GetService("TweenService")
@@ -1457,7 +1660,17 @@ local TabModule = {
 	Containers = {},
 	SelectedTab = 0,
 	TabCount = 0,
+	SwitchToken = 0,
 }
+
+local function InitialOf(Name)
+	if type(Name) ~= "string" or Name == "" then
+		return "?"
+	end
+	local ok, afterFirst = pcall(utf8.offset, Name, 2)
+	local first = (ok and afterFirst) and string.sub(Name, 1, afterFirst - 1) or string.sub(Name, 1, 1)
+	return string.upper(first)
+end
 
 function TabModule:Init(Window)
 	TabModule.Window = Window
@@ -1465,14 +1678,108 @@ function TabModule:Init(Window)
 	TabModule.Containers = {}
 	TabModule.SelectedTab = 0
 	TabModule.TabCount = 0
+	TabModule.SwitchToken = 0
+
+	if Window.TabPosition == "Top" and Window.TopTabListLayout then
+		Creator.AddSignal(Window.TopTabListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			TabModule:_UpdateTopTabIndicator(true)
+		end)
+		Creator.AddSignal(Window.TabHolder:GetPropertyChangedSignal("AbsoluteSize"), function()
+			TabModule:_UpdateTopTabIndicator(true)
+		end)
+	end
+
 	return TabModule
 end
 
-function TabModule:GetCurrentTabPos()
-	local TabHolderPos = TabModule.Window.TabHolder.AbsolutePosition.Y
-	local TabPos = TabModule.Tabs[TabModule.SelectedTab].Frame.AbsolutePosition.Y
+function TabModule:_UpdateTopTabIndicator(Instant)
+	local Window = TabModule.Window
+	if not Window or Window.TabPosition ~= "Top" then
+		return
+	end
+	local SelectedTab = TabModule.Tabs[TabModule.SelectedTab]
+	if not SelectedTab or not SelectedTab.Frame or not Window.TopTabButtonHolder then
+		return
+	end
 
-	return TabPos - TabHolderPos
+	local btn = SelectedTab.Frame
+	local relX = btn.AbsolutePosition.X - Window.TopTabButtonHolder.AbsolutePosition.X
+	local width = btn.AbsoluteSize.X
+	if width <= 0 then
+		return
+	end
+
+	local pillProps = {
+		Position = UDim2.fromOffset(relX, 6),
+		Size = UDim2.fromOffset(width, 32),
+		BackgroundTransparency = 0,
+	}
+	local barWidth = math.max(18, width - 20)
+	local barProps = {
+		Position = UDim2.fromOffset(relX + (width - barWidth) / 2, 42),
+		Size = UDim2.fromOffset(barWidth, 2),
+		BackgroundTransparency = 0,
+	}
+
+	if Instant or Creator.IsReducedMotion() then
+		if Window.TopTabPill then
+			Window.TopTabPill.Position = pillProps.Position
+			Window.TopTabPill.Size = pillProps.Size
+			Window.TopTabPill.BackgroundTransparency = 0
+		end
+		if Window.TopTabIndicator then
+			Window.TopTabIndicator.Position = barProps.Position
+			Window.TopTabIndicator.Size = barProps.Size
+			Window.TopTabIndicator.BackgroundTransparency = 0
+		end
+	else
+		if Window.TopTabPill then
+			Creator.Tween(Window.TopTabPill, pillProps, Creator.Motion.Smooth)
+		end
+		if Window.TopTabIndicator then
+			Creator.Tween(Window.TopTabIndicator, barProps, Creator.Motion.Smooth)
+		end
+	end
+end
+
+function TabModule:_UpdateSidebarIndicator(Instant)
+	local Window = TabModule.Window
+	if not Window or Window.TabPosition == "Top" or not Window.SidebarIndicator then
+		return
+	end
+	local SelectedTab = TabModule.Tabs[TabModule.SelectedTab]
+	if not SelectedTab or not SelectedTab.Frame or not Window.Root then
+		return
+	end
+
+	local tabFrame = SelectedTab.Frame
+	local relY = tabFrame.AbsolutePosition.Y - Window.Root.AbsolutePosition.Y + tabFrame.AbsoluteSize.Y / 2
+	local targetX = Window.SidebarCollapsed and 10 or 15
+	local props = { Position = UDim2.fromOffset(targetX, relY), BackgroundTransparency = 0 }
+
+	if Instant or Creator.IsReducedMotion() then
+		Window.SidebarIndicator.Position = props.Position
+		Window.SidebarIndicator.BackgroundTransparency = 0
+	else
+		Creator.Tween(Window.SidebarIndicator, props, Creator.Motion.Smooth)
+	end
+end
+
+function TabModule:SetSidebarCollapsed(Collapsed)
+	local Window = TabModule.Window
+	if not Window or Window.TabPosition == "Top" then
+		return
+	end
+
+	for _, Tab in ipairs(TabModule.Tabs) do
+		if Tab._ApplyCollapsedState then
+			Tab:_ApplyCollapsedState(Collapsed)
+		end
+	end
+
+	task.defer(function()
+		TabModule:_UpdateSidebarIndicator(false)
+	end)
 end
 
 function TabModule:New(Title, Icon, Parent, TabConfig)
@@ -1484,8 +1791,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	TabModule.TabCount = TabModule.TabCount + 1
 	local TabIndex = TabModule.TabCount
 
+	local IsTopMode = Window.TabPosition == "Top"
+	local IsIconOnly = (not IsTopMode) and (Window.SidebarCollapsed or Window.TabStyle == "Icons")
+
 	local Tab = {
 		Selected = false,
+		Index = TabIndex,
 		Name = Title,
 		Type = "Tab",
 		CustomTitleColor = Creator.ResolveColor(TabConfig.TitleColor),
@@ -1497,73 +1808,163 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		HasSubTabs = false,
 	}
 
-	local IsIconMode = Window.TabStyle == "Icons"
+	local IconFrame = nil
+	if Icon then
+		local IconObject = Icons.Image({
+			Icon = Icon,
+			Size = UDim2.fromOffset(IsTopMode and 15 or 16, IsTopMode and 15 or 16),
+			Colors = { Tab.CustomIconColor or "SubText" },
+		})
+		if IconObject and IconObject.IconFrame and IconObject.IconFrame.Image ~= "" then
+			IconFrame = IconObject.IconFrame
+			IconFrame.Name = "IconFrame"
+			IconFrame.ZIndex = 3
+		elseif IconObject and IconObject.IconFrame then
+			IconObject.IconFrame:Destroy()
+		end
+	end
 
-	local IconObject = Icons.Image({
-		Icon = Icon,
-		Size = UDim2.fromOffset(16, 16),
-		Colors = { Tab.CustomIconColor or "Tab" },
-	})
-	local IconFrame = IconObject.IconFrame
-	IconFrame.Name = "IconFrame"
-	IconFrame.AnchorPoint = IsIconMode and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
-	IconFrame.Position = IsIconMode and UDim2.new(0.5, 0, 0.5, 0) or UDim2.new(0, 14, 0.5, 0)
-
-	local LabelOffset = Icon and 38 or 14
-	local LabelRightPadding = 10
-	local TextLabel = not IsIconMode and New("TextLabel", {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, LabelOffset, 0.5, 0),
-		Text = Title,
-		RichText = true,
-		TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(244, 244, 246),
-		TextTransparency = 0,
-		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-		TextSize = 15,
-		TextXAlignment = "Left",
-		TextYAlignment = "Center",
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		Size = UDim2.new(1, -LabelOffset - LabelRightPadding, 1, 0),
+	-- Fallback 1-letter initial when sidebar is collapsed and a tab has no icon
+	local InitialLabel = (not IsTopMode and not IconFrame) and New("TextLabel", {
+		Name = "InitialLabel",
+		Text = InitialOf(Title),
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		TextSize = 14,
+		Size = UDim2.fromOffset(22, 22),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
 		BackgroundTransparency = 1,
+		Visible = IsIconOnly,
+		ZIndex = 3,
 		ThemeTag = not Tab.CustomTitleColor and {
-			TextColor3 = "Tab",
+			TextColor3 = "SubText",
 		} or nil,
+		TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(238, 238, 245),
 	}) or nil
 
-	local TabStroke = New("UIStroke", {
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Thickness = 1,
-		Transparency = 1,
-		ThemeTag = {
-			Color = "ElementBorder",
-		},
-	})
+	local LabelOffset = IconFrame and 38 or 14
+	local LabelRightPadding = 10
+	local TextLabel
+
+	if IsTopMode then
+		TextLabel = New("TextLabel", {
+			Text = Title,
+			RichText = true,
+			TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(238, 238, 245),
+			TextTransparency = 0,
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			BackgroundTransparency = 1,
+			LayoutOrder = 2,
+			ZIndex = 3,
+			ThemeTag = not Tab.CustomTitleColor and {
+				TextColor3 = "SubText",
+			} or nil,
+		})
+
+		local TopBtnChildren = {
+			New("UICorner", { CornerRadius = UDim.new(0, 9) }),
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 12),
+				PaddingRight = UDim.new(0, 12),
+			}),
+			New("UIListLayout", {
+				FillDirection = Enum.FillDirection.Horizontal,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+				HorizontalAlignment = Enum.HorizontalAlignment.Center,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				Padding = UDim.new(0, 6),
+			}),
+			TextLabel,
+		}
+		if IconFrame then
+			IconFrame.LayoutOrder = 1
+			table.insert(TopBtnChildren, IconFrame)
+		end
+
+		Tab.Frame = New("TextButton", {
+			Name = "TopTab_" .. tostring(Title),
+			Size = UDim2.new(0, 0, 0, 32),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			Text = "",
+			LayoutOrder = TabIndex,
+			ZIndex = 3,
+			Parent = Parent,
+			ThemeTag = {
+				BackgroundColor3 = "Hover",
+			},
+		}, TopBtnChildren)
+	else
+		if IconFrame then
+			IconFrame.AnchorPoint = IsIconOnly and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
+			IconFrame.Position = IsIconOnly and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 14, 0.5, 0)
+		end
+
+		TextLabel = New("TextLabel", {
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, LabelOffset, 0.5, 0),
+			Text = Title,
+			RichText = true,
+			TextColor3 = Tab.CustomTitleColor or Color3.fromRGB(238, 238, 245),
+			TextTransparency = 0,
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 15,
+			TextXAlignment = "Left",
+			TextYAlignment = "Center",
+			TextTruncate = Enum.TextTruncate.AtEnd,
+			Size = UDim2.new(1, -LabelOffset - LabelRightPadding, 1, 0),
+			BackgroundTransparency = 1,
+			Visible = not IsIconOnly,
+			ZIndex = 3,
+			ThemeTag = not Tab.CustomTitleColor and {
+				TextColor3 = "SubText",
+			} or nil,
+		})
+
+		local TabStroke = New("UIStroke", {
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			Thickness = 1,
+			Transparency = 1,
+			ThemeTag = {
+				Color = "ElementBorder",
+			},
+		})
+		Tab.Stroke = TabStroke
+
+		local LeftChildren = {
+			New("UICorner", { CornerRadius = UDim.new(0, 10) }),
+			TabStroke,
+			TextLabel,
+		}
+		if IconFrame then table.insert(LeftChildren, IconFrame) end
+		if InitialLabel then table.insert(LeftChildren, InitialLabel) end
+
+		Tab.Frame = New("TextButton", {
+			Name = "Tab_" .. tostring(Title),
+			Size = UDim2.new(1, 0, 0, 36),
+			BackgroundTransparency = 1,
+			Text = "",
+			LayoutOrder = TabIndex,
+			Parent = Parent,
+			ThemeTag = {
+				BackgroundColor3 = "SelectedTabBackground",
+			},
+		}, LeftChildren)
+	end
 
 	Tab.TextLabel = TextLabel
 	Tab.IconFrame = IconFrame
-	Tab.Stroke = TabStroke
-
-	Tab.Frame = New("TextButton", {
-		Size = UDim2.new(1, 0, 0, 36),
-		BackgroundTransparency = 1,
-		Parent = Parent,
-		ThemeTag = {
-			BackgroundColor3 = "SelectedTabBackground",
-		},
-	}, {
-		New("UICorner", {
-			CornerRadius = UDim.new(0, 10),
-		}),
-		TabStroke,
-		TextLabel,
-		IconFrame,
-	})
-
+	Tab.InitialLabel = InitialLabel
 	Tab.Hovered = false
 
 	local function UpdateTextLabelSize()
-		if not TextLabel then return end
-		if Tab.Badge and Tab.Badge.Frame then
+		if IsTopMode or not TextLabel then return end
+		if Tab.Badge and Tab.Badge.Frame and Tab.Badge.Frame.Visible then
 			local BadgeWidth = Tab.Badge.Frame.AbsoluteSize.X
 			TextLabel.Size = UDim2.new(1, -LabelOffset - LabelRightPadding - BadgeWidth - 6, 1, 0)
 		else
@@ -1571,7 +1972,25 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 	end
 
-	-- Outer wrapper for this Tab's page so normal tabs AND SubTab-enabled tabs animate cleanly
+	function Tab:_ApplyCollapsedState(Collapsed)
+		if IsTopMode then return end
+		if TextLabel then
+			TextLabel.Visible = not Collapsed
+		end
+		if Tab.Badge and Tab.Badge.Frame then
+			Tab.Badge.Frame.Visible = not Collapsed
+		end
+		if IconFrame then
+			IconFrame.AnchorPoint = Collapsed and Vector2.new(0.5, 0.5) or Vector2.new(0, 0.5)
+			IconFrame.Position = Collapsed and UDim2.fromScale(0.5, 0.5) or UDim2.new(0, 14, 0.5, 0)
+		end
+		if InitialLabel then
+			InitialLabel.Visible = Collapsed
+		end
+		UpdateTextLabelSize()
+	end
+
+	-- Outer wrapper for this Tab's page
 	Tab.PageFrame = New("Frame", {
 		Name = "TabPage_" .. tostring(TabIndex),
 		Size = UDim2.fromScale(1, 1),
@@ -1596,7 +2015,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		TextYAlignment = "Center",
 		Size = UDim2.new(1, 0, 0, 32),
 		BackgroundTransparency = 1,
-		LayoutOrder = -1,
+		LayoutOrder = -10000, -- Always stays pinned above dynamically inserted elements
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
@@ -1616,7 +2035,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		MidImage = "rbxassetid://6889812721",
 		TopImage = "rbxassetid://6276641225",
 		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
-		ScrollBarImageTransparency = 0.88,
+		ScrollBarImageTransparency = 0.85,
 		ScrollBarThickness = 3,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromScale(0, 0),
@@ -1627,7 +2046,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		New("UIPadding", {
 			PaddingRight = UDim.new(0, 10),
 			PaddingLeft = UDim.new(0, 2),
-			PaddingTop = UDim.new(0, 8),
+			PaddingTop = UDim.new(0, 6),
 			PaddingBottom = UDim.new(0, 12),
 		}),
 	})
@@ -1638,33 +2057,56 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 	Tab.Motor, Tab.SetTransparency = Creator.SpringMotor(1, Tab.Frame, "BackgroundTransparency")
 
-	Creator.CreateRipple(Tab.Frame)
-
 	Creator.AddSignal(Tab.Frame.MouseEnter, function()
 		Tab.Hovered = true
 		if not Tab.Selected then
-			Tab.SetTransparency(0.95)
+			Tab.SetTransparency(IsTopMode and 0.93 or 0.93)
+			if not Tab.CustomTitleColor and TextLabel then
+				Creator.OverrideTag(TextLabel, { TextColor3 = "Text" })
+			end
+		end
+		-- Show floating hover tooltip when Left sidebar is collapsed or Icon-only
+		if not IsTopMode and (Window.SidebarCollapsed or Window.TabStyle == "Icons") then
+			Window:ShowTabTooltip(Tab.Frame, Title)
 		end
 	end)
+
 	Creator.AddSignal(Tab.Frame.MouseLeave, function()
 		Tab.Hovered = false
 		if not Tab.Selected then
 			Tab.SetTransparency(1)
+			if not Tab.CustomTitleColor and TextLabel then
+				Creator.OverrideTag(TextLabel, { TextColor3 = "SubText" })
+			end
+		end
+		if not IsTopMode then
+			Window:HideTabTooltip()
 		end
 	end)
+
 	Creator.AddSignal(Tab.Frame.MouseButton1Down, function()
 		if not Tab.Selected then
-			Tab.SetTransparency(0.91)
+			Tab.SetTransparency(0.88)
 		end
 	end)
+
 	Creator.AddSignal(Tab.Frame.MouseButton1Up, function()
 		if not Tab.Selected then
-			Tab.SetTransparency(Tab.Hovered and 0.95 or 1)
+			Tab.SetTransparency(Tab.Hovered and 0.93 or 1)
 		end
 	end)
+
 	Creator.AddSignal(Tab.Frame.MouseButton1Click, function()
 		TabModule:SelectTab(TabIndex)
 	end)
+
+	if IsTopMode then
+		Creator.AddSignal(Tab.Frame:GetPropertyChangedSignal("AbsoluteSize"), function()
+			if Tab.Selected then
+				TabModule:_UpdateTopTabIndicator(true)
+			end
+		end)
+	end
 
 	TabModule.Containers[TabIndex] = Tab.PageFrame
 	TabModule.Tabs[TabIndex] = Tab
@@ -1675,7 +2117,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	function Tab:SetTitleColor(Color)
 		Tab.CustomTitleColor = Creator.ResolveColor(Color)
 		if TextLabel then
-			Creator.ApplyCustomColor(TextLabel, "TextColor3", Color, "Tab")
+			Creator.ApplyCustomColor(TextLabel, "TextColor3", Color, Tab.Selected and "Text" or "SubText")
 		end
 	end
 
@@ -1692,12 +2134,12 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	function Tab:SetIconColor(Color)
 		Tab.CustomIconColor = Creator.ResolveColor(Color)
 		if IconFrame then
-			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, Tab.Selected and "Accent" or "Tab")
+			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, Tab.Selected and "Accent" or "SubText")
 		end
 	end
 
 	function Tab:AddRow(Config)
-		local Row = require(Components.Row)(Tab.Container, Tab.ScrollFrame, Config)
+		local Row = require(Components.Row)(Tab.Container, Tab.ScrollFrame, Config, Tab.AccentColor)
 		setmetatable(Row, Elements)
 		return Row
 	end
@@ -1708,16 +2150,22 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 
 		local SectionFrame = require(Components.Section)(Config.Title, Tab.Container, Config.Justify, Config)
-		local Section = { Type = "Section" }
-		Section.Container = SectionFrame.Container
-		Section.ScrollFrame = Tab.Container
-		Section.Root = SectionFrame.Root
-		Section.TitleLabel = SectionFrame.TitleLabel
-		Section.SetTitle = SectionFrame.SetTitle
-		Section.SetTitleColor = SectionFrame.SetTitleColor
+		local Section = {
+			Type = "Section",
+			Container = SectionFrame.Container,
+			ScrollFrame = Tab.Container,
+			Root = SectionFrame.Root,
+			TitleLabel = SectionFrame.TitleLabel,
+			AccentColor = SectionFrame.AccentColor,
+			SetTitle = SectionFrame.SetTitle,
+			SetTitleColor = SectionFrame.SetTitleColor,
+			SetAccent = SectionFrame.SetAccent,
+			Destroy = SectionFrame.Destroy,
+		}
+		Creator.AttachOrderMethods(Section, SectionFrame.Root)
 
 		function Section:AddRow(RowConfig)
-			local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig)
+			local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig, Section.AccentColor)
 			setmetatable(Row, Elements)
 			return Row
 		end
@@ -1736,7 +2184,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Tab.HasSubTabs = true
 		Tab.ContainerFrame.Visible = false
 
-		-- Fixed header title above SubTabBar
 		Tab.SubTabHeaderLabel = New("TextLabel", {
 			Name = "TabFixedHeader",
 			RichText = true,
@@ -1746,7 +2193,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			TextXAlignment = "Left",
 			TextYAlignment = "Center",
 			Size = UDim2.new(1, -10, 0, 26),
-			Position = UDim2.fromOffset(2, 12),
+			Position = UDim2.fromOffset(2, 10),
 			BackgroundTransparency = 1,
 			Parent = Tab.PageFrame,
 			ThemeTag = {
@@ -1757,7 +2204,6 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Creator.ApplyCustomColor(Tab.SubTabHeaderLabel, "TextColor3", Tab.CustomHeaderColor, "Text")
 		end
 
-		-- Pure tonal sliding active pill (Perfectus segmented style, zero border)
 		Tab.SubTabPill = New("Frame", {
 			Name = "ActivePill",
 			Size = UDim2.fromOffset(0, 30),
@@ -1768,9 +2214,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 				BackgroundColor3 = "SubTabActive",
 			},
 		}, {
-			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
-			}),
+			New("UICorner", { CornerRadius = UDim.new(0, 8) }),
 		})
 
 		Tab.SubTabListLayout = New("UIListLayout", {
@@ -1814,7 +2258,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Tab.SubTabBarFrame = New("Frame", {
 			Name = "SubTabBar",
 			Size = UDim2.new(1, -10, 0, 40),
-			Position = UDim2.fromOffset(2, 44),
+			Position = UDim2.fromOffset(2, 42),
 			BackgroundTransparency = 0.04,
 			ClipsDescendants = false,
 			Parent = Tab.PageFrame,
@@ -1822,13 +2266,11 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 				BackgroundColor3 = "SubTabBackground",
 			},
 		}, {
-			New("UICorner", {
-				CornerRadius = UDim.new(0, 11),
-			}),
+			New("UICorner", { CornerRadius = UDim.new(0, 11) }),
 			New("UIStroke", {
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 				Thickness = 1,
-				Transparency = 0.75,
+				Transparency = 0.65,
 				ThemeTag = {
 					Color = "SubTabBorder",
 				},
@@ -1845,8 +2287,8 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 		Tab.SubTabContentHolder = New("Frame", {
 			Name = "SubTabContentHolder",
-			Size = UDim2.new(1, 0, 1, -94),
-			Position = UDim2.fromOffset(0, 92),
+			Size = UDim2.new(1, 0, 1, -92),
+			Position = UDim2.fromOffset(0, 90),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = Tab.PageFrame,
@@ -1865,7 +2307,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			return
 		end
 
-		if Instant then
+		if Instant or Creator.IsReducedMotion() then
 			Tab.SubTabPill.Position = UDim2.fromOffset(relX, 2)
 			Tab.SubTabPill.Size = UDim2.fromOffset(width, 30)
 		else
@@ -1876,6 +2318,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 	end
 
+	local SubTabSwitchToken = 0
 	function Tab:SelectSubTab(Target, Instant)
 		if not Tab.HasSubTabs then
 			return
@@ -1897,13 +2340,19 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			return
 		end
 
-		local prevIndex = Tab.SelectedSubTab and Tab.SelectedSubTab.Index or 0
+		SubTabSwitchToken = SubTabSwitchToken + 1
+		local myToken = SubTabSwitchToken
+
+		local prevSub = Tab.SelectedSubTab
+		local prevIndex = prevSub and prevSub.Index or 0
 		Tab.SelectedSubTab = SubTabObj
+
+		local dir = (SubTabObj.Index >= prevIndex) and 1 or -1
+		local reduced = Instant or Creator.IsReducedMotion() or prevIndex == 0
 
 		for _, other in ipairs(Tab.SubTabOrder) do
 			local isActive = (other == SubTabObj)
 			other.Selected = isActive
-			-- Always clear any lingering hover background on ALL subtabs so only ActivePill is highlighted
 			if other.Button then
 				other.Button.BackgroundTransparency = 1
 			end
@@ -1929,19 +2378,41 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 
 			if isActive then
 				other.ContainerFrame.Visible = true
-				if not Instant and prevIndex > 0 then
-					local dir = (other.Index >= prevIndex) and 10 or -10
-					other.ContainerFrame.Position = UDim2.fromOffset(dir, 0)
+				if not reduced then
+					other.ContainerFrame.Position = UDim2.fromOffset(22 * dir, 0)
 					Creator.Tween(other.ContainerFrame, {
 						Position = UDim2.fromOffset(0, 0),
-					}, Creator.Motion.Smooth)
+					}, Creator.Motion.Snappy)
 				else
 					other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
 				end
+			elseif other == prevSub and not reduced then
+				Creator.Tween(other.ContainerFrame, {
+					Position = UDim2.fromOffset(-18 * dir, 0),
+				}, TweenInfo.new(0.12, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+				task.delay(0.12, function()
+					if Tab.SelectedSubTab ~= other then
+						other.ContainerFrame.Visible = false
+						other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
+					end
+				end)
 			else
 				other.ContainerFrame.Visible = false
+				other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
 			end
 		end
+
+		-- Recovery guarantee: ensure only active subtab remains visible after transition
+		task.delay(0.22, function()
+			if myToken == SubTabSwitchToken then
+				for _, other in ipairs(Tab.SubTabOrder) do
+					other.ContainerFrame.Visible = (other == Tab.SelectedSubTab)
+					if other == Tab.SelectedSubTab then
+						other.ContainerFrame.Position = UDim2.fromOffset(0, 0)
+					end
+				end
+			end
+		end)
 
 		task.defer(function()
 			Tab:_UpdateSubTabPill(Instant)
@@ -1988,9 +2459,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		})
 
 		local ButtonChildren = {
-			New("UICorner", {
-				CornerRadius = UDim.new(0, 8),
-			}),
+			New("UICorner", { CornerRadius = UDim.new(0, 8) }),
 			New("UIPadding", {
 				PaddingLeft = UDim.new(0, 12),
 				PaddingRight = UDim.new(0, 12),
@@ -2038,7 +2507,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			MidImage = "rbxassetid://6889812721",
 			TopImage = "rbxassetid://6276641225",
 			ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
-			ScrollBarImageTransparency = 0.88,
+			ScrollBarImageTransparency = 0.85,
 			ScrollBarThickness = 3,
 			BorderSizePixel = 0,
 			CanvasSize = UDim2.fromScale(0, 0),
@@ -2097,7 +2566,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 
 		function SubTab:AddRow(RowConfig)
-			local Row = require(Components.Row)(SubTab.Container, SubTab.ScrollFrame, RowConfig)
+			local Row = require(Components.Row)(SubTab.Container, SubTab.ScrollFrame, RowConfig, SubTab.AccentColor)
 			setmetatable(Row, Elements)
 			return Row
 		end
@@ -2108,16 +2577,22 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			end
 
 			local SectionFrame = require(Components.Section)(Config.Title, SubTab.Container, Config.Justify, Config)
-			local Section = { Type = "Section" }
-			Section.Container = SectionFrame.Container
-			Section.ScrollFrame = SubTab.Container
-			Section.Root = SectionFrame.Root
-			Section.TitleLabel = SectionFrame.TitleLabel
-			Section.SetTitle = SectionFrame.SetTitle
-			Section.SetTitleColor = SectionFrame.SetTitleColor
+			local Section = {
+				Type = "Section",
+				Container = SectionFrame.Container,
+				ScrollFrame = SubTab.Container,
+				Root = SectionFrame.Root,
+				TitleLabel = SectionFrame.TitleLabel,
+				AccentColor = SectionFrame.AccentColor,
+				SetTitle = SectionFrame.SetTitle,
+				SetTitleColor = SectionFrame.SetTitleColor,
+				SetAccent = SectionFrame.SetAccent,
+				Destroy = SectionFrame.Destroy,
+			}
+			Creator.AttachOrderMethods(Section, SectionFrame.Root)
 
 			function Section:AddRow(RowConfig)
-				local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig)
+				local Row = require(Components.Row)(Section.Container, Section.ScrollFrame, RowConfig, Section.AccentColor)
 				setmetatable(Row, Elements)
 				return Row
 			end
@@ -2208,27 +2683,14 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 					local C = Keypoint.Value
 					Total = Total + (0.299 * C.R + 0.587 * C.G + 0.114 * C.B)
 				end
-				local AvgLuminance = Total / #Keypoints
-				if AvgLuminance > 0.55 then
-					TextColor = Color3.fromRGB(30, 30, 30)
-				else
-					TextColor = Color3.fromRGB(255, 255, 255)
-				end
+				TextColor = (Total / #Keypoints) > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
 			else
-				local r, g, b = BgColor.R, BgColor.G, BgColor.B
-				local luminance = 0.299 * r + 0.587 * g + 0.114 * b
-				if luminance > 0.55 then
-					TextColor = Color3.fromRGB(30, 30, 30)
-				else
-					TextColor = Color3.fromRGB(255, 255, 255)
-				end
+				TextColor = Creator.GetLuminance(BgColor) > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
 			end
 		end
 
 		local Children = {
-			New("UICorner", {
-				CornerRadius = UDim.new(1, 0),
-			}),
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 			New("UIPadding", {
 				PaddingLeft = UDim.new(0, 5),
 				PaddingRight = UDim.new(0, 5),
@@ -2282,45 +2744,30 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			AutomaticSize = Enum.AutomaticSize.XY,
 		}))
 
-		local TargetPosition
-		local TargetAnchorPoint
-		if IsIconMode then
-			TargetAnchorPoint = Vector2.new(1, 0)
-			TargetPosition = UDim2.new(1, -4, 0, 4)
-		else
-			TargetAnchorPoint = Vector2.new(1, 0.5)
-			TargetPosition = UDim2.new(1, -8, 0.5, 0)
-		end
-
-		local TagFrame
-		if UseTheme then
-			TagFrame = New("Frame", {
-				Size = UDim2.fromScale(0, 0),
-				AutomaticSize = Enum.AutomaticSize.XY,
-				BackgroundColor3 = Creator.GetThemeProperty("Accent"),
-				BackgroundTransparency = 0.88,
-				ThemeTag = {
-					BackgroundColor3 = "Accent",
-				},
-				AnchorPoint = TargetAnchorPoint,
-				Position = TargetPosition,
-				Parent = self.Frame,
-			}, Children)
-		else
-			TagFrame = New("Frame", {
-				Size = UDim2.fromScale(0, 0),
-				AutomaticSize = Enum.AutomaticSize.XY,
-				BackgroundColor3 = IsGradient and Color3.fromRGB(255, 255, 255) or BgColor,
-				BackgroundTransparency = Config.BackgroundTransparency or 0,
-				AnchorPoint = TargetAnchorPoint,
-				Position = TargetPosition,
-				Parent = self.Frame,
-			}, Children)
-		end
-
-		local Tag = {
-			Frame = TagFrame,
+		local TagProps = {
+			Size = UDim2.fromScale(0, 0),
+			AutomaticSize = Enum.AutomaticSize.XY,
+			Parent = self.Frame,
+			Visible = not IsIconOnly,
 		}
+		if IsTopMode then
+			TagProps.LayoutOrder = 3
+		else
+			TagProps.AnchorPoint = Vector2.new(1, 0.5)
+			TagProps.Position = UDim2.new(1, -8, 0.5, 0)
+		end
+
+		if UseTheme then
+			TagProps.BackgroundColor3 = Creator.GetThemeProperty("Accent")
+			TagProps.BackgroundTransparency = 0.85
+			TagProps.ThemeTag = { BackgroundColor3 = "Accent" }
+		else
+			TagProps.BackgroundColor3 = IsGradient and Color3.fromRGB(255, 255, 255) or BgColor
+			TagProps.BackgroundTransparency = Config.BackgroundTransparency or 0
+		end
+
+		local TagFrame = New("Frame", TagProps, Children)
+		local Tag = { Frame = TagFrame }
 
 		function Tag:Destroy()
 			TagFrame:Destroy()
@@ -2338,85 +2785,40 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		end
 
 		function Tag:SetColor(ColorData)
-			local TargetColor
-			local Rotation = 0
-			local IsColorSequence = false
-
-			if typeof(ColorData) == "Color3" then
-				TargetColor = ColorData
-			elseif typeof(ColorData) == "ColorSequence" then
-				TargetColor = ColorData
-				IsColorSequence = true
-			elseif typeof(ColorData) == "table" then
-				TargetColor = ColorData.Color
-				Rotation = ColorData.Rotation or 0
-				IsColorSequence = typeof(TargetColor) == "ColorSequence"
-			end
-
+			local TargetColor = typeof(ColorData) == "table" and ColorData.Color or ColorData
 			if not TargetColor then return end
-
+			local IsColorSequence = typeof(TargetColor) == "ColorSequence"
 			local Gradient = TagFrame:FindFirstChildOfClass("UIGradient")
-			local ComputedTextColor
+			local ComputedTextColor = Color3.fromRGB(255, 255, 255)
 
 			if IsColorSequence then
 				local Total = 0
-				local Keypoints = TargetColor.Keypoints
-				for _, Keypoint in ipairs(Keypoints) do
-					local C = Keypoint.Value
-					Total = Total + (0.299 * C.R + 0.587 * C.G + 0.114 * C.B)
+				for _, kp in ipairs(TargetColor.Keypoints) do
+					Total = Total + Creator.GetLuminance(kp.Value)
 				end
-				local AvgLuminance = Total / #Keypoints
-				ComputedTextColor = AvgLuminance > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
-
-				if not Gradient then
-					Gradient = New("UIGradient", { Parent = TagFrame })
-				end
+				ComputedTextColor = (Total / #TargetColor.Keypoints) > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
+				if not Gradient then Gradient = New("UIGradient", { Parent = TagFrame }) end
 				Gradient.Enabled = true
 				Gradient.Color = TargetColor
-				Gradient.Rotation = Rotation
+				Gradient.Rotation = (typeof(ColorData) == "table" and ColorData.Rotation) or 0
 				TagFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-				TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
 			else
-				if Gradient then
-					Gradient.Enabled = false
-				end
-
-				local luminance = 0.299 * TargetColor.R + 0.587 * TargetColor.G + 0.114 * TargetColor.B
-				ComputedTextColor = luminance > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
-
+				if Gradient then Gradient.Enabled = false end
+				ComputedTextColor = Creator.GetLuminance(TargetColor) > 0.55 and Color3.fromRGB(30, 30, 30) or Color3.fromRGB(255, 255, 255)
 				TagFrame.BackgroundColor3 = TargetColor
-				TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
 			end
-
+			TagFrame.BackgroundTransparency = (typeof(ColorData) == "table" and ColorData.BackgroundTransparency) or 0
 			local BadgeLabel = TagFrame:FindFirstChildOfClass("TextLabel")
 			if BadgeLabel then
 				BadgeLabel.TextColor3 = ComputedTextColor
-				if Creator.Registry[BadgeLabel] then
-					Creator.Registry[BadgeLabel].Properties.TextColor3 = nil
-				end
+				if Creator.Registry[BadgeLabel] then Creator.Registry[BadgeLabel].Properties.TextColor3 = nil end
 			end
-
-			local ImageLabel = TagFrame:FindFirstChildOfClass("ImageLabel")
-			if ImageLabel then
-				ImageLabel.ImageColor3 = ComputedTextColor
-				if Creator.Registry[ImageLabel] then
-					Creator.Registry[ImageLabel].Properties.ImageColor3 = nil
-				end
-			end
-
-			if Creator.Registry[TagFrame] then
-				Creator.Registry[TagFrame].Properties.BackgroundColor3 = nil
-			end
+			if Creator.Registry[TagFrame] then Creator.Registry[TagFrame].Properties.BackgroundColor3 = nil end
 		end
 
 		self.Badge = Tag
-
-		Creator.AddSignal(TagFrame:GetPropertyChangedSignal("AbsoluteSize"), function()
-			UpdateTextLabelSize()
-		end)
-
+		Creator.AddSignal(TagFrame:GetPropertyChangedSignal("AbsoluteSize"), UpdateTextLabelSize)
 		UpdateTextLabelSize()
-
 		return Tag
 	end
 
@@ -2424,24 +2826,46 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 	return Tab
 end
 
-function TabModule:SelectTab(Tab)
+function TabModule:SelectTab(Tab, Instant)
 	local Window = TabModule.Window
 
-	if not TabModule.Tabs[Tab] then
+	-- Support selecting by index, title string, or Tab table
+	local TargetIndex = Tab
+	if type(Tab) == "string" then
+		for idx, t in ipairs(TabModule.Tabs) do
+			if t.Name == Tab then
+				TargetIndex = idx
+				break
+			end
+		end
+	elseif type(Tab) == "table" and Tab.Index then
+		TargetIndex = Tab.Index
+	end
+
+	if not TabModule.Tabs[TargetIndex] then
 		return
 	end
-	if TabModule.SelectedTab == Tab then
+	if TabModule.SelectedTab == TargetIndex and not Instant then
 		return
 	end
 
-	TabModule.SelectedTab = Tab
+	local PrevIndex = TabModule.SelectedTab
+	local PrevPage = PrevIndex > 0 and TabModule.Containers[PrevIndex] or nil
+	TabModule.SelectedTab = TargetIndex
+	TabModule.SwitchToken = TabModule.SwitchToken + 1
+	local myToken = TabModule.SwitchToken
+
+	local IsTopMode = Window.TabPosition == "Top"
+	local Reduced = Instant or Creator.IsReducedMotion() or PrevIndex == 0
 
 	for _, TabObject in next, TabModule.Tabs do
 		TabObject.SetTransparency(1)
 		TabObject.Selected = false
-		Creator.OverrideTag(TabObject.Frame, { BackgroundColor3 = "SelectedTabBackground" })
+		if not IsTopMode then
+			Creator.OverrideTag(TabObject.Frame, { BackgroundColor3 = "SelectedTabBackground" })
+		end
 		if TabObject.Stroke then
-			Creator.Tween(TabObject.Stroke, { Transparency = 1 }, Creator.Motion.Smooth)
+			Creator.Tween(TabObject.Stroke, { Transparency = 1 }, Creator.Motion.Fast)
 		end
 
 		if TabObject.TextLabel then
@@ -2450,6 +2874,13 @@ function TabModule:SelectTab(Tab)
 				TabObject.TextLabel.TextColor3 = TabObject.CustomTitleColor
 			else
 				Creator.OverrideTag(TabObject.TextLabel, { TextColor3 = "SubText" })
+			end
+		end
+		if TabObject.InitialLabel then
+			if TabObject.CustomTitleColor then
+				TabObject.InitialLabel.TextColor3 = TabObject.CustomTitleColor
+			else
+				Creator.OverrideTag(TabObject.InitialLabel, { TextColor3 = "SubText" })
 			end
 		end
 		if TabObject.IconFrame then
@@ -2461,10 +2892,16 @@ function TabModule:SelectTab(Tab)
 		end
 	end
 
-	local SelectedTab = TabModule.Tabs[Tab]
-	Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Hover" })
-	SelectedTab.SetTransparency(0.92)
+	local SelectedTab = TabModule.Tabs[TargetIndex]
 	SelectedTab.Selected = true
+
+	if not IsTopMode then
+		Creator.OverrideTag(SelectedTab.Frame, { BackgroundColor3 = "Hover" })
+		SelectedTab.SetTransparency(0.90)
+	else
+		SelectedTab.SetTransparency(1)
+	end
+
 	if SelectedTab.Stroke then
 		SelectedTab.Stroke.Transparency = 1
 	end
@@ -2477,6 +2914,13 @@ function TabModule:SelectTab(Tab)
 			Creator.OverrideTag(SelectedTab.TextLabel, { TextColor3 = "Text" })
 		end
 	end
+	if SelectedTab.InitialLabel then
+		if SelectedTab.CustomTitleColor then
+			SelectedTab.InitialLabel.TextColor3 = SelectedTab.CustomTitleColor
+		else
+			Creator.OverrideTag(SelectedTab.InitialLabel, { TextColor3 = "Accent" })
+		end
+	end
 	if SelectedTab.IconFrame then
 		if SelectedTab.CustomIconColor then
 			SelectedTab.IconFrame.ImageColor3 = SelectedTab.CustomIconColor
@@ -2485,31 +2929,72 @@ function TabModule:SelectTab(Tab)
 		end
 	end
 
-	-- Animate shared sidebar indicator tucked neatly inside the active tab's left edge
-	if Window.SidebarIndicator then
+	if IsTopMode then
 		task.defer(function()
-			local tabFrame = SelectedTab.Frame
-			if not tabFrame or not Window.Root then return end
-			local tabAbsY = tabFrame.AbsolutePosition.Y
-			local windowAbsY = Window.Root.AbsolutePosition.Y
-			local relY = tabAbsY - windowAbsY + tabFrame.AbsoluteSize.Y / 2
-			local targetX = (Window.TabStyle == "Icons") and 6 or 15
-			TweenService:Create(
-				Window.SidebarIndicator,
-				TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
-				{ Position = UDim2.fromOffset(targetX, relY), BackgroundTransparency = 0 }
-			):Play()
+			TabModule:_UpdateTopTabIndicator(Reduced)
+		end)
+	else
+		task.defer(function()
+			TabModule:_UpdateSidebarIndicator(Reduced)
 		end)
 	end
 
-	for _, Container in next, TabModule.Containers do
-		Container.Visible = false
+	-- Fluid directional page transition + subtle ContentVeil cross-dissolve + anti-stuck recovery!
+	local ActivePage = TabModule.Containers[TargetIndex]
+	local Dir = (TargetIndex >= PrevIndex) and 1 or -1
+
+	for idx, Container in next, TabModule.Containers do
+		if idx ~= TargetIndex and Container ~= PrevPage then
+			Container.Visible = false
+			Container.Position = UDim2.fromOffset(0, 0)
+		end
 	end
 
-	local ActivePage = TabModule.Containers[Tab]
-	ActivePage.Visible = true
-	ActivePage.Position = UDim2.fromOffset(0, 8)
-	Creator.Tween(ActivePage, { Position = UDim2.fromOffset(0, 0) }, Creator.Motion.Smooth)
+	if Reduced or not PrevPage or PrevPage == ActivePage then
+		if PrevPage and PrevPage ~= ActivePage then
+			PrevPage.Visible = false
+			PrevPage.Position = UDim2.fromOffset(0, 0)
+		end
+		ActivePage.Position = UDim2.fromOffset(0, 0)
+		ActivePage.Visible = true
+	else
+		local enterOffset = IsTopMode and UDim2.fromOffset(26 * Dir, 0) or UDim2.fromOffset(0, 16 * Dir)
+		local exitOffset = IsTopMode and UDim2.fromOffset(-18 * Dir, 0) or UDim2.fromOffset(0, -12 * Dir)
+
+		if Window.ContentVeil then
+			Window.ContentVeil.BackgroundTransparency = 0.58
+			Window.ContentVeil.Visible = true
+			Creator.Tween(Window.ContentVeil, { BackgroundTransparency = 1 }, TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+		end
+
+		Creator.Tween(PrevPage, { Position = exitOffset }, TweenInfo.new(0.12, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		task.delay(0.11, function()
+			if TabModule.SelectedTab ~= PrevIndex and PrevPage then
+				PrevPage.Visible = false
+				PrevPage.Position = UDim2.fromOffset(0, 0)
+			end
+		end)
+
+		ActivePage.Position = enterOffset
+		ActivePage.Visible = true
+		Creator.Tween(ActivePage, { Position = UDim2.fromOffset(0, 0) }, Creator.Motion.Snappy)
+
+		-- Automatic stuck-page recovery guarantee (inspired by Rayfield Gen2 1.2.8)
+		task.delay(0.24, function()
+			if myToken == TabModule.SwitchToken then
+				if Window.ContentVeil then
+					Window.ContentVeil.Visible = false
+					Window.ContentVeil.BackgroundTransparency = 1
+				end
+				for idx, Container in next, TabModule.Containers do
+					Container.Visible = (idx == TabModule.SelectedTab)
+					if idx == TabModule.SelectedTab then
+						Container.Position = UDim2.fromOffset(0, 0)
+					end
+				end
+			end
+		end)
+	end
 
 	if SelectedTab.HasSubTabs then
 		task.defer(function()
@@ -2708,6 +3193,61 @@ return function(Config)
 
 	local SubTitleBelow = Config.SubTitlePosition == "Below"
 	local BarHeight = 40
+	local ShowSidebarToggle = Config.Window
+		and Config.Window.TabPosition == "Left"
+		and Config.Window.SidebarCollapsible == true
+
+	local SidebarToggleBtn = nil
+	local SidebarToggleIcon = nil
+
+	if ShowSidebarToggle then
+		local initialIcon = Config.Window.SidebarCollapsed and "lucide:panel-left-open" or "lucide:panel-left-close"
+		local toggleIconObj = Icons.Image({
+			Icon = initialIcon,
+			Size = UDim2.fromOffset(15, 15),
+			Colors = { "SubText" },
+		})
+		SidebarToggleIcon = toggleIconObj.IconFrame
+		SidebarToggleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		SidebarToggleIcon.Position = UDim2.fromScale(0.5, 0.5)
+
+		SidebarToggleBtn = New("TextButton", {
+			Name = "SidebarToggle",
+			Size = UDim2.fromOffset(28, 28),
+			BackgroundTransparency = 1,
+			Text = "",
+			LayoutOrder = 0,
+			ThemeTag = {
+				BackgroundColor3 = "Text",
+			},
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			SidebarToggleIcon,
+		})
+
+		local stMotor, stSetTrans = Creator.SpringMotor(1, SidebarToggleBtn, "BackgroundTransparency")
+		AddSignal(SidebarToggleBtn.MouseEnter, function()
+			stSetTrans(0.91)
+			Creator.OverrideTag(SidebarToggleIcon, { ImageColor3 = "Text" })
+		end)
+		AddSignal(SidebarToggleBtn.MouseLeave, function()
+			stSetTrans(1, true)
+			Creator.OverrideTag(SidebarToggleIcon, { ImageColor3 = "SubText" })
+		end)
+		AddSignal(SidebarToggleBtn.MouseButton1Down, function()
+			stSetTrans(0.86)
+		end)
+		AddSignal(SidebarToggleBtn.MouseButton1Up, function()
+			stSetTrans(0.91)
+		end)
+		AddSignal(SidebarToggleBtn.MouseButton1Click, function()
+			if Config.Window and Config.Window.ToggleSidebar then
+				Config.Window:ToggleSidebar()
+			end
+		end)
+	end
+
+	TitleBar.SidebarToggleButton = SidebarToggleBtn
 
 	TitleBar.TitleLabel = New("TextLabel", {
 		RichText = true,
@@ -2849,6 +3389,34 @@ return function(Config)
 		return Button
 	end
 
+	local LeftBarChildren = {
+		New("UIListLayout", {
+			Padding = UDim.new(0, 8),
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
+		New("Frame", {
+			Size = SubTitleBelow and UDim2.new(0, 0, 1, -4) or UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+		}, {
+			New("UIListLayout", {
+				Padding = UDim.new(0, SubTitleBelow and 2 or 6),
+				FillDirection = SubTitleBelow and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+			}),
+			TitleBar.TitleLabel,
+			TitleBar.SubTitleLabel,
+		}),
+		TitleBar.TagsFrame,
+	}
+	if SidebarToggleBtn then
+		table.insert(LeftBarChildren, SidebarToggleBtn)
+	end
+
 	TitleBar.Frame = New("Frame", {
 		Size = UDim2.new(1, 0, 0, BarHeight),
 		BackgroundTransparency = 1,
@@ -2856,33 +3424,10 @@ return function(Config)
 	}, {
 		New("Frame", {
 			Size = UDim2.new(1, -110, 1, 0),
-			Position = UDim2.new(0, 16, 0, 0),
+			Position = UDim2.new(0, ShowSidebarToggle and 10 or 16, 0, 0),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
-		}, {
-			New("UIListLayout", {
-				Padding = UDim.new(0, 10),
-				FillDirection = Enum.FillDirection.Horizontal,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-			}),
-			New("Frame", {
-				Size = SubTitleBelow and UDim2.new(0, 0, 1, -4) or UDim2.new(0, 0, 1, 0),
-				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundTransparency = 1,
-			}, {
-				New("UIListLayout", {
-					Padding = UDim.new(0, SubTitleBelow and 2 or 6),
-					FillDirection = SubTitleBelow and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
-				}),
-				TitleBar.TitleLabel,
-				TitleBar.SubTitleLabel,
-
-			}),
-			TitleBar.TagsFrame,
-		})
+		}, LeftBarChildren)
 	})
 
 	TitleBar.CloseButton = BarButton("lucide:x", UDim2.new(1, -4, 0, 4), TitleBar.Frame, function()
@@ -3212,12 +3757,18 @@ return function(Config)
 		end
 	end
 
+	function TitleBar:UpdateSidebarToggleIcon(Collapsed)
+		if SidebarToggleIcon then
+			SetIconFrame(SidebarToggleIcon, Collapsed and "lucide:panel-left-open" or "lucide:panel-left-close")
+		end
+	end
+
 	return TitleBar
 end
 
 end,[17]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(17)
--- i will rewrite this someday
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local Mouse = game:GetService("Players").LocalPlayer:GetMouse()
 local Camera = game:GetService("Workspace").CurrentCamera
 
@@ -3234,15 +3785,30 @@ local New = Creator.New
 return function(Config)
 	local Library = require(Root)
 
-	local BarOffset = 0
+	local TabPosition = (Config.TabPosition == "Top") and "Top" or "Left"
+	local IsTopTabs = (TabPosition == "Top")
+	local TopTabBarHeight = IsTopTabs and 44 or 0
+	local BarOffset = TopTabBarHeight
+
+	local TabStyle = Config.TabStyle or "Tabs"
+	local ExpandedTabWidth = Config.TabWidth or (TabStyle == "Icons" and 44 or 144)
+	local CollapsedTabWidth = 44
+	local SidebarCollapsible = (not IsTopTabs) and (Config.SidebarCollapsible ~= false) and (TabStyle ~= "Icons")
+	local SidebarCollapsed = (not IsTopTabs) and ((Config.SidebarCollapsed == true) or (TabStyle == "Icons"))
+	local CurrentTabWidth = IsTopTabs and 0 or (SidebarCollapsed and CollapsedTabWidth or ExpandedTabWidth)
 
 	local Window = {
 		Minimized = false,
 		Maximized = false,
 		Size = Config.Size,
 		CurrentPos = 0,
-		TabWidth = 0,
-		TabStyle = Config.TabStyle or "Tabs",
+		TabWidth = CurrentTabWidth,
+		ExpandedTabWidth = ExpandedTabWidth,
+		CollapsedTabWidth = CollapsedTabWidth,
+		TabStyle = TabStyle,
+		TabPosition = TabPosition,
+		SidebarCollapsible = SidebarCollapsible,
+		SidebarCollapsed = SidebarCollapsed,
 
 		Position = UDim2.fromOffset(
 			Camera.ViewportSize.X / 2 - Config.Size.X.Offset / 2,
@@ -3255,64 +3821,163 @@ return function(Config)
 	local MinimizeNotif = false
 
 	Window.AcrylicPaint = Acrylic.AcrylicPaint()
-	local DefaultTabWidth = Window.TabStyle == "Icons" and 36 or 120
-	Window.TabWidth = Config.TabWidth or DefaultTabWidth
 
 	local ResizeStartFrame = New("Frame", {
 		Size = UDim2.fromOffset(20, 20),
 		BackgroundTransparency = 1,
 		Position = UDim2.new(1, -20, 1, -20),
+		ZIndex = 12,
 	})
 
-	Window.TabHolder = New("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		ScrollBarImageTransparency = 1,
-		ScrollBarThickness = 0,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromScale(0, 0),
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-	}, {
-		New("UIListLayout", {
-			Padding = UDim.new(0, 4),
-		}),
-		New("UIPadding", {
-			PaddingLeft = UDim.new(0, 1),
-			PaddingRight = UDim.new(0, 1),
-			PaddingTop = UDim.new(0, 1),
-			PaddingBottom = UDim.new(0, 1),
-		}),
-	})
+	-- TabHolder (Horizontal pill bar for Top mode, Vertical rail for Left mode)
+	if IsTopTabs then
+		Window.TopTabPill = New("Frame", {
+			Name = "TopTabActivePill",
+			Size = UDim2.fromOffset(0, 32),
+			Position = UDim2.fromOffset(10, 6),
+			BackgroundTransparency = 1,
+			ZIndex = 1,
+			ThemeTag = {
+				BackgroundColor3 = "SubTabActive",
+			},
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(0, 9) }),
+		})
+
+		Window.TopTabIndicator = New("Frame", {
+			Name = "TopTabIndicator",
+			Size = UDim2.fromOffset(0, 2),
+			Position = UDim2.fromOffset(10, 40),
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 4,
+			ThemeTag = {
+				BackgroundColor3 = "Accent",
+			},
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+
+		Window.TopTabListLayout = New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		})
+
+		Window.TopTabButtonHolder = New("Frame", {
+			Name = "TopTabButtons",
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+		}, {
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+			}),
+			Window.TopTabListLayout,
+		})
+
+		Window.TabHolder = New("ScrollingFrame", {
+			Name = "TopTabScroll",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ScrollBarImageTransparency = 1,
+			ScrollBarThickness = 0,
+			BorderSizePixel = 0,
+			AutomaticCanvasSize = Enum.AutomaticSize.X,
+			CanvasSize = UDim2.fromScale(0, 0),
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			ClipsDescendants = true,
+		}, {
+			Window.TopTabPill,
+			Window.TopTabIndicator,
+			Window.TopTabButtonHolder,
+		})
+	else
+		Window.TabHolder = New("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ScrollBarImageTransparency = 1,
+			ScrollBarThickness = 0,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.fromScale(0, 0),
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+		}, {
+			New("UIListLayout", {
+				Padding = UDim.new(0, 4),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 1),
+				PaddingRight = UDim.new(0, 1),
+				PaddingTop = UDim.new(0, 1),
+				PaddingBottom = UDim.new(0, 1),
+			}),
+		})
+	end
 
 	local TabFrame = New("Frame", {
-		Size = UDim2.new(0, Window.TabWidth, 1, -(64 + BarOffset)),
-		Position = UDim2.new(0, 12, 0, 52 + BarOffset),
+		Name = IsTopTabs and "TopTabFrame" or "SidebarTabFrame",
+		Size = IsTopTabs
+			and UDim2.new(1, 0, 0, TopTabBarHeight)
+			or UDim2.new(0, Window.TabWidth, 1, -64),
+		Position = IsTopTabs
+			and UDim2.new(0, 0, 0, 40)
+			or UDim2.new(0, SidebarCollapsed and 8 or 12, 0, 52),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
+		ZIndex = 4,
 	}, {
-		Window.TabHolder
+		Window.TabHolder,
 	})
+	Window.TabFrame = TabFrame
 
-	-- TabDisplay removed: tab name is now rendered inside the scrollable content of each tab
+	-- Content cross-dissolve veil for fluid, zero-jitter tab transitions
+	Window.ContentVeil = New("Frame", {
+		Name = "ContentVeil",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 35,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	})
 
 	Window.ContainerHolder = New("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+	}, {
+		Window.ContentVeil,
 	})
+
+	local function GetSidebarTotalWidth(tabW, collapsed)
+		return tabW + (collapsed and 16 or 24)
+	end
+
+	local InitRailWidth = IsTopTabs and 0 or GetSidebarTotalWidth(Window.TabWidth, SidebarCollapsed)
 
 	Window.ContainerCanvas = New("Frame", {
-		Size = UDim2.new(1, -Window.TabWidth - 48, 1, -(40 + BarOffset)),
-		Position = UDim2.fromOffset(Window.TabWidth + 36, 40 + BarOffset),
+		Size = IsTopTabs
+			and UDim2.new(1, -24, 1, -(42 + BarOffset))
+			or UDim2.new(1, -(InitRailWidth + 24), 1, -40),
+		Position = IsTopTabs
+			and UDim2.fromOffset(12, 41 + BarOffset)
+			or UDim2.fromOffset(InitRailWidth + 12, 40),
 		BackgroundTransparency = 1,
+		ZIndex = 3,
 	}, {
-		Window.ContainerHolder
+		Window.ContainerHolder,
 	})
 
-	-- Shared indicator nestled right inside the active tab's left edge
-	Window.SidebarIndicator = New("Frame", {
+	-- Shared indicator nestled inside the active tab's left edge (Left mode only)
+	Window.SidebarIndicator = not IsTopTabs and New("Frame", {
 		Name = "SidebarIndicator",
 		Size = UDim2.fromOffset(3, 16),
-		Position = UDim2.fromOffset(15, 52 + BarOffset),
+		Position = UDim2.fromOffset(SidebarCollapsed and 11 or 15, 52),
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
 		ZIndex = 6,
@@ -3323,7 +3988,7 @@ return function(Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
 		}),
-	})
+	}) or nil
 
 	-- Horizontal Divider under the Titlebar
 	local TitleBarDivider = New("Frame", {
@@ -3331,26 +3996,50 @@ return function(Config)
 		Size = UDim2.new(1, 0, 0, 1),
 		Position = UDim2.new(0, 0, 0, 40),
 		BorderSizePixel = 0,
+		ZIndex = 5,
 		ThemeTag = {
 			BackgroundColor3 = "TitleBarLine",
 		},
 	})
 
-	-- Vertical Divider between Sidebar and Content
-	local SidebarDivider = New("Frame", {
+	local TopTabDivider = IsTopTabs and New("Frame", {
+		Name = "TopTabDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 0, 40 + TopTabBarHeight),
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		ThemeTag = {
+			BackgroundColor3 = "TitleBarLine",
+		},
+	}) or nil
+
+	-- Vertical Divider between Sidebar and Content (Left mode only)
+	local SidebarDivider = not IsTopTabs and New("Frame", {
 		Name = "SidebarDivider",
 		Size = UDim2.new(0, 1, 1, -40),
-		Position = UDim2.new(0, Window.TabWidth + 24, 0, 40),
+		Position = UDim2.new(0, InitRailWidth, 0, 40),
 		BorderSizePixel = 0,
+		ZIndex = 5,
 		ThemeTag = {
 			BackgroundColor3 = "TitleBarLine",
 		},
-	})
+	}) or nil
 
-	-- Sidebar solid background (rounded bottom-left corner)
-	local SidebarBackground = New("Frame", {
+	-- Top Tab Bar background (Top mode) OR Sidebar solid background (Left mode)
+	local TopTabBackground = IsTopTabs and New("Frame", {
+		Name = "TopTabBackground",
+		Size = UDim2.new(1, 0, 0, TopTabBarHeight),
+		Position = UDim2.new(0, 0, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "SidebarBackground",
+		},
+	}) or nil
+	Window.TopTabBackground = TopTabBackground
+
+	local SidebarBackground = not IsTopTabs and New("Frame", {
 		Name = "SidebarBackground",
-		Size = UDim2.new(0, Window.TabWidth + 24, 1, -40),
+		Size = UDim2.new(0, InitRailWidth, 1, -40),
 		Position = UDim2.new(0, 0, 0, 40),
 		BorderSizePixel = 0,
 		ThemeTag = {
@@ -3360,97 +4049,199 @@ return function(Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 14),
 		}),
-		-- Corner covers to make specific corners square instead of rounded
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopLeft",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "SidebarBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "SidebarBackground" },
 		}),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopRight",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(1, -14, 0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "SidebarBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "SidebarBackground" },
 		}),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverBottomRight",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(1, -14, 1, -14),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "SidebarBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "SidebarBackground" },
 		}),
-	})
+	}) or nil
 	Window.SidebarBackground = SidebarBackground
 
-	-- Content solid background (rounded bottom-right corner)
-	local ContentBackground = New("Frame", {
-		Name = "ContentBackground",
-		Size = UDim2.new(1, -(Window.TabWidth + 25), 1, -40),
-		Position = UDim2.new(0, Window.TabWidth + 25, 0, 40),
-		BorderSizePixel = 0,
-		ThemeTag = {
-			BackgroundColor3 = "ContentBackground",
-		},
-	}, {
+	-- Content solid background
+	local ContentCoverChildren = {
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 14),
 		}),
-		-- Corner covers to make specific corners square instead of rounded
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopLeft",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "ContentBackground",
-			},
-		}),
-		New("Frame", {
-			Name = "ContentBackgroundCoverBottomLeft",
-			Size = UDim2.fromOffset(14, 14),
-			Position = UDim2.new(0, 0, 1, -14),
-			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "ContentBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "ContentBackground" },
 		}),
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopRight",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(1, -14, 0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "ContentBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "ContentBackground" },
 		}),
-	})
+	}
+	if not IsTopTabs then
+		table.insert(ContentCoverChildren, New("Frame", {
+			Name = "ContentBackgroundCoverBottomLeft",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(0, 0, 1, -14),
+			BorderSizePixel = 0,
+			ThemeTag = { BackgroundColor3 = "ContentBackground" },
+		}))
+	end
+
+	local ContentBackground = New("Frame", {
+		Name = "ContentBackground",
+		Size = IsTopTabs
+			and UDim2.new(1, 0, 1, -(41 + TopTabBarHeight))
+			or UDim2.new(1, -(InitRailWidth + 1), 1, -40),
+		Position = IsTopTabs
+			and UDim2.new(0, 0, 0, 41 + TopTabBarHeight)
+			or UDim2.new(0, InitRailWidth + 1, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	}, ContentCoverChildren)
 	Window.ContentBackground = ContentBackground
+
+	-- Smooth full-window transition veil (eliminates text clipping/jitter during Minimize & Restore!)
+	local TransitionVeil = New("Frame", {
+		Name = "TransitionVeil",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 45,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(0, 14) }),
+	})
+	Window.TransitionVeil = TransitionVeil
+
+	local RootChildren = {
+		Window.AcrylicPaint.Frame,
+		ContentBackground,
+		TitleBarDivider,
+		Window.ContainerCanvas,
+		TabFrame,
+		ResizeStartFrame,
+		TransitionVeil,
+	}
+	if SidebarBackground then table.insert(RootChildren, SidebarBackground) end
+	if TopTabBackground then table.insert(RootChildren, TopTabBackground) end
+	if SidebarDivider then table.insert(RootChildren, SidebarDivider) end
+	if TopTabDivider then table.insert(RootChildren, TopTabDivider) end
+	if Window.SidebarIndicator then table.insert(RootChildren, Window.SidebarIndicator) end
 
 	Window.Root = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = Window.Size,
 		Position = UDim2.fromOffset(Window.Position.X.Offset, Window.Position.Y.Offset + 14),
 		Parent = Config.Parent,
-	}, {
-		Window.AcrylicPaint.Frame,
-		SidebarBackground,
-		ContentBackground,
-		TitleBarDivider,
-		SidebarDivider,
-		Window.SidebarIndicator,
-		Window.ContainerCanvas,
-		TabFrame,
-		ResizeStartFrame,
+	}, RootChildren)
+
+	-- Floating Hover Tooltip for Minimized/Icon-only Left Sidebar tabs (parented to ScreenGui, zero UIScale!)
+	local TooltipStroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Thickness = 1,
+		Transparency = 1,
+		ThemeTag = {
+			Color = "TooltipBorder",
+		},
 	})
+
+	local TooltipLabel = New("TextLabel", {
+		Text = "",
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextSize = 13,
+		BackgroundTransparency = 1,
+		TextTransparency = 1,
+		Size = UDim2.fromScale(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		ZIndex = 66,
+		ThemeTag = {
+			TextColor3 = "TooltipText",
+		},
+	})
+
+	local TabTooltip = New("Frame", {
+		Name = "PluentTabTooltip",
+		Size = UDim2.fromScale(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 65,
+		Parent = Config.Parent,
+		ThemeTag = {
+			BackgroundColor3 = "TooltipBackground",
+		},
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		TooltipStroke,
+		New("UIPadding", {
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 10),
+			PaddingTop = UDim.new(0, 5),
+			PaddingBottom = UDim.new(0, 5),
+		}),
+		TooltipLabel,
+	})
+	Window.TabTooltip = TabTooltip
+
+	local TooltipToken = 0
+	function Window:ShowTabTooltip(TargetFrame, Text)
+		if not TargetFrame or not Text or Text == "" or Window.Minimized then
+			return
+		end
+		TooltipToken = TooltipToken + 1
+		TooltipLabel.Text = Text
+		local absPos = TargetFrame.AbsolutePosition
+		local absSize = TargetFrame.AbsoluteSize
+		local startX = absPos.X + absSize.X + 6
+		local targetX = absPos.X + absSize.X + 11
+		local centerY = absPos.Y + absSize.Y / 2
+
+		TabTooltip.Position = UDim2.fromOffset(startX, centerY)
+		TabTooltip.Visible = true
+		Creator.Tween(TabTooltip, {
+			Position = UDim2.fromOffset(targetX, centerY),
+			BackgroundTransparency = 0.04,
+		}, Creator.Motion.Fast)
+		Creator.Tween(TooltipLabel, { TextTransparency = 0 }, Creator.Motion.Fast)
+		Creator.Tween(TooltipStroke, { Transparency = 0.35 }, Creator.Motion.Fast)
+	end
+
+	function Window:HideTabTooltip()
+		TooltipToken = TooltipToken + 1
+		local myToken = TooltipToken
+		if not TabTooltip.Visible then
+			return
+		end
+		Creator.Tween(TabTooltip, { BackgroundTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		Creator.Tween(TooltipLabel, { TextTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		Creator.Tween(TooltipStroke, { Transparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		task.delay(0.11, function()
+			if myToken == TooltipToken then
+				TabTooltip.Visible = false
+			end
+		end)
+	end
 
 	Window.TitleBar = require(script.Parent.TitleBar)({
 		Title = Config.Title,
@@ -3484,11 +4275,19 @@ return function(Config)
 		Window.Root.Position = UDim2.new(0, values.X, 0, values.Y)
 	end)
 
-	-- Zero-jitter smooth drift-up entrance (no UIScale!)
+	-- Zero-jitter smooth drift-up entrance
+	TransitionVeil.BackgroundTransparency = 0.25
+	TransitionVeil.Visible = true
 	PosMotor:setGoal({
-		X = Spring(Window.Position.X.Offset, { frequency = 7, dampingRatio = 0.92 }),
-		Y = Spring(Window.Position.Y.Offset, { frequency = 7, dampingRatio = 0.92 }),
+		X = Spring(Window.Position.X.Offset, { frequency = 7.5, dampingRatio = 0.94 }),
+		Y = Spring(Window.Position.Y.Offset, { frequency = 7.5, dampingRatio = 0.94 }),
 	})
+	Creator.Tween(TransitionVeil, { BackgroundTransparency = 1 }, Creator.Motion.Smooth)
+	task.delay(0.25, function()
+		if not Window.Minimized then
+			TransitionVeil.Visible = false
+		end
+	end)
 
 	local OldSizeX
 	local OldSizeY
@@ -3586,7 +4385,7 @@ return function(Config)
 
 			local TargetSize = Vector3.new(StartSize.X.Offset, StartSize.Y.Offset, 0) + Vector3.new(1, 1, 0) * Delta
 			local TargetSizeClamped =
-				Vector2.new(math.clamp(TargetSize.X, 470, 2048), math.clamp(TargetSize.Y, 380, 2048))
+				Vector2.new(math.clamp(TargetSize.X, 420, 2048), math.clamp(TargetSize.Y, 340, 2048))
 
 			SizeMotor:setGoal({
 				X = Flipper.Instant.new(TargetSizeClamped.X),
@@ -3597,14 +4396,18 @@ return function(Config)
 
 	Creator.AddSignal(UserInputService.InputEnded, function(Input)
 		if Resizing == true or Input.UserInputType == Enum.UserInputType.Touch then
-			Resizing = false
-			Window.Size = UDim2.fromOffset(SizeMotor:getValue().X, SizeMotor:getValue().Y)
+			if Resizing then
+				Resizing = false
+				Window.Size = UDim2.fromOffset(SizeMotor:getValue().X, SizeMotor:getValue().Y)
+			end
 		end
 	end)
 
-	Creator.AddSignal(Window.TabHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-		Window.TabHolder.CanvasSize = UDim2.new(0, 0, 0, Window.TabHolder.UIListLayout.AbsoluteContentSize.Y)
-	end)
+	if not IsTopTabs then
+		Creator.AddSignal(Window.TabHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			Window.TabHolder.CanvasSize = UDim2.new(0, 0, 0, Window.TabHolder.UIListLayout.AbsoluteContentSize.Y)
+		end)
+	end
 
 	Creator.AddSignal(UserInputService.InputBegan, function(Input)
 		if Input.UserInputType ~= Enum.UserInputType.Keyboard then return end
@@ -3622,17 +4425,24 @@ return function(Config)
 		end
 	end)
 
+	-- Fluid, bug-free Minimize / Restore (zero UIScale text jitter, zero CanvasGroup blur!)
 	local MinimizeToken = 0
 	function Window:Minimize()
 		Window.Minimized = not Window.Minimized
 		MinimizeToken = MinimizeToken + 1
 		local myToken = MinimizeToken
 
+		Window:HideTabTooltip()
+
 		local targetX = Window.Maximized and 0 or Window.Position.X.Offset
 		local targetY = Window.Maximized and 0 or Window.Position.Y.Offset
+		local targetW = Window.Size.X.Offset
+		local targetH = Window.Size.Y.Offset
+
+		local reduced = Creator.IsReducedMotion()
+		local shadow = Window.AcrylicPaint and Window.AcrylicPaint.Frame and Window.AcrylicPaint.Frame:FindFirstChild("Shadow")
 
 		if Window.Minimized then
-			-- Close any open dropdown overlays cleanly when minimizing
 			for _, drop in next, Library._OpenDropdowns or {} do
 				if drop and drop.Opened and drop.Close then
 					drop:Close()
@@ -3644,28 +4454,80 @@ return function(Config)
 				end
 			end
 
-			-- Smooth drift-down exit without UIScale (zero text jitter!)
-			PosMotor:setGoal({
-				X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
-				Y = Spring(targetY + 14, { frequency = 9, dampingRatio = 1 }),
-			})
-			task.delay(0.14, function()
-				if myToken == MinimizeToken and Window.Minimized then
-					Window.Root.Visible = false
+			if reduced then
+				Window.Root.Visible = false
+			else
+				-- Phase 1: fast veil dissolve over inner chrome + smooth compact glide downward
+				TransitionVeil.BackgroundTransparency = 1
+				TransitionVeil.Visible = true
+				Creator.Tween(TransitionVeil, { BackgroundTransparency = 0 }, TweenInfo.new(0.11, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+				if shadow then
+					Creator.Tween(shadow, { ImageTransparency = 1 }, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
 				end
-			end)
+
+				PosMotor:setGoal({
+					X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
+					Y = Spring(targetY + 22, { frequency = 9, dampingRatio = 1 }),
+				})
+				SizeMotor:setGoal({
+					X = Instant(targetW),
+					Y = Spring(math.max(96, targetH - 44), { frequency = 9, dampingRatio = 1 }),
+				})
+
+				task.delay(0.18, function()
+					if myToken == MinimizeToken and Window.Minimized then
+						Window.Root.Visible = false
+						TransitionVeil.Visible = false
+						TransitionVeil.BackgroundTransparency = 1
+						SizeMotor:setGoal({
+							X = Instant(targetW),
+							Y = Instant(targetH),
+						})
+						Window.Root.Size = UDim2.fromOffset(targetW, targetH)
+					end
+				end)
+			end
 		else
-			-- Start slightly below and drift smoothly into place with crisp 1:1 text
-			PosMotor:setGoal({
-				X = Instant(targetX),
-				Y = Instant(targetY + 14),
-			})
-			Window.Root.Position = UDim2.fromOffset(targetX, targetY + 14)
-			Window.Root.Visible = true
-			PosMotor:setGoal({
-				X = Spring(targetX, { frequency = 7, dampingRatio = 0.92 }),
-				Y = Spring(targetY, { frequency = 7, dampingRatio = 0.92 }),
-			})
+			if reduced then
+				PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY) })
+				SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(targetH) })
+				Window.Root.Position = UDim2.fromOffset(targetX, targetY)
+				Window.Root.Size = UDim2.fromOffset(targetW, targetH)
+				TransitionVeil.Visible = false
+				if shadow then shadow.ImageTransparency = 0.5 end
+				Window.Root.Visible = true
+			else
+				-- Restore smoothly from compact offset with crisp veil cross-reveal (zero text scale jitter!)
+				local startH = math.max(120, targetH - 32)
+				PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY + 20) })
+				SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(startH) })
+				Window.Root.Position = UDim2.fromOffset(targetX, targetY + 20)
+				Window.Root.Size = UDim2.fromOffset(targetW, startH)
+
+				TransitionVeil.BackgroundTransparency = 0
+				TransitionVeil.Visible = true
+				if shadow then shadow.ImageTransparency = 1 end
+				Window.Root.Visible = true
+
+				PosMotor:setGoal({
+					X = Spring(targetX, { frequency = 7.5, dampingRatio = 0.94 }),
+					Y = Spring(targetY, { frequency = 7.5, dampingRatio = 0.94 }),
+				})
+				SizeMotor:setGoal({
+					X = Instant(targetW),
+					Y = Spring(targetH, { frequency = 7.5, dampingRatio = 0.94 }),
+				})
+				if shadow then
+					Creator.Tween(shadow, { ImageTransparency = 0.5 }, Creator.Motion.Smooth)
+				end
+				Creator.Tween(TransitionVeil, { BackgroundTransparency = 1 }, TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+
+				task.delay(0.24, function()
+					if myToken == MinimizeToken and not Window.Minimized then
+						TransitionVeil.Visible = false
+					end
+				end)
+			end
 		end
 
 		if not MinimizeNotif then
@@ -3674,7 +4536,7 @@ return function(Config)
 			Library:Notify({
 				Title = "Interface",
 				Content = "Press " .. Key .. " to toggle the interface.",
-				Duration = 6
+				Duration = 6,
 			})
 		end
 	end
@@ -3690,6 +4552,9 @@ return function(Config)
 			end
 		end
 		table.clear(Library.OpenFrames)
+		if Window.TabTooltip and Window.TabTooltip.Parent then
+			pcall(function() Window.TabTooltip:Destroy() end)
+		end
 		if Window.Root then
 			pcall(function() Window.Root:Destroy() end)
 		end
@@ -3726,7 +4591,6 @@ return function(Config)
 		local MinButtonImage = Config.MinimizeButtonImage or "rbxassetid://72031513619068"
 		local MinButtonSize = Config.MinimizeButtonSize or 50
 
-		-- Create or reuse the ScreenGui
 		local screenGui = guiParent:FindFirstChild(MINIMIZE_GUI_NAME)
 		if not screenGui then
 			screenGui = Instance.new("ScreenGui")
@@ -3739,7 +4603,6 @@ return function(Config)
 			screenGui.Parent = guiParent
 		end
 
-		-- Create or reuse the button
 		local frame = screenGui:FindFirstChild(MINIMIZE_BUTTON_NAME)
 		if not frame then
 			frame = Instance.new("ImageButton")
@@ -3760,7 +4623,6 @@ return function(Config)
 			uiStroke.Parent = frame
 		end
 
-		-- Position persistence
 		local framePosition = UDim2.new(0, 100, 0, 100)
 		if getgenv and getgenv().MFP then
 			framePosition = getgenv().MFP
@@ -3773,7 +4635,6 @@ return function(Config)
 
 		Window.MinimizeGui = screenGui
 
-		-- Theme-aware border colors
 		local cachedStroke = frame:FindFirstChildOfClass("UIStroke")
 		local function getAccentColor()
 			return Creator.GetThemeProperty("Accent")
@@ -3792,20 +4653,16 @@ return function(Config)
 			end
 		end
 
-		-- Set initial accent color
 		setBorderColor(getAccentColor())
 
-		-- Register the stroke with the theme system so it updates on theme change
 		Creator.AddThemeObject(cachedStroke, {
 			Color = function(GetTheme)
-				-- Only update if not hovering/dragging (base state)
 				if not Window._minBtnHovering and not Window._minBtnDragging then
 					cachedStroke.Color = GetTheme("Accent")
 				end
 			end,
 		})
 
-		-- Drag state
 		local dragging = false
 		local isHovering = false
 		local dragStart = nil
@@ -3867,7 +4724,6 @@ return function(Config)
 						Window:Minimize()
 					end
 
-					-- Clamp to viewport so the button can't be lost off-screen
 					local vpSize = Camera.ViewportSize
 					local clampedX = math.clamp(targetPosition.X.Offset, 0, vpSize.X - MinButtonSize)
 					local clampedY = math.clamp(targetPosition.Y.Offset, 0, vpSize.Y - MinButtonSize)
@@ -3923,7 +4779,7 @@ return function(Config)
 			Parent = Dialog.Root,
 			ClipsDescendants = false,
 			ThemeTag = {
-				TextColor3 = "SubText", -- MD3 Body uses OnSurfaceVariant (SubText)
+				TextColor3 = "SubText",
 			},
 		})
 
@@ -3936,7 +4792,7 @@ return function(Config)
 		local dialogWidth = math.clamp(Content.TextBounds.X + 48, 300, math.max(300, Window.Size.X.Offset - 120))
 		Content.Size = UDim2.new(0, dialogWidth - 48, 0, 0)
 		Content.TextWrapped = true
-		
+
 		local dialogHeight = math.max(165, Content.TextBounds.Y + 150)
 		Dialog.Root.Size = UDim2.fromOffset(dialogWidth, dialogHeight)
 		Content.Size = UDim2.new(1, -48, 0, Content.TextBounds.Y)
@@ -3969,16 +4825,67 @@ return function(Config)
 	end
 
 	local TabModule = require(Components.Tab):Init(Window)
+
+	-- Collapsible Left Sidebar API (icon-only mode with hover tooltips)
+	function Window:SetSidebarCollapsed(Collapsed, InstantMove)
+		if IsTopTabs then
+			return
+		end
+		Collapsed = not not Collapsed
+		Window.SidebarCollapsed = Collapsed
+		Window.TabWidth = Collapsed and Window.CollapsedTabWidth or Window.ExpandedTabWidth
+		Window:HideTabTooltip()
+
+		local railW = GetSidebarTotalWidth(Window.TabWidth, Collapsed)
+		local tabFramePos = UDim2.new(0, Collapsed and 8 or 12, 0, 52)
+		local tabFrameSize = UDim2.new(0, Window.TabWidth, 1, -64)
+		local railSize = UDim2.new(0, railW, 1, -40)
+		local dividerPos = UDim2.new(0, railW, 0, 40)
+		local contentSize = UDim2.new(1, -(railW + 1), 1, -40)
+		local contentPos = UDim2.new(0, railW + 1, 0, 40)
+		local canvasSize = UDim2.new(1, -(railW + 24), 1, -40)
+		local canvasPos = UDim2.fromOffset(railW + 12, 40)
+
+		if InstantMove or Creator.IsReducedMotion() then
+			TabFrame.Position = tabFramePos
+			TabFrame.Size = tabFrameSize
+			if SidebarBackground then SidebarBackground.Size = railSize end
+			if SidebarDivider then SidebarDivider.Position = dividerPos end
+			ContentBackground.Size = contentSize
+			ContentBackground.Position = contentPos
+			Window.ContainerCanvas.Size = canvasSize
+			Window.ContainerCanvas.Position = canvasPos
+		else
+			local ease = Creator.Motion.Smooth
+			Creator.Tween(TabFrame, { Position = tabFramePos, Size = tabFrameSize }, ease)
+			if SidebarBackground then Creator.Tween(SidebarBackground, { Size = railSize }, ease) end
+			if SidebarDivider then Creator.Tween(SidebarDivider, { Position = dividerPos }, ease) end
+			Creator.Tween(ContentBackground, { Size = contentSize, Position = contentPos }, ease)
+			Creator.Tween(Window.ContainerCanvas, { Size = canvasSize, Position = canvasPos }, ease)
+		end
+
+		if Window.TitleBar and Window.TitleBar.UpdateSidebarToggleIcon then
+			Window.TitleBar:UpdateSidebarToggleIcon(Collapsed)
+		end
+
+		TabModule:SetSidebarCollapsed(Collapsed)
+	end
+
+	function Window:ToggleSidebar()
+		Window:SetSidebarCollapsed(not Window.SidebarCollapsed)
+	end
+
 	function Window:AddTab(TabConfig)
-		local Tab = TabModule:New(TabConfig.Title, TabConfig.Icon, Window.TabHolder, TabConfig)
+		local parentContainer = IsTopTabs and Window.TopTabButtonHolder or Window.TabHolder
+		local Tab = TabModule:New(TabConfig.Title, TabConfig.Icon, parentContainer, TabConfig)
 		if TabConfig.Badge then
 			Tab:AddBadge(TabConfig.Badge)
 		end
 		return Tab
 	end
 
-	function Window:SelectTab(Tab)
-		TabModule:SelectTab(Tab)
+	function Window:SelectTab(Tab, InstantSelect)
+		TabModule:SelectTab(Tab, InstantSelect)
 	end
 
 	return Window
@@ -4079,12 +4986,25 @@ Creator.Motion = {
 	Smooth = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Snappy = TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Spring = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	Entrance = TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Entrance = TweenInfo.new(0.30, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 }
 
+function Creator.IsReducedMotion()
+	local ok, lib = pcall(require, Root)
+	return ok and type(lib) == "table" and lib.ReducedMotion == true
+end
+
 function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
 	if not Object then
+		return nil
+	end
+	if Creator.IsReducedMotion() then
+		for prop, val in next, Properties do
+			pcall(function()
+				Object[prop] = val
+			end)
+		end
 		return nil
 	end
 	local Info
@@ -4102,6 +5022,180 @@ function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
 	local Tween = TweenService:Create(Object, Info, Properties)
 	Tween:Play()
 	return Tween
+end
+
+function Creator.GetLuminance(Color)
+	if typeof(Color) ~= "Color3" then
+		return 0
+	end
+	return 0.299 * Color.R + 0.587 * Color.G + 0.114 * Color.B
+end
+
+function Creator.IsLightTheme()
+	local bg = Creator.GetThemeProperty("ContentBackground")
+	return Creator.GetLuminance(bg) > 0.55
+end
+
+function Creator.MixColor(A, B, Alpha)
+	if typeof(A) ~= "Color3" then return B end
+	if typeof(B) ~= "Color3" then return A end
+	Alpha = math.clamp(Alpha or 0.5, 0, 1)
+	return Color3.new(
+		A.R + (B.R - A.R) * Alpha,
+		A.G + (B.G - A.G) * Alpha,
+		A.B + (B.B - A.B) * Alpha
+	)
+end
+
+-- Dynamic container ordering (supports Before, After, Index, LayoutOrder, MoveBefore, MoveAfter, SetOrder)
+Creator.OrderStep = 100
+Creator._ContainerOrders = setmetatable({}, { __mode = "k" })
+
+function Creator.ResolveOrderTarget(Target)
+	if typeof(Target) == "Instance" then
+		return Target
+	elseif type(Target) == "table" then
+		return Target.Root or Target.Frame or Target._OrderFrame
+	end
+	return nil
+end
+
+function Creator.GetOrderedChildren(Container)
+	local List = {}
+	if not Container then
+		return List
+	end
+	for _, Child in ipairs(Container:GetChildren()) do
+		if Child:IsA("GuiObject") and Child.LayoutOrder >= 0 and Child.Name ~= "TabFixedHeader" then
+			table.insert(List, Child)
+		end
+	end
+	table.sort(List, function(a, b)
+		if a.LayoutOrder ~= b.LayoutOrder then
+			return a.LayoutOrder < b.LayoutOrder
+		end
+		return tostring(a) < tostring(b)
+	end)
+	return List
+end
+
+function Creator.ReindexContainer(Container, OrderedList)
+	local List = OrderedList or Creator.GetOrderedChildren(Container)
+	for i, Child in ipairs(List) do
+		Child.LayoutOrder = i * Creator.OrderStep
+	end
+	Creator._ContainerOrders[Container] = #List * Creator.OrderStep
+	return List
+end
+
+function Creator.ApplyOrder(Container, GuiObject, Config)
+	if not Container or not GuiObject then
+		return
+	end
+	Config = type(Config) == "table" and Config or {}
+
+	-- Explicit numeric LayoutOrder takes priority if no relational placement was requested
+	if type(Config.LayoutOrder) == "number" and Config.Before == nil and Config.After == nil and Config.Index == nil then
+		GuiObject.LayoutOrder = Config.LayoutOrder
+		local currentMax = Creator._ContainerOrders[Container] or 0
+		if Config.LayoutOrder > currentMax then
+			Creator._ContainerOrders[Container] = Config.LayoutOrder
+		end
+		return
+	end
+
+	-- Collect existing ordered siblings excluding GuiObject
+	local Siblings = {}
+	for _, Child in ipairs(Container:GetChildren()) do
+		if Child:IsA("GuiObject") and Child ~= GuiObject and Child.LayoutOrder >= 0 and Child.Name ~= "TabFixedHeader" then
+			table.insert(Siblings, Child)
+		end
+	end
+	table.sort(Siblings, function(a, b)
+		if a.LayoutOrder ~= b.LayoutOrder then
+			return a.LayoutOrder < b.LayoutOrder
+		end
+		return tostring(a) < tostring(b)
+	end)
+
+	local InsertPos = #Siblings + 1
+
+	if Config.Before ~= nil then
+		local TargetGui = Creator.ResolveOrderTarget(Config.Before)
+		if TargetGui then
+			for i, Sib in ipairs(Siblings) do
+				if Sib == TargetGui then
+					InsertPos = i
+					break
+				end
+			end
+		end
+	elseif Config.After ~= nil then
+		local TargetGui = Creator.ResolveOrderTarget(Config.After)
+		if TargetGui then
+			for i, Sib in ipairs(Siblings) do
+				if Sib == TargetGui then
+					InsertPos = i + 1
+					break
+				end
+			end
+		end
+	elseif type(Config.Index) == "number" then
+		InsertPos = math.clamp(math.floor(Config.Index), 1, #Siblings + 1)
+	end
+
+	table.insert(Siblings, InsertPos, GuiObject)
+	Creator.ReindexContainer(Container, Siblings)
+end
+
+function Creator.AttachOrderMethods(Obj, GuiObject)
+	if type(Obj) ~= "table" or not GuiObject then
+		return Obj
+	end
+	Obj._OrderFrame = GuiObject
+
+	if not Obj.MoveBefore then
+		function Obj:MoveBefore(Target)
+			if GuiObject and GuiObject.Parent then
+				Creator.ApplyOrder(GuiObject.Parent, GuiObject, { Before = Target })
+			end
+			return Obj
+		end
+	end
+	if not Obj.MoveAfter then
+		function Obj:MoveAfter(Target)
+			if GuiObject and GuiObject.Parent then
+				Creator.ApplyOrder(GuiObject.Parent, GuiObject, { After = Target })
+			end
+			return Obj
+		end
+	end
+	if not Obj.SetOrder then
+		function Obj:SetOrder(OrderOrIndex, IsIndex)
+			if GuiObject and GuiObject.Parent then
+				if IsIndex then
+					Creator.ApplyOrder(GuiObject.Parent, GuiObject, { Index = OrderOrIndex })
+				else
+					GuiObject.LayoutOrder = OrderOrIndex
+				end
+			end
+			return Obj
+		end
+	end
+	if not Obj.GetOrder then
+		function Obj:GetOrder()
+			return GuiObject and GuiObject.LayoutOrder or 0
+		end
+	end
+	if not Obj.SetVisible then
+		function Obj:SetVisible(Visible)
+			if GuiObject then
+				GuiObject.Visible = not not Visible
+			end
+			return Obj
+		end
+	end
+	return Obj
 end
 
 function Creator.ResolveColor(Color)
@@ -4260,6 +5354,12 @@ function Creator.GetThemeProperty(Property)
 		return Color3.fromRGB(248, 113, 113)
 	elseif Property == "Warning" then
 		return Color3.fromRGB(245, 184, 61)
+	elseif Property == "TooltipBackground" then
+		return ThemeTable.DropdownHolder or ThemeTable.Dialog or Color3.fromRGB(26, 26, 33)
+	elseif Property == "TooltipBorder" then
+		return ThemeTable.DropdownBorder or ThemeTable.ElementBorder or Color3.fromRGB(70, 70, 84)
+	elseif Property == "TooltipText" then
+		return ThemeTable.Text or Color3.fromRGB(246, 246, 250)
 	end
 
 	return Themes["Dark"][Property]
@@ -4408,50 +5508,73 @@ function Element:New(Config)
 	Config.IconPosition = Config.IconPosition or "end"
 
 	local Variant = Config.Variant
-	local CustomBg = Creator.ResolveColor(Config.Color)
-	local IsPrimary = (Variant == "Primary" or Variant == "Accent")
-	local IsSemantic = (Variant == "Success" or Variant == "Danger")
-	local IsElevated = IsPrimary or IsSemantic
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+	local CustomColor = Creator.ResolveColor(Config.Color or Config.BackgroundColor)
+
+	-- Resolve semantic / custom button color cleanly (e.g. Danger = red Delete button, Success = green, Primary = Accent, or custom Color)
+	local SemanticColorKey = nil
+	if Variant == "Primary" or Variant == "Accent" then
+		SemanticColorKey = "Accent"
+	elseif Variant == "Success" then
+		SemanticColorKey = "Success"
+	elseif Variant == "Danger" then
+		SemanticColorKey = "Danger"
+	elseif Variant == "Warning" then
+		SemanticColorKey = "Warning"
+	end
+
+	local ResolvedSurfaceColor = CustomColor or (SemanticColorKey and Creator.GetThemeProperty(SemanticColorKey)) or nil
+	local IsSolid = Config.Solid == true
 
 	local CustomBaseAlpha = nil
-	if IsPrimary then
-		CustomBaseAlpha = 0.08
-	elseif IsSemantic then
-		CustomBaseAlpha = 0.22
-	elseif CustomBg then
-		CustomBaseAlpha = Config.BackgroundTransparency or 0.85
+	if ResolvedSurfaceColor then
+		if Config.BackgroundTransparency ~= nil then
+			CustomBaseAlpha = Config.BackgroundTransparency
+		elseif IsSolid then
+			CustomBaseAlpha = 0.08
+		else
+			-- Rich, distinct tinted surface (consistent with dark theme, never washed-out gray!)
+			CustomBaseAlpha = 0.80
+		end
 	end
 
-	-- Clean tonal cards with responsive hover color & border feedback
+	-- Compute auto-contrasting TitleColor when Solid = true and no explicit TitleColor was passed
+	local ResolvedTitleColor = Config.TitleColor
+	if not ResolvedTitleColor and IsSolid and ResolvedSurfaceColor then
+		ResolvedTitleColor = Creator.GetLuminance(ResolvedSurfaceColor) > 0.58
+			and Color3.fromRGB(18, 18, 22)
+			or Color3.fromRGB(255, 255, 255)
+	end
+
 	local ButtonFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
-		TitleColor = Config.TitleColor,
+		TitleColor = ResolvedTitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = (not ResolvedSurfaceColor) and SectionAccent or nil,
+		SurfaceColor = ResolvedSurfaceColor,
+		HoverTintColor = ResolvedSurfaceColor and (IsSolid and Color3.fromRGB(255, 255, 255) or Creator.MixColor(ResolvedSurfaceColor, Color3.fromRGB(255, 255, 255), 0.35)) or nil,
 		BaseTransparency = CustomBaseAlpha,
-		BaseStrokeTransparency = (IsElevated or CustomBg) and 0.72 or 0.72,
-		HoverStrokeTransparency = (IsElevated or CustomBg) and 0.32 or 0.36,
+		BaseStrokeTransparency = ResolvedSurfaceColor and (IsSolid and 0.35 or 0.48) or (SectionAccent and 0.56 or 0.62),
+		HoverStrokeTransparency = ResolvedSurfaceColor and 0.08 or (SectionAccent and 0.10 or 0.16),
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
 
-	local Corner = ButtonFrame.Frame:FindFirstChildOfClass("UICorner")
-	if Corner then
-		Corner.CornerRadius = UDim.new(0, 11)
-	end
-	if ButtonFrame.HoverOverlay then
-		local overlayCorner = ButtonFrame.HoverOverlay:FindFirstChildOfClass("UICorner")
-		if overlayCorner then
-			overlayCorner.CornerRadius = UDim.new(0, 11)
+	-- Keep semantic variant colors live on theme switches
+	if SemanticColorKey and not CustomColor then
+		Creator.AddThemeObject(ButtonFrame.Frame, {
+			BackgroundColor3 = SemanticColorKey,
+		})
+		Creator.AddThemeObject(ButtonFrame.Border, {
+			Color = SemanticColorKey,
+		})
+	elseif CustomColor then
+		ButtonFrame.Frame.BackgroundColor3 = CustomColor
+		ButtonFrame.Border.Color = CustomColor
+		if Creator.Registry[ButtonFrame.Border] then
+			Creator.Registry[ButtonFrame.Border].Properties.Color = nil
 		end
-	end
-
-	-- Perfectus clean tonal surfaces (neutral dark card + crisp white text + semantic icon accent)
-	if IsElevated then
-		Creator.OverrideTag(ButtonFrame.Frame, { BackgroundColor3 = "SubTabActive" })
-		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
-	elseif CustomBg then
-		if Creator.Registry[ButtonFrame.Frame] then
-			Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
-		end
-		ButtonFrame.Frame.BackgroundColor3 = CustomBg
-		ButtonFrame.Frame.BackgroundTransparency = CustomBaseAlpha
 	end
 
 	-- Clean, boxless icon (never renders an empty box if icon asset isn't found)
@@ -4459,12 +5582,14 @@ function Element:New(Config)
 	local IconValue = Config.Icon ~= false and (Config.Icon or DefaultIcon) or nil
 	local IconFrame = nil
 	local BaseIconPos = nil
+	local HasExplicitIconColor = Creator.ResolveColor(Config.IconColor) ~= nil
 
 	if IconValue then
 		local IconColor = Creator.ResolveColor(Config.IconColor)
-			or ((Variant == "Primary" or Variant == "Accent") and "Accent")
-			or (Variant == "Success" and "Success")
-			or (Variant == "Danger" and "Danger")
+			or (IsSolid and ResolvedTitleColor)
+			or CustomColor
+			or SemanticColorKey
+			or SectionAccent
 			or "SubText"
 
 		local IconObject = Icons.Image({
@@ -4473,9 +5598,9 @@ function Element:New(Config)
 			Colors = { IconColor },
 		})
 
-		-- Only attach if icon actually resolved to a real image asset
 		if IconObject and IconObject.IconFrame and IconObject.IconFrame.Image ~= "" then
 			IconFrame = IconObject.IconFrame
+			IconFrame.ZIndex = 4
 
 			if Config.IconPosition == "start" then
 				IconFrame.AnchorPoint = Vector2.new(0, 0.5)
@@ -4493,11 +5618,11 @@ function Element:New(Config)
 			IconFrame.Parent = ButtonFrame.Frame
 
 			Creator.AddSignal(ButtonFrame.Frame.MouseEnter, function()
-				local shiftX = Config.IconPosition == "start" and 0 or 2
+				local shiftX = Config.IconPosition == "start" and 0 or 3
 				Creator.Tween(IconFrame, {
 					Position = UDim2.new(BaseIconPos.X.Scale, BaseIconPos.X.Offset + shiftX, BaseIconPos.Y.Scale, BaseIconPos.Y.Offset),
 				}, Creator.Motion.Smooth)
-				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+				if not HasExplicitIconColor and not SemanticColorKey and not CustomColor and not SectionAccent then
 					Creator.OverrideTag(IconFrame, { ImageColor3 = "Text" })
 				end
 			end)
@@ -4506,7 +5631,7 @@ function Element:New(Config)
 				Creator.Tween(IconFrame, {
 					Position = BaseIconPos,
 				}, Creator.Motion.Smooth)
-				if not Creator.ResolveColor(Config.IconColor) and not Variant then
+				if not HasExplicitIconColor and not SemanticColorKey and not CustomColor and not SectionAccent then
 					Creator.OverrideTag(IconFrame, { ImageColor3 = "SubText" })
 				end
 			end)
@@ -4516,8 +5641,26 @@ function Element:New(Config)
 	end
 
 	function ButtonFrame:SetIconColor(Color)
+		HasExplicitIconColor = Creator.ResolveColor(Color) ~= nil
 		if IconFrame then
 			Creator.ApplyCustomColor(IconFrame, "ImageColor3", Color, "SubText")
+		end
+	end
+
+	function ButtonFrame:SetColor(Color)
+		local resolved = Creator.ResolveColor(Color)
+		if resolved then
+			if Creator.Registry[ButtonFrame.Frame] then
+				Creator.Registry[ButtonFrame.Frame].Properties.BackgroundColor3 = nil
+			end
+			if Creator.Registry[ButtonFrame.Border] then
+				Creator.Registry[ButtonFrame.Border].Properties.Color = nil
+			end
+			ButtonFrame.Frame.BackgroundColor3 = resolved
+			ButtonFrame.Border.Color = resolved
+			if IconFrame and not HasExplicitIconColor then
+				IconFrame.ImageColor3 = resolved
+			end
 		end
 	end
 
@@ -4571,15 +5714,24 @@ function Element:New(Idx, Config)
 
 	Colorpicker:SetHSVFromRGB(Colorpicker.Value)
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local ColorpickerFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
 
+	Colorpicker.Frame = ColorpickerFrame.Frame
 	Colorpicker.SetTitle = ColorpickerFrame.SetTitle
 	Colorpicker.SetDesc = ColorpickerFrame.SetDesc
 	Colorpicker.SetTitleColor = ColorpickerFrame.SetTitleColor
 	Colorpicker.SetDescColor = ColorpickerFrame.SetDescColor
+	Creator.AttachOrderMethods(Colorpicker, ColorpickerFrame.Frame)
 
 	local DisplayFrameColor = New("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -4600,6 +5752,7 @@ function Element:New(Idx, Config)
 		ImageTransparency = 0.45,
 		ScaleType = Enum.ScaleType.Tile,
 		TileSize = UDim2.fromOffset(40, 40),
+		ZIndex = 4,
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 8),
@@ -5078,18 +6231,20 @@ function Divider:New(Config)
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = self.Container,
-		LayoutOrder = 7,
+		LayoutOrder = 0,
 	}, {
 		New("Frame", {
 			Size = LineWidth,
 			Position = UDim2.new(0.5, 0, 0.5, 0),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundTransparency = 0.5,
+			BackgroundTransparency = 0.45,
 			ThemeTag = {
 				BackgroundColor3 = "TitleBarLine",
 			},
 		})
 	})
+
+	Creator.ApplyOrder(self.Container, DividerFrame, Config)
 
 	local DividerObj = {
 		Frame = DividerFrame,
@@ -5099,6 +6254,8 @@ function Divider:New(Config)
 	function DividerObj:Destroy()
 		DividerFrame:Destroy()
 	end
+
+	Creator.AttachOrderMethods(DividerObj, DividerFrame)
 
 	return DividerObj
 end
@@ -5192,6 +6349,7 @@ end
 
 function Element:New(Idx, Config)
 	local Library = self.Library
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
 
 	local Dropdown = {
 		Values = Config.Values or {},
@@ -5215,14 +6373,21 @@ function Element:New(Idx, Config)
 	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	DropdownFrame.LabelHolder.Size = UDim2.new(1, -(TriggerWidth + 28), 0, 0)
+	DropdownFrame.LabelHolder.Size = UDim2.new(1, -(TriggerWidth + 32), 0, 0)
 	DropdownFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Dropdown.Frame = DropdownFrame.Frame
 	Dropdown.SetTitle = DropdownFrame.SetTitle
 	Dropdown.SetDesc = DropdownFrame.SetDesc
 	Dropdown.SetTitleColor = DropdownFrame.SetTitleColor
 	Dropdown.SetDescColor = DropdownFrame.SetDescColor
+	Creator.AttachOrderMethods(Dropdown, DropdownFrame.Frame)
 
 	local DropdownDisplayIcon = New("ImageLabel", {
 		Name = "DropdownDisplayIcon",
@@ -5231,6 +6396,7 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
 		Visible = false,
+		ZIndex = 4,
 		ThemeTag = {
 			ImageColor3 = "SubText",
 		},
@@ -5249,6 +6415,7 @@ function Element:New(Idx, Config)
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
 		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 4,
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
@@ -5260,26 +6427,29 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -9, 0.5, 0),
 		BackgroundTransparency = 1,
+		ZIndex = 4,
 		ThemeTag = {
 			ImageColor3 = "SubText",
 		},
 	})
 
 	local DropdownInnerStroke = New("UIStroke", {
-		Transparency = 0.68,
+		Transparency = 0.56,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		ThemeTag = {
+		Color = SectionAccent or Color3.fromRGB(255, 255, 255),
+		ThemeTag = not SectionAccent and {
 			Color = "InElementBorder",
-		},
+		} or nil,
 	})
 
 	local DropdownInner = New("TextButton", {
 		Size = UDim2.fromOffset(TriggerWidth, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.90,
+		BackgroundTransparency = 0.88,
 		Parent = DropdownFrame.Frame,
 		Text = "",
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "DropdownFrame",
 		},
@@ -5294,20 +6464,20 @@ function Element:New(Idx, Config)
 	})
 
 	Creator.AddSignal(DropdownInner.MouseEnter, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.85 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.81 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseLeave, function()
 		if not Dropdown.Opened then
-			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
-			Creator.Tween(DropdownInnerStroke, { Transparency = 0.68 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.88 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInnerStroke, { Transparency = 0.56 }, Creator.Motion.Fast)
 		end
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Down, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.77 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Up, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
 	end)
 
 	local DropdownListLayout = New("UIListLayout", {
@@ -5315,28 +6485,42 @@ function Element:New(Idx, Config)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
 
+	-- Zero top/bottom internal padding so outer 6px top & 6px bottom margins stay 100% symmetrical!
+	local DropdownScrollPadding = New("UIPadding", {
+		PaddingRight = UDim.new(0, 0),
+		PaddingTop = UDim.new(0, 0),
+		PaddingBottom = UDim.new(0, 0),
+	})
+
 	local DropdownScrollFrame = New("ScrollingFrame", {
-		Size = UDim2.new(1, -10, 1, -12),
-		Position = UDim2.fromOffset(5, 6),
+		Size = UDim2.new(1, -12, 1, -12),
+		Position = UDim2.fromOffset(6, 6),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		BottomImage = "rbxassetid://6889812791",
 		MidImage = "rbxassetid://6889812721",
 		TopImage = "rbxassetid://6276641225",
 		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
-		ScrollBarImageTransparency = 0.85,
-		ScrollBarThickness = 3,
+		ScrollBarImageTransparency = 1, -- Hidden until actually scrollable & fully open (zero scrollbar flash!)
+		ScrollBarThickness = 0,
+		ScrollingEnabled = false,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromScale(0, 0),
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ZIndex = 22,
 	}, {
 		DropdownListLayout,
-		New("UIPadding", {
-			PaddingRight = UDim.new(0, 4),
-			PaddingTop = UDim.new(0, 2),
-			PaddingBottom = UDim.new(0, 6),
-		}),
+		DropdownScrollPadding,
+	})
+
+	local DropdownHolderStroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Thickness = 1,
+		Transparency = 0.42,
+		Color = SectionAccent or Color3.fromRGB(255, 255, 255),
+		ThemeTag = not SectionAccent and {
+			Color = "DropdownBorder",
+		} or nil,
 	})
 
 	-- Clipped content card (prevents ANY item/hover/focus overflow outside bounds!)
@@ -5352,14 +6536,7 @@ function Element:New(Idx, Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 12),
 		}),
-		New("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Thickness = 1,
-			Transparency = 0.5,
-			ThemeTag = {
-				Color = "DropdownBorder",
-			},
-		}),
+		DropdownHolderStroke,
 	})
 
 	-- Soft drop shadow kept OUTSIDE the clipped content card so shadow stays visible while content stays strictly clipped
@@ -5391,6 +6568,7 @@ function Element:New(Idx, Config)
 
 	local TopContentY = 6
 	local SearchBox
+	local TopHeaderFrames = {}
 
 	if SearchEnabled then
 		local SearchIcon = New("ImageLabel", {
@@ -5426,17 +6604,17 @@ function Element:New(Idx, Config)
 		})
 
 		local SearchStroke = New("UIStroke", {
-			Transparency = 0.72,
+			Transparency = 0.65,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			ThemeTag = {
 				Color = "InElementBorder",
 			},
 		})
 
-		New("Frame", {
-			Size = UDim2.new(1, -14, 0, 30),
-			Position = UDim2.fromOffset(7, TopContentY),
-			BackgroundTransparency = 0.91,
+		local SearchFrame = New("Frame", {
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, TopContentY),
+			BackgroundTransparency = 0.90,
 			ClipsDescendants = true,
 			ZIndex = 23,
 			Parent = DropdownHolderFrame,
@@ -5451,29 +6629,35 @@ function Element:New(Idx, Config)
 			SearchIcon,
 			SearchBox,
 		})
+		table.insert(TopHeaderFrames, SearchFrame)
 
 		Creator.AddSignal(SearchBox.Focused, function()
-			Creator.OverrideTag(SearchStroke, { Color = "Accent" })
-			Creator.Tween(SearchStroke, { Transparency = 0.35 }, Creator.Motion.Fast)
+			if SectionAccent then
+				SearchStroke.Color = SectionAccent
+			else
+				Creator.OverrideTag(SearchStroke, { Color = "Accent" })
+			end
+			Creator.Tween(SearchStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(SearchBox.FocusLost, function()
 			Creator.OverrideTag(SearchStroke, { Color = "InElementBorder" })
-			Creator.Tween(SearchStroke, { Transparency = 0.72 }, Creator.Motion.Fast)
+			Creator.Tween(SearchStroke, { Transparency = 0.65 }, Creator.Motion.Fast)
 		end)
 
-		TopContentY = TopContentY + 37
+		TopContentY = TopContentY + 36
 	end
 
 	-- Select All / Deselect All Action Bar (borderless soft tonal pills, pinned at top of Multi dropdowns)
 	if ShowSelectActions then
 		local ActionsHolder = New("Frame", {
 			Name = "SelectActionsBar",
-			Size = UDim2.new(1, -14, 0, 30),
-			Position = UDim2.fromOffset(7, TopContentY),
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, TopContentY),
 			BackgroundTransparency = 1,
 			ZIndex = 23,
 			Parent = DropdownHolderFrame,
 		})
+		table.insert(TopHeaderFrames, ActionsHolder)
 
 		local function MakeActionPill(Name, LabelText, IconName, ThemeColorKey, PosXScale, PosXOffset, OnClick)
 			local IconObj = Icons.Image({
@@ -5500,7 +6684,7 @@ function Element:New(Idx, Config)
 				Name = Name,
 				Size = UDim2.new(0.5, -3, 1, 0),
 				Position = UDim2.new(PosXScale, PosXOffset, 0, 0),
-				BackgroundTransparency = 0.85,
+				BackgroundTransparency = 0.84,
 				Text = "",
 				ZIndex = 24,
 				Parent = ActionsHolder,
@@ -5522,16 +6706,16 @@ function Element:New(Idx, Config)
 			})
 
 			Creator.AddSignal(PillBtn.MouseEnter, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.76 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.72 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseLeave, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.85 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.84 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Down, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.68 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.62 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Up, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.76 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.72 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
 
@@ -5548,11 +6732,13 @@ function Element:New(Idx, Config)
 		TopContentY = TopContentY + 36
 	end
 
-	DropdownScrollFrame.Position = UDim2.fromOffset(5, TopContentY)
-	DropdownScrollFrame.Size = UDim2.new(1, -10, 1, -(TopContentY + 6))
+	DropdownScrollFrame.Position = UDim2.fromOffset(6, TopContentY)
+	DropdownScrollFrame.Size = UDim2.new(1, -12, 1, -(TopContentY + 6))
 
 	local ListSizeX = 190
 	local VisibleCount = 0
+	local NeedsScroll = false
+	local IsAnimatingOpenClose = false
 
 	local function GetViewportSize()
 		local cam = workspace.CurrentCamera or Camera
@@ -5561,6 +6747,20 @@ function Element:New(Idx, Config)
 
 	local OpenedAbove = false
 
+	local function SyncScrollBarState()
+		if NeedsScroll and Dropdown.Opened and not IsAnimatingOpenClose then
+			DropdownScrollFrame.ScrollingEnabled = true
+			DropdownScrollFrame.ScrollBarThickness = 3
+			DropdownScrollPadding.PaddingRight = UDim.new(0, 6)
+			Creator.Tween(DropdownScrollFrame, { ScrollBarImageTransparency = 0.78 }, Creator.Motion.Fast)
+		else
+			DropdownScrollFrame.ScrollingEnabled = false
+			DropdownScrollFrame.ScrollBarThickness = 0
+			DropdownScrollFrame.ScrollBarImageTransparency = 1
+			DropdownScrollPadding.PaddingRight = UDim.new(0, 0)
+		end
+	end
+
 	local function RecalculateListPosition()
 		local vp = GetViewportSize()
 		local innerPos = DropdownInner.AbsolutePosition
@@ -5568,11 +6768,9 @@ function Element:New(Idx, Config)
 		local menuW = DropdownHolderCanvas.Size.X.Offset
 		local menuH = DropdownHolderCanvas.Size.Y.Offset
 
-		-- Align right edges with the trigger button when menu is wider, clamp inside screen bounds
 		local targetX = innerPos.X + innerSize.X - menuW
 		targetX = math.clamp(targetX, 8, math.max(8, vp.X - menuW - 8))
 
-		-- Prefer opening directly below the trigger; flip above if not enough space below
 		local belowY = innerPos.Y + innerSize.Y + 6
 		local aboveY = innerPos.Y - menuH - 6
 		local targetY = belowY
@@ -5595,18 +6793,30 @@ function Element:New(Idx, Config)
 		local maxW = Config.MaxWidth or math.min(340, math.max(minW, vp.X - 24))
 		local clampedW = math.clamp(ListSizeX, minW, maxW)
 
-		local maxListHeight = Config.MaxHeight or math.min(264, math.max(136, math.floor(vp.Y * 0.44)))
-		local contentH = math.max(36, DropdownListLayout.AbsoluteContentSize.Y + 12)
-		local listAreaH = math.min(contentH, maxListHeight)
-		local totalH = TopContentY + listAreaH + 8
-		totalH = math.min(totalH, math.max(124, vp.Y - 24))
+		local maxListHeight = Config.MaxHeight or math.min(264, math.max(132, math.floor(vp.Y * 0.44)))
+		-- Exact item stack height (no inflated extra bottom gap!)
+		local rawContentH = math.max(32, DropdownListLayout.AbsoluteContentSize.Y)
+		local listAreaH = math.min(rawContentH, maxListHeight)
+		local totalH = TopContentY + listAreaH + 6
+		local maxAllowedH = math.max(120, vp.Y - 24)
+		if totalH > maxAllowedH then
+			totalH = maxAllowedH
+			listAreaH = math.max(32, totalH - TopContentY - 6)
+		end
 
+		NeedsScroll = rawContentH > (listAreaH + 1)
+		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, NeedsScroll and rawContentH or 0)
 		DropdownHolderCanvas.Size = UDim2.fromOffset(clampedW, totalH)
+
+		if not IsAnimatingOpenClose then
+			SyncScrollBarState()
+		end
 		RecalculateListPosition()
 	end
 
 	local function RecalculateCanvasSize()
-		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, DropdownListLayout.AbsoluteContentSize.Y + 4)
+		local rawContentH = math.max(0, DropdownListLayout.AbsoluteContentSize.Y)
+		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, NeedsScroll and rawContentH or 0)
 	end
 
 	RecalculateListSize()
@@ -5617,8 +6827,8 @@ function Element:New(Idx, Config)
 		end
 	end)
 	Creator.AddSignal(DropdownListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-		RecalculateCanvasSize()
 		RecalculateListSize()
+		RecalculateCanvasSize()
 	end)
 
 	Creator.AddSignal(DropdownInner.MouseButton1Click, function()
@@ -5637,7 +6847,6 @@ function Element:New(Idx, Config)
 		then
 			local pos = Input.Position
 			local clickX, clickY = pos.X, pos.Y
-			-- Check both the menu card and the trigger button so clicking trigger toggles cleanly
 			local mPos, mSize = DropdownHolderFrame.AbsolutePosition, DropdownHolderFrame.AbsoluteSize
 			local tPos, tSize = DropdownInner.AbsolutePosition, DropdownInner.AbsoluteSize
 
@@ -5662,7 +6871,8 @@ function Element:New(Idx, Config)
 
 	function Dropdown:Open()
 		OpenToken = OpenToken + 1
-		-- Close other open dropdown menus cleanly
+		local myToken = OpenToken
+
 		for _, otherDrop in next, Library._OpenDropdowns or {} do
 			if otherDrop and otherDrop ~= Dropdown and otherDrop.Opened then
 				otherDrop:Close()
@@ -5670,26 +6880,59 @@ function Element:New(Idx, Config)
 		end
 
 		Dropdown.Opened = true
+		IsAnimatingOpenClose = true
+
 		if ScrollFrame then
 			ScrollFrame.ScrollingEnabled = false
 		end
-		RecalculateCanvasSize()
-		RecalculateListSize()
 
+		-- Guarantee scrollbar is completely hidden while opening so it NEVER flashes on short dropdowns
+		DropdownScrollFrame.ScrollingEnabled = false
+		DropdownScrollFrame.ScrollBarThickness = 0
+		DropdownScrollFrame.ScrollBarImageTransparency = 1
+		DropdownScrollFrame.Visible = true
+		for _, hdr in ipairs(TopHeaderFrames) do
+			hdr.Visible = true
+		end
+
+		RecalculateListSize()
 		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
 
-		-- Zero-jitter height expand from trigger edge (no UIScale!)
+		-- Zero-jitter height expand from trigger edge with clean fade-in (no UIScale, no border flash)
 		DropdownHolderFrame.AnchorPoint = OpenedAbove and Vector2.new(0, 1) or Vector2.new(0, 0)
 		DropdownHolderFrame.Position = OpenedAbove and UDim2.fromScale(0, 1) or UDim2.fromScale(0, 0)
-		DropdownHolderFrame.Size = UDim2.new(1, 0, 0, 14)
+		DropdownHolderFrame.Size = UDim2.new(1, 0, 0, 10)
+		DropdownHolderFrame.BackgroundTransparency = 0.25
+		DropdownHolderStroke.Transparency = 1
 		DropdownShadow.ImageTransparency = 1
 		DropdownHolderCanvas.Visible = true
 
-		Creator.Tween(DropdownHolderFrame, { Size = UDim2.fromScale(1, 1) }, Creator.Motion.Smooth)
-		Creator.Tween(DropdownShadow, { ImageTransparency = 0.25 }, Creator.Motion.Smooth)
+		local openTween = Creator.Tween(DropdownHolderFrame, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0,
+		}, Creator.Motion.Snappy)
+		Creator.Tween(DropdownHolderStroke, { Transparency = 0.42 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 0.28 }, Creator.Motion.Smooth)
 		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
-		Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
+		if SectionAccent then
+			DropdownInnerStroke.Color = SectionAccent
+		else
+			Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
+		end
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.12 }, Creator.Motion.Fast)
+
+		local function finishOpen()
+			if myToken == OpenToken and Dropdown.Opened then
+				IsAnimatingOpenClose = false
+				SyncScrollBarState()
+			end
+		end
+
+		if openTween then
+			openTween.Completed:Connect(finishOpen)
+		else
+			finishOpen()
+		end
 	end
 
 	function Dropdown:Close()
@@ -5698,27 +6941,61 @@ function Element:New(Idx, Config)
 		local myToken = OpenToken
 
 		Dropdown.Opened = false
+		IsAnimatingOpenClose = true
+
 		if ScrollFrame then
 			ScrollFrame.ScrollingEnabled = true
 		end
 
-		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
-		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.68 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
+		-- Hide scrollbar IMMEDIATELY before shrinking height so it never flashes during close
+		DropdownScrollFrame.ScrollingEnabled = false
+		DropdownScrollFrame.ScrollBarThickness = 0
+		DropdownScrollFrame.ScrollBarImageTransparency = 1
 
-		local closeTween = Creator.Tween(DropdownHolderFrame, { Size = UDim2.new(1, 0, 0, 0) }, Creator.Motion.Exit)
-		if closeTween then
-			closeTween.Completed:Connect(function()
-				if myToken == OpenToken and not Dropdown.Opened then
-					DropdownHolderCanvas.Visible = false
-					DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
-				end
-			end)
+		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
+		if SectionAccent then
+			DropdownInnerStroke.Color = SectionAccent
 		else
-			DropdownHolderCanvas.Visible = false
-			DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
+			Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
+		end
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.56 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.88 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+
+		-- Fade stroke & background out BEFORE height hits 0 so ZERO leftover horizontal line ever renders!
+		Creator.Tween(DropdownHolderStroke, { Transparency = 1 }, TweenInfo.new(0.08, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		local closeTween = Creator.Tween(DropdownHolderFrame, {
+			Size = UDim2.new(1, 0, 0, 6),
+			BackgroundTransparency = 1,
+		}, TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+
+		task.delay(0.05, function()
+			if myToken == OpenToken and not Dropdown.Opened then
+				DropdownScrollFrame.Visible = false
+				for _, hdr in ipairs(TopHeaderFrames) do
+					hdr.Visible = false
+				end
+			end
+		end)
+
+		local function finishClose()
+			if myToken == OpenToken and not Dropdown.Opened then
+				IsAnimatingOpenClose = false
+				DropdownHolderCanvas.Visible = false
+				DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
+				DropdownHolderFrame.BackgroundTransparency = 0
+				DropdownHolderStroke.Transparency = 0.42
+				DropdownScrollFrame.Visible = true
+				for _, hdr in ipairs(TopHeaderFrames) do
+					hdr.Visible = true
+				end
+			end
+		end
+
+		if closeTween then
+			closeTween.Completed:Connect(finishClose)
+		else
+			finishClose()
 		end
 
 		if SearchEnabled and SearchBox then
@@ -5769,7 +7046,7 @@ function Element:New(Idx, Config)
 		local HasDisplayIcon = IconOption and ApplyIconToImageLabel(DropdownDisplayIcon, IconOption.Icon) or false
 		if HasDisplayIcon then
 			DropdownDisplayIcon.Visible = true
-			Creator.ApplyCustomColor(DropdownDisplayIcon, "ImageColor3", IconOption.IconColor or IconOption.Color, "Accent")
+			Creator.ApplyCustomColor(DropdownDisplayIcon, "ImageColor3", IconOption.IconColor or IconOption.Color or SectionAccent, "Accent")
 			DropdownDisplay.Position = UDim2.new(0, 29, 0.5, 0)
 			DropdownDisplay.Size = UDim2.new(1, -50, 0, 16)
 		else
@@ -5880,7 +7157,7 @@ function Element:New(Idx, Config)
 				local CheckIcon = Icons.Image({
 					Icon = "check",
 					Size = UDim2.fromOffset(13, 13),
-					Colors = { "Accent" },
+					Colors = { SectionAccent or "Accent" },
 				})
 				ButtonSelector = CheckIcon.IconFrame
 				ButtonSelector.Name = "ButtonSelector"
@@ -5919,7 +7196,7 @@ function Element:New(Idx, Config)
 				})
 
 				Button = New("TextButton", {
-					Size = UDim2.new(1, -2, 0, 32),
+					Size = UDim2.new(1, 0, 0, 32),
 					BackgroundTransparency = 1,
 					ClipsDescendants = true,
 					LayoutOrder = CurrentCount,
@@ -5939,18 +7216,18 @@ function Element:New(Idx, Config)
 
 				Creator.AddSignal(Button.MouseEnter, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
+					SetBackTransparency(CurrentTable.Selected and 0.84 or 0.89)
 				end)
 				Creator.AddSignal(Button.MouseLeave, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.90 or 1)
+					SetBackTransparency(CurrentTable.Selected and 0.89 or 1)
 				end)
 				Creator.AddSignal(Button.MouseButton1Down, function()
-					SetBackTransparency(0.95)
+					SetBackTransparency(0.80)
 				end)
 				Creator.AddSignal(Button.MouseButton1Up, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
+					SetBackTransparency(CurrentTable.Selected and 0.84 or 0.89)
 				end)
 
 				Creator.AddSignal(Button.MouseButton1Click, function()
@@ -5996,7 +7273,6 @@ function Element:New(Idx, Config)
 				Dropdown.ButtonPool[CurrentCount] = Cache
 			end
 
-			-- Apply option icon & custom colors
 			local HasItemIcon = ApplyIconToImageLabel(OptionIcon, Option.Icon)
 			if HasItemIcon then
 				ButtonLabel.Position = UDim2.fromOffset(50, 0)
@@ -6017,14 +7293,16 @@ function Element:New(Idx, Config)
 				local CurrentValue = Table.Value
 				if Dropdown.Multi then
 					Table.Selected = Dropdown.Value[CurrentValue] == true
-					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
+					Cache.SetBackTransparency(Table.Selected and 0.89 or 1)
 				else
 					Table.Selected = (Dropdown.Value == CurrentValue)
-					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
+					Cache.SetBackTransparency(Table.Selected and 0.89 or 1)
 				end
 
 				if Table.Option.Color then
 					Creator.ApplyCustomColor(Cache.Label, "TextColor3", Table.Option.Color, "Text")
+				elseif Table.Selected and SectionAccent then
+					Creator.ApplyCustomColor(Cache.Label, "TextColor3", SectionAccent, "Accent")
 				else
 					Creator.ApplyCustomColor(Cache.Label, "TextColor3", nil, Table.Selected and "Accent" or "Text")
 				end
@@ -6032,6 +7310,8 @@ function Element:New(Idx, Config)
 				if Cache.OptionIcon and Cache.OptionIcon.Visible then
 					if Table.Option.IconColor then
 						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", Table.Option.IconColor, "SubText")
+					elseif Table.Selected and SectionAccent then
+						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", SectionAccent, "Accent")
 					else
 						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", nil, Table.Selected and "Accent" or "SubText")
 					end
@@ -6058,8 +7338,8 @@ function Element:New(Idx, Config)
 		end
 
 		Dropdown:Display()
-		RecalculateCanvasSize()
 		RecalculateListSize()
+		RecalculateCanvasSize()
 	end
 
 	function Dropdown:ApplySearch()
@@ -6109,8 +7389,8 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		RecalculateCanvasSize()
 		RecalculateListSize()
+		RecalculateCanvasSize()
 	end
 
 	function Dropdown:SetValues(NewValues)
@@ -6132,7 +7412,6 @@ function Element:New(Idx, Config)
 
 			if type(Val) == "table" then
 				for Key, State in next, Val do
-					-- Support both set-style ({ ["A"] = true }) and array-style ({ "A", "B" })
 					if type(Key) == "number" and State ~= nil then
 						if Dropdown.OptionByValue[State] then
 							nTable[State] = true
@@ -6173,7 +7452,6 @@ function Element:New(Idx, Config)
 
 	Dropdown:BuildDropdownList()
 
-	-- Apply initial defaults cleanly for both flat and rich option tables
 	local Defaults = {}
 
 	if type(Config.Default) == "string" then
@@ -6232,6 +7510,8 @@ function Element:New(Idx, Config)
 	assert(Config.Title, "Input - Missing Title")
 	Config.Callback = Config.Callback or function() end
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Input = {
 		Value = Config.Default or "",
 		Numeric = Config.Numeric or false,
@@ -6246,19 +7526,27 @@ function Element:New(Idx, Config)
 	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	InputFrame.LabelHolder.Size = UDim2.new(1, -(BoxWidth + 28), 0, 0)
+	InputFrame.LabelHolder.Size = UDim2.new(1, -(BoxWidth + 32), 0, 0)
 	InputFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Input.Frame = InputFrame.Frame
 	Input.SetTitle = InputFrame.SetTitle
 	Input.SetDesc = InputFrame.SetDesc
 	Input.SetTitleColor = InputFrame.SetTitleColor
 	Input.SetDescColor = InputFrame.SetDescColor
+	Creator.AttachOrderMethods(Input, InputFrame.Frame)
 
 	local Textbox = require(Components.Textbox)(InputFrame.Frame, true)
 	Textbox.Frame.Position = UDim2.new(1, -10, 0.5, 0)
 	Textbox.Frame.AnchorPoint = Vector2.new(1, 0.5)
 	Textbox.Frame.Size = UDim2.fromOffset(BoxWidth, 30)
+	Textbox.Frame.ZIndex = 4
 	Textbox.Input.Text = Config.Default or ""
 	Textbox.Input.PlaceholderText = Config.Placeholder or ""
 
@@ -6335,6 +7623,8 @@ function Element:New(Idx, Config)
 	assert(Config.Title, "KeyBind - Missing Title")
 	assert(Config.Default, "KeyBind - Missing default value.")
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Keybind = {
 		Value = Config.Default,
 		Toggled = false,
@@ -6349,12 +7639,19 @@ function Element:New(Idx, Config)
 	local KeybindFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
 
+	Keybind.Frame = KeybindFrame.Frame
 	Keybind.SetTitle = KeybindFrame.SetTitle
 	Keybind.SetDesc = KeybindFrame.SetDesc
 	Keybind.SetTitleColor = KeybindFrame.SetTitleColor
 	Keybind.SetDescColor = KeybindFrame.SetDescColor
+	Creator.AttachOrderMethods(Keybind, KeybindFrame.Frame)
 
 	local KeybindDisplayLabel = New("TextLabel", {
 		FontFace = Creator.Font(Enum.FontWeight.Bold),
@@ -6377,9 +7674,10 @@ function Element:New(Idx, Config)
 		Size = UDim2.fromOffset(0, 30),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.9,
+		BackgroundTransparency = 0.88,
 		Parent = KeybindFrame.Frame,
 		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "Keybind",
 		},
@@ -6551,12 +7849,19 @@ function Paragraph:New(Config)
 
 	local Justify = JustifyMap[Config.Justify] or JustifyMap.Left
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local ParagraphObj = require(Components.Element)(Config.Title, Config.Content, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		ContentColor = Config.ContentColor or Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	ParagraphObj.Frame.BackgroundTransparency = Config.BackgroundTransparency or 0.945
-	ParagraphObj.Border.Transparency = 0.5
+	ParagraphObj.Frame.BackgroundTransparency = Config.BackgroundTransparency or Creator.GetThemeProperty("ElementTransparency") or 0.905
+	ParagraphObj.Border.Transparency = SectionAccent and 0.52 or 0.56
 	ParagraphObj.TitleLabel.TextXAlignment = Justify
 	ParagraphObj.DescLabel.TextXAlignment = Justify
 
@@ -6595,6 +7900,8 @@ function Element:New(Idx, Config)
 	assert(Config.Max, "Slider - Missing maximum value.")
 	assert(Config.Rounding, "Slider - Missing rounding value.")
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Slider = {
 		Value = nil,
 		Min = Config.Min,
@@ -6605,21 +7912,29 @@ function Element:New(Idx, Config)
 	}
 
 	local Dragging = false
+	local HoveringTrack = false
 
 	local IsInRow = (self.Type == "Row")
-	local RailMaxWidth = IsInRow and 90 or 150
+	local RailMaxWidth = IsInRow and 90 or 154
 
 	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + 46), 0, 0)
+	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + 52), 0, 0)
 	SliderFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Slider.Frame = SliderFrame.Frame
 	Slider.SetTitle = SliderFrame.SetTitle
 	Slider.SetDesc = SliderFrame.SetDesc
 	Slider.SetTitleColor = SliderFrame.SetTitleColor
 	Slider.SetDescColor = SliderFrame.SetDescColor
+	Creator.AttachOrderMethods(Slider, SliderFrame.Frame)
 
 	local SoccerBallLabel = New("ImageLabel", {
 		Image = "rbxassetid://4642432897",
@@ -6628,14 +7943,15 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		BackgroundTransparency = 1,
 		Visible = false,
-		ZIndex = 5,
+		ZIndex = 8,
 	})
 
 	local SliderDot = New("Frame", {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.new(0, 0, 0.5, 0),
 		Size = UDim2.fromOffset(14, 14),
-		BackgroundColor3 = Color3.new(1, 1, 1),
+		BackgroundColor3 = SectionAccent or Color3.new(1, 1, 1),
+		ZIndex = 7,
 	}, {
 		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 		New("UIStroke", {
@@ -6648,36 +7964,71 @@ function Element:New(Idx, Config)
 
 	Creator.AddThemeObject(SliderDot, {
 		BackgroundColor3 = function(GetTheme)
-			local isBrasil = (Library.Theme == "Brasil")
+			local isBrasil = (Library.Theme == "Brasil") and (SectionAccent == nil)
 			SoccerBallLabel.Visible = isBrasil
 			SliderDot.BackgroundTransparency = isBrasil and 1 or 0
 			SliderDot.Size = isBrasil and UDim2.fromOffset(22, 22) or UDim2.fromOffset(14, 14)
-			SliderDot.BackgroundColor3 = GetTheme("Accent")
+			SliderDot.BackgroundColor3 = SectionAccent or GetTheme("Accent")
 		end,
+	})
+
+	-- Translucent ghost hover preview (bar extension + subtle ghost endpoint marker!)
+	local SliderGhostFill = New("Frame", {
+		Name = "GhostFill",
+		Size = UDim2.fromScale(0, 1),
+		Position = UDim2.fromScale(0, 0),
+		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+		ThemeTag = not SectionAccent and {
+			BackgroundColor3 = "Accent",
+		} or nil,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+	})
+
+	local SliderGhostDot = New("Frame", {
+		Name = "GhostDot",
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.fromOffset(10, 10),
+		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		ThemeTag = not SectionAccent and {
+			BackgroundColor3 = "Accent",
+		} or nil,
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(1, 0) }),
 	})
 
 	local SliderHitbox = New("TextButton", {
 		BackgroundTransparency = 1,
 		Text = "",
-		Size = UDim2.new(1, 0, 1, 20),
-		Position = UDim2.fromOffset(0, -10),
+		Size = UDim2.new(1, 14, 1, 24),
+		Position = UDim2.fromOffset(-7, -12),
 		AutoButtonColor = false,
+		ZIndex = 9,
 	})
 
 	local SliderRail = New("Frame", {
 		BackgroundTransparency = 1,
 		Position = UDim2.fromOffset(7, 0),
 		Size = UDim2.new(1, -14, 1, 0),
+		ZIndex = 6,
 	}, {
+		SliderGhostDot,
 		SliderDot,
 		SliderHitbox,
 	})
 
 	local SliderFill = New("Frame", {
 		Size = UDim2.new(0, 0, 1, 0),
-		ThemeTag = {
+		BackgroundColor3 = SectionAccent or Color3.fromRGB(255, 255, 255),
+		ZIndex = 5,
+		ThemeTag = not SectionAccent and {
 			BackgroundColor3 = "Accent",
-		},
+		} or nil,
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
@@ -6693,20 +8044,22 @@ function Element:New(Idx, Config)
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0, 100, 0, 14),
-		Position = UDim2.new(0, -4, 0.5, 0),
+		Position = UDim2.new(0, -6, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		ClearTextOnFocus = false,
+		ZIndex = 5,
 		ThemeTag = {
 			TextColor3 = "SubText",
 		},
 	})
 
 	local SliderInner = New("Frame", {
-		Size = UDim2.new(1, 0, 0, 4),
+		Size = UDim2.new(1, 0, 0, 5),
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		BackgroundTransparency = 0,
 		Parent = SliderFrame.Frame,
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "SliderRail",
 		},
@@ -6718,9 +8071,78 @@ function Element:New(Idx, Config)
 			MaxSize = Vector2.new(RailMaxWidth, math.huge),
 		}),
 		SliderDisplay,
+		SliderGhostFill,
 		SliderFill,
 		SliderRail,
 	})
+
+	local function HideGhostPreview()
+		HoveringTrack = false
+		Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+		if not Dragging and Slider.Value ~= nil then
+			SliderDisplay.Text = tostring(Slider.Value)
+			SliderDisplay.TextTransparency = 0
+		end
+	end
+
+	local function UpdateGhostPreview(MouseX)
+		if Dragging or SliderRail.AbsoluteSize.X <= 0 or Slider.Value == nil then
+			return
+		end
+		local rawScale = math.clamp((MouseX - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+		local range = Slider.Max - Slider.Min
+		if range == 0 then
+			return
+		end
+		local hoverVal = Library:Round(Slider.Min + (range * rawScale), Slider.Rounding)
+		local hoverScale = math.clamp((hoverVal - Slider.Min) / range, 0, 1)
+		local curScale = math.clamp((Slider.Value - Slider.Min) / range, 0, 1)
+
+		-- Preview the unfilled extension ahead of the current fill bar with a translucent ghost bar!
+		if hoverScale > curScale + 0.005 then
+			SliderGhostFill.Position = UDim2.fromScale(curScale, 0)
+			SliderGhostFill.Size = UDim2.fromScale(hoverScale - curScale, 1)
+			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 0.58 }, Creator.Motion.Fast)
+
+			SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
+			Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.52 }, Creator.Motion.Fast)
+
+			SliderDisplay.Text = tostring(hoverVal)
+			SliderDisplay.TextTransparency = 0.35
+		else
+			Creator.Tween(SliderGhostFill, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+			if math.abs(hoverScale - curScale) > 0.02 then
+				SliderGhostDot.Position = UDim2.new(hoverScale, 0, 0.5, 0)
+				Creator.Tween(SliderGhostDot, { BackgroundTransparency = 0.62 }, Creator.Motion.Fast)
+				SliderDisplay.Text = tostring(hoverVal)
+				SliderDisplay.TextTransparency = 0.35
+			else
+				Creator.Tween(SliderGhostDot, { BackgroundTransparency = 1 }, Creator.Motion.Fast)
+				SliderDisplay.Text = tostring(Slider.Value)
+				SliderDisplay.TextTransparency = 0
+			end
+		end
+	end
+
+	Creator.AddSignal(SliderHitbox.MouseEnter, function()
+		HoveringTrack = true
+		if Library.Theme ~= "Brasil" or SectionAccent then
+			Creator.Tween(SliderDot, { Size = UDim2.fromOffset(16, 16) }, Creator.Motion.Fast)
+		end
+	end)
+
+	Creator.AddSignal(SliderHitbox.MouseMoved, function(x)
+		HoveringTrack = true
+		UpdateGhostPreview(x)
+	end)
+
+	Creator.AddSignal(SliderHitbox.MouseLeave, function()
+		HideGhostPreview()
+		if not Dragging and (Library.Theme ~= "Brasil" or SectionAccent) then
+			Creator.Tween(SliderDot, { Size = UDim2.fromOffset(14, 14) }, Creator.Motion.Smooth)
+		end
+	end)
 
 	Creator.AddSignal(SliderHitbox.InputBegan, function(Input)
 		if
@@ -6728,12 +8150,15 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
-			if Library.Theme ~= "Brasil" then
+			HideGhostPreview()
+			if Library.Theme ~= "Brasil" or SectionAccent then
 				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
 			end
-			local SizeScale =
-				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
-			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			if SliderRail.AbsoluteSize.X > 0 then
+				local SizeScale =
+					math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+				Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			end
 		end
 	end)
 
@@ -6743,7 +8168,8 @@ function Element:New(Idx, Config)
 			or Input.UserInputType == Enum.UserInputType.Touch
 		then
 			Dragging = true
-			if Library.Theme ~= "Brasil" then
+			HideGhostPreview()
+			if Library.Theme ~= "Brasil" or SectionAccent then
 				Creator.Tween(SliderDot, { Size = UDim2.fromOffset(17, 17) }, Creator.Motion.Fast)
 			end
 		end
@@ -6756,8 +8182,8 @@ function Element:New(Idx, Config)
 		then
 			if Dragging then
 				Dragging = false
-				if Library.Theme ~= "Brasil" then
-					Creator.Tween(SliderDot, { Size = UDim2.fromOffset(14, 14) }, Creator.Motion.Smooth)
+				if Library.Theme ~= "Brasil" or SectionAccent then
+					Creator.Tween(SliderDot, { Size = UDim2.fromOffset(HoveringTrack and 16 or 14, HoveringTrack and 16 or 14) }, Creator.Motion.Smooth)
 				end
 			end
 		end
@@ -6771,13 +8197,15 @@ function Element:New(Idx, Config)
 				or Input.UserInputType == Enum.UserInputType.Touch
 			)
 		then
-			local SizeScale =
-				math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
-			Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			if SliderRail.AbsoluteSize.X > 0 then
+				local SizeScale =
+					math.clamp((Input.Position.X - SliderRail.AbsolutePosition.X) / SliderRail.AbsoluteSize.X, 0, 1)
+				Slider:SetValue(Slider.Min + ((Slider.Max - Slider.Min) * SizeScale))
+			end
 		end
 	end)
 
-	Creator.AddSignal(SliderDisplay.FocusLost, function(Enter)
+	Creator.AddSignal(SliderDisplay.FocusLost, function()
 		local Number = tonumber(SliderDisplay.Text)
 		if Number then
 			Slider:SetValue(Number)
@@ -6793,7 +8221,7 @@ function Element:New(Idx, Config)
 
 	function Slider:SetValue(Value)
 		self.Value = Library:Round(math.clamp(Value, Slider.Min, Slider.Max), Slider.Rounding)
-		
+
 		local percent = (Slider.Max ~= Slider.Min) and ((self.Value - Slider.Min) / (Slider.Max - Slider.Min)) or 0
 		Creator.Tween(SliderDot, {
 			Position = UDim2.new(percent, 0, 0.5, 0),
@@ -6802,6 +8230,7 @@ function Element:New(Idx, Config)
 			Size = UDim2.fromScale(percent, 1),
 		}, Creator.Motion.Fast)
 		SliderDisplay.Text = tostring(self.Value)
+		SliderDisplay.TextTransparency = 0
 
 		SoccerBallLabel.Rotation = percent * 360 * 3
 
@@ -6838,6 +8267,8 @@ function Element:New(Idx, Config)
 	local Library = self.Library
 	assert(Config.Title, "Toggle - Missing Title")
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Toggle = {
 		Value = Config.Default or false,
 		Callback = Config.Callback or function(Value) end,
@@ -6847,22 +8278,31 @@ function Element:New(Idx, Config)
 	local ToggleFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	ToggleFrame.LabelHolder.Size = UDim2.new(1, -70, 0, 0)
+	ToggleFrame.LabelHolder.Size = UDim2.new(1, -72, 0, 0)
 	ToggleFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Toggle.Frame = ToggleFrame.Frame
 	Toggle.SetTitle = ToggleFrame.SetTitle
 	Toggle.SetDesc = ToggleFrame.SetDesc
 	Toggle.SetTitleColor = ToggleFrame.SetTitleColor
 	Toggle.SetDescColor = ToggleFrame.SetDescColor
+	Creator.AttachOrderMethods(Toggle, ToggleFrame.Frame)
 
-	-- Crisp, constant-size 16x16 thumb inside a smooth 44x24 pill track
+	local Hovering = false
+
+	-- Crisp 16x16 thumb inside a smooth 44x24 pill track with tactile hover anticipation
 	local ToggleCircle = New("Frame", {
 		AnchorPoint = Vector2.new(0, 0.5),
 		Size = UDim2.fromOffset(16, 16),
 		Position = UDim2.new(0, 4, 0.5, 0),
-		BackgroundColor3 = Color3.fromRGB(220, 220, 230),
-		ZIndex = 2,
+		BackgroundColor3 = Color3.fromRGB(220, 220, 232),
+		ZIndex = 5,
 		ThemeTag = {
 			BackgroundColor3 = "ToggleSlider",
 		},
@@ -6873,7 +8313,7 @@ function Element:New(Idx, Config)
 	})
 
 	local ToggleBorder = New("UIStroke", {
-		Transparency = 0.3,
+		Transparency = 0.25,
 		Thickness = 1,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		ThemeTag = {
@@ -6887,6 +8327,7 @@ function Element:New(Idx, Config)
 		Position = UDim2.new(1, -12, 0.5, 0),
 		Parent = ToggleFrame.Frame,
 		BackgroundTransparency = 0,
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "SliderRail",
 		},
@@ -6898,6 +8339,39 @@ function Element:New(Idx, Config)
 		ToggleCircle,
 	})
 
+	local function GetActiveAccent()
+		return SectionAccent or Creator.GetThemeProperty("Accent")
+	end
+
+	local function UpdateThumbHoverState()
+		local baseX = Toggle.Value and 24 or 4
+		local targetX = Hovering and (Toggle.Value and 21 or 5) or baseX
+		local targetW = Hovering and 19 or 16
+		local pillOffsetX = Hovering and -14 or -12
+		local borderTrans = Hovering and 0.08 or (Toggle.Value and 0.35 or 0.25)
+
+		Creator.Tween(ToggleSlider, {
+			Position = UDim2.new(1, pillOffsetX, 0.5, 0),
+		}, Creator.Motion.Smooth)
+		Creator.Tween(ToggleCircle, {
+			Position = UDim2.new(0, targetX, 0.5, 0),
+			Size = UDim2.fromOffset(targetW, 16),
+		}, Creator.Motion.Smooth)
+		Creator.Tween(ToggleBorder, {
+			Transparency = borderTrans,
+		}, Creator.Motion.Fast)
+	end
+
+	Creator.AddSignal(ToggleFrame.Frame.MouseEnter, function()
+		Hovering = true
+		UpdateThumbHoverState()
+	end)
+
+	Creator.AddSignal(ToggleFrame.Frame.MouseLeave, function()
+		Hovering = false
+		UpdateThumbHoverState()
+	end)
+
 	function Toggle:OnChanged(Func)
 		Toggle.Changed = Func
 		Func(Toggle.Value)
@@ -6907,28 +8381,42 @@ function Element:New(Idx, Config)
 		Value = not not Value
 		Toggle.Value = Value
 
-		local targetBg = Creator.GetThemeProperty(Toggle.Value and "Accent" or "SliderRail")
-		local targetBorder = Creator.GetThemeProperty(Toggle.Value and "Accent" or "InElementBorder")
+		local activeAccent = GetActiveAccent()
+		local targetBg = Toggle.Value and activeAccent or Creator.GetThemeProperty("SliderRail")
+		local targetBorder = Toggle.Value and activeAccent or Creator.GetThemeProperty("InElementBorder")
 		local targetCircle = Creator.GetThemeProperty(Toggle.Value and "ToggleToggled" or "ToggleSlider")
 
-		Creator.Registry[ToggleSlider].Properties.BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail"
-		Creator.Registry[ToggleBorder].Properties.Color = Toggle.Value and "Accent" or "InElementBorder"
-		Creator.Registry[ToggleCircle].Properties.BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider"
+		if SectionAccent and Toggle.Value then
+			if Creator.Registry[ToggleSlider] then Creator.Registry[ToggleSlider].Properties.BackgroundColor3 = nil end
+			if Creator.Registry[ToggleBorder] then Creator.Registry[ToggleBorder].Properties.Color = nil end
+		else
+			if Creator.Registry[ToggleSlider] then
+				Creator.Registry[ToggleSlider].Properties.BackgroundColor3 = Toggle.Value and "Accent" or "SliderRail"
+			end
+			if Creator.Registry[ToggleBorder] then
+				Creator.Registry[ToggleBorder].Properties.Color = Toggle.Value and "Accent" or "InElementBorder"
+			end
+		end
+		if Creator.Registry[ToggleCircle] then
+			Creator.Registry[ToggleCircle].Properties.BackgroundColor3 = Toggle.Value and "ToggleToggled" or "ToggleSlider"
+		end
 
-		local circlePos = Toggle.Value and 24 or 4
+		local circlePos = Hovering and (Toggle.Value and 21 or 5) or (Toggle.Value and 24 or 4)
+		local circleW = Hovering and 19 or 16
 		local ease = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out)
 
-		TweenService:Create(ToggleCircle, ease, {
+		Creator.Tween(ToggleCircle, {
 			Position = UDim2.new(0, circlePos, 0.5, 0),
+			Size = UDim2.fromOffset(circleW, 16),
 			BackgroundColor3 = targetCircle,
-		}):Play()
-		TweenService:Create(ToggleSlider, ease, {
+		}, ease)
+		Creator.Tween(ToggleSlider, {
 			BackgroundColor3 = targetBg,
-		}):Play()
-		TweenService:Create(ToggleBorder, ease, {
+		}, ease)
+		Creator.Tween(ToggleBorder, {
 			Color = targetBorder,
-			Transparency = Toggle.Value and 0.45 or 0.25,
-		}):Play()
+			Transparency = Hovering and 0.08 or (Toggle.Value and 0.35 or 0.25),
+		}, ease)
 
 		Library:SafeCallback(Toggle.Callback, Toggle.Value)
 		Library:SafeCallback(Toggle.Changed, Toggle.Value)
@@ -7815,7 +9303,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(30, 20, 45),
 	InElementBorder = Color3.fromRGB(75, 50, 110),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(165, 150, 180),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -7847,7 +9335,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(18, 12, 28), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(18, 12, 28), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(26, 18, 40), -- Slightly lighter velvet
 }
 
@@ -7867,7 +9355,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(22, 45, 50),
 	InElementBorder = Color3.fromRGB(40, 80, 88),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(140, 180, 185),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -7899,7 +9387,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(12, 22, 24), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(12, 22, 24), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(18, 36, 40), -- Slightly lighter ocean
 }
 
@@ -7919,7 +9407,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(20, 48, 30),
 	InElementBorder = Color3.fromRGB(220, 190, 40),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(255, 220, 0), -- Glowing yellow active switch
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -7951,7 +9439,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(8, 36, 16), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(8, 36, 16), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(14, 52, 26), -- Slightly lighter forest
 }
 
@@ -7971,7 +9459,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(42, 20, 64),
 	InElementBorder = Color3.fromRGB(110, 40, 120),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(170, 150, 190),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8003,7 +9491,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(12, 10, 24), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(12, 10, 24), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(20, 16, 38), -- Deep space obsidian
 }
 
@@ -8012,62 +9500,62 @@ return {
 	Name = "Dark",
 	Accent = Color3.fromRGB(56, 152, 255), -- Crisp modern blue with strong contrast
 
-	AcrylicMain = Color3.fromRGB(18, 18, 22), -- Deep carbon base
-	AcrylicBorder = Color3.fromRGB(52, 52, 62), -- Subtle hairline outer border
-	AcrylicGradient = ColorSequence.new(Color3.fromRGB(22, 22, 27), Color3.fromRGB(15, 15, 19)),
+	AcrylicMain = Color3.fromRGB(15, 15, 19), -- Deep carbon base
+	AcrylicBorder = Color3.fromRGB(58, 58, 70), -- Clean outer border
+	AcrylicGradient = ColorSequence.new(Color3.fromRGB(20, 20, 25), Color3.fromRGB(14, 14, 18)),
 	AcrylicNoise = 0.97,
 
-	TitleBarLine = Color3.fromRGB(40, 40, 48), -- Clean hairline separator
-	Tab = Color3.fromRGB(238, 238, 244),
+	TitleBarLine = Color3.fromRGB(42, 42, 52), -- Crisp structural hairline
+	Tab = Color3.fromRGB(238, 238, 245),
 
 	Element = Color3.fromRGB(255, 255, 255), -- Tonal surface stepping over carbon canvas
-	ElementBorder = Color3.fromRGB(56, 56, 66), -- Clean card border
-	InElementBorder = Color3.fromRGB(68, 68, 80),
-	ElementTransparency = 0.945, -- Crisp card contrast over ContentBackground
+	ElementBorder = Color3.fromRGB(68, 68, 82), -- Clearly visible card edge
+	InElementBorder = Color3.fromRGB(88, 88, 104), -- Distinct inset control edge
+	ElementTransparency = 0.905, -- Crisp ~42 RGB card over 20 RGB canvas
 
-	ToggleSlider = Color3.fromRGB(210, 210, 220),
+	ToggleSlider = Color3.fromRGB(220, 220, 232),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(56, 56, 66), -- Clearly distinct from card surface (~37)
+	SliderRail = Color3.fromRGB(62, 62, 76), -- Unmistakably distinct from card surface
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
-	DropdownHolder = Color3.fromRGB(28, 28, 34), -- Raised menu surface
-	DropdownBorder = Color3.fromRGB(58, 58, 68),
+	DropdownHolder = Color3.fromRGB(26, 26, 33), -- Raised menu surface
+	DropdownBorder = Color3.fromRGB(74, 74, 90),
 	DropdownOption = Color3.fromRGB(255, 255, 255),
 
 	Keybind = Color3.fromRGB(255, 255, 255),
 
 	Input = Color3.fromRGB(255, 255, 255),
-	InputFocused = Color3.fromRGB(26, 26, 32),
-	InputIndicator = Color3.fromRGB(130, 130, 146),
+	InputFocused = Color3.fromRGB(24, 24, 31),
+	InputIndicator = Color3.fromRGB(138, 138, 156),
 
-	Dialog = Color3.fromRGB(28, 28, 34), -- Raised modal surface
-	DialogHolder = Color3.fromRGB(20, 20, 25),
-	DialogHolderLine = Color3.fromRGB(44, 44, 52),
-	DialogButton = Color3.fromRGB(44, 44, 52),
-	DialogButtonBorder = Color3.fromRGB(66, 66, 78),
-	DialogBorder = Color3.fromRGB(58, 58, 68),
-	DialogInput = Color3.fromRGB(22, 22, 27),
-	DialogInputLine = Color3.fromRGB(130, 130, 146),
+	Dialog = Color3.fromRGB(27, 27, 34), -- Raised modal surface
+	DialogHolder = Color3.fromRGB(18, 18, 23),
+	DialogHolderLine = Color3.fromRGB(46, 46, 56),
+	DialogButton = Color3.fromRGB(44, 44, 54),
+	DialogButtonBorder = Color3.fromRGB(74, 74, 88),
+	DialogBorder = Color3.fromRGB(66, 66, 80),
+	DialogInput = Color3.fromRGB(20, 20, 26),
+	DialogInputLine = Color3.fromRGB(138, 138, 156),
 
-	Text = Color3.fromRGB(244, 244, 248), -- Perfectus primary foreground text
-	SubText = Color3.fromRGB(165, 165, 176), -- Perfectus muted text
+	Text = Color3.fromRGB(246, 246, 250), -- High-clarity foreground text
+	SubText = Color3.fromRGB(172, 172, 186), -- Easy-to-read secondary text
 	Hover = Color3.fromRGB(255, 255, 255),
-	HoverChange = 0.04,
+	HoverChange = 0.055,
 
-	SidebarBackground = Color3.fromRGB(18, 18, 22), -- Matches TitleBar tone
-	ContentBackground = Color3.fromRGB(24, 24, 29), -- Distinctly elevated content canvas
+	SidebarBackground = Color3.fromRGB(15, 15, 19), -- Matches TitleBar tone
+	ContentBackground = Color3.fromRGB(20, 20, 25), -- Distinctly elevated content canvas
 
-	SubTabBackground = Color3.fromRGB(16, 16, 20), -- Inset pill container
-	SubTabActive = Color3.fromRGB(46, 46, 56), -- High-contrast active pill
-	SubTabBorder = Color3.fromRGB(52, 52, 62),
+	SubTabBackground = Color3.fromRGB(14, 14, 18), -- Inset pill container
+	SubTabActive = Color3.fromRGB(42, 42, 52), -- Clean high-contrast active pill
+	SubTabBorder = Color3.fromRGB(58, 58, 70),
 
-	Success = Color3.fromRGB(52, 211, 153), -- Perfectus emerald
-	Danger = Color3.fromRGB(248, 113, 113), -- Perfectus coral
-	Warning = Color3.fromRGB(245, 184, 61), -- Perfectus amber
+	Success = Color3.fromRGB(52, 211, 153), -- Emerald
+	Danger = Color3.fromRGB(248, 113, 113), -- Coral red
+	Warning = Color3.fromRGB(245, 184, 61), -- Amber
 
-	SecondaryContainer = Color3.fromRGB(28, 32, 42),
-	OnSecondaryContainer = Color3.fromRGB(244, 244, 248),
+	SecondaryContainer = Color3.fromRGB(28, 34, 46),
+	OnSecondaryContainer = Color3.fromRGB(246, 246, 250),
 }
 
 end,[47]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(47)
@@ -8086,7 +9574,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255),
 	ElementBorder = Color3.fromRGB(38, 38, 44), -- More visible card border
 	InElementBorder = Color3.fromRGB(50, 50, 58),
-	ElementTransparency = 0.93, -- Frosted but visible
+	ElementTransparency = 0.91, -- Frosted but visible
 
 	ToggleSlider = Color3.fromRGB(150, 150, 160),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8118,7 +9606,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03, -- Smooth micro-animation hover effect
 
-	SidebarBackground = Color3.fromRGB(10, 10, 10), -- Same as AcrylicMain — matches TitleBar tone
+	SidebarBackground = Color3.fromRGB(10, 10, 10), -- Same as AcrylicMain â€” matches TitleBar tone
 	ContentBackground = Color3.fromRGB(18, 18, 22), -- Distinctly lighter than sidebar
 
 	SecondaryContainer = Color3.fromRGB(18, 22, 32), -- Deepest dark blue for selected tab
@@ -8141,7 +9629,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(68, 71, 90),
 	InElementBorder = Color3.fromRGB(98, 114, 164),
-	ElementTransparency = 0.94, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(255, 121, 198), -- Luminous Dracula pink (#ff79c6)
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8173,7 +9661,7 @@ return {
 	Hover = Color3.fromRGB(248, 248, 242),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(40, 42, 54), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(40, 42, 54), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(48, 50, 65), -- Slightly lighter
 }
 
@@ -8193,7 +9681,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(20, 40, 28),
 	InElementBorder = Color3.fromRGB(50, 100, 70),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(145, 175, 155),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8225,7 +9713,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(10, 22, 15), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(10, 22, 15), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(18, 38, 26), -- Deep forest dark
 }
 
@@ -8234,62 +9722,62 @@ return {
 	Name = "Glacier",
 	Accent = Color3.fromRGB(140, 207, 255), -- Perfectus Glacier sky blue (#8ccfff)
 
-	AcrylicMain = Color3.fromRGB(12, 12, 13), -- #0c0c0c canvas
-	AcrylicBorder = Color3.fromRGB(45, 45, 50), -- #2d2d2d strong hairline
+	AcrylicMain = Color3.fromRGB(12, 12, 14),
+	AcrylicBorder = Color3.fromRGB(54, 54, 62),
 	AcrylicGradient = ColorSequence.new(Color3.fromRGB(16, 16, 19), Color3.fromRGB(11, 11, 13)),
 	AcrylicNoise = 0.98,
 
-	TitleBarLine = Color3.fromRGB(31, 31, 35), -- #1f1f1f
-	Tab = Color3.fromRGB(244, 244, 244),
+	TitleBarLine = Color3.fromRGB(38, 38, 45),
+	Tab = Color3.fromRGB(244, 244, 248),
 
 	Element = Color3.fromRGB(255, 255, 255),
-	ElementBorder = Color3.fromRGB(42, 42, 48),
-	InElementBorder = Color3.fromRGB(56, 56, 64),
-	ElementTransparency = 0.945,
+	ElementBorder = Color3.fromRGB(58, 58, 68),
+	InElementBorder = Color3.fromRGB(76, 76, 88),
+	ElementTransparency = 0.91,
 
-	ToggleSlider = Color3.fromRGB(185, 185, 198),
+	ToggleSlider = Color3.fromRGB(210, 210, 222),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
 
-	SliderRail = Color3.fromRGB(54, 54, 62),
+	SliderRail = Color3.fromRGB(58, 58, 68),
 
 	DropdownFrame = Color3.fromRGB(255, 255, 255),
-	DropdownHolder = Color3.fromRGB(27, 27, 29), -- #1b1b1b
-	DropdownBorder = Color3.fromRGB(48, 48, 56),
+	DropdownHolder = Color3.fromRGB(24, 24, 28),
+	DropdownBorder = Color3.fromRGB(62, 62, 72),
 	DropdownOption = Color3.fromRGB(255, 255, 255),
 
 	Keybind = Color3.fromRGB(255, 255, 255),
 
 	Input = Color3.fromRGB(255, 255, 255),
-	InputFocused = Color3.fromRGB(20, 20, 24),
+	InputFocused = Color3.fromRGB(20, 20, 25),
 	InputIndicator = Color3.fromRGB(140, 207, 255),
 
-	Dialog = Color3.fromRGB(27, 27, 29),
-	DialogHolder = Color3.fromRGB(17, 17, 19),
-	DialogHolderLine = Color3.fromRGB(36, 36, 42),
-	DialogButton = Color3.fromRGB(36, 36, 40), -- #242424
-	DialogButtonBorder = Color3.fromRGB(56, 56, 64),
-	DialogBorder = Color3.fromRGB(48, 48, 56),
-	DialogInput = Color3.fromRGB(17, 17, 19),
+	Dialog = Color3.fromRGB(24, 24, 28),
+	DialogHolder = Color3.fromRGB(16, 16, 19),
+	DialogHolderLine = Color3.fromRGB(40, 40, 48),
+	DialogButton = Color3.fromRGB(38, 38, 44),
+	DialogButtonBorder = Color3.fromRGB(64, 64, 74),
+	DialogBorder = Color3.fromRGB(56, 56, 66),
+	DialogInput = Color3.fromRGB(17, 17, 21),
 	DialogInputLine = Color3.fromRGB(140, 207, 255),
 
-	Text = Color3.fromRGB(244, 244, 244), -- #f4f4f4
-	SubText = Color3.fromRGB(167, 167, 167), -- #a7a7a7
+	Text = Color3.fromRGB(244, 244, 248),
+	SubText = Color3.fromRGB(168, 168, 178),
 	Hover = Color3.fromRGB(255, 255, 255),
-	HoverChange = 0.035,
+	HoverChange = 0.05,
 
-	SidebarBackground = Color3.fromRGB(13, 13, 15),
-	ContentBackground = Color3.fromRGB(19, 19, 21), -- #131313
+	SidebarBackground = Color3.fromRGB(12, 12, 15),
+	ContentBackground = Color3.fromRGB(18, 18, 22),
 
-	SubTabBackground = Color3.fromRGB(13, 13, 15),
-	SubTabActive = Color3.fromRGB(36, 36, 40),
-	SubTabBorder = Color3.fromRGB(42, 42, 48),
+	SubTabBackground = Color3.fromRGB(12, 12, 15),
+	SubTabActive = Color3.fromRGB(38, 38, 46),
+	SubTabBorder = Color3.fromRGB(50, 50, 60),
 
 	Success = Color3.fromRGB(52, 211, 153),
 	Danger = Color3.fromRGB(248, 113, 113),
 	Warning = Color3.fromRGB(245, 184, 61),
 
 	SecondaryContainer = Color3.fromRGB(24, 34, 46),
-	OnSecondaryContainer = Color3.fromRGB(244, 244, 244),
+	OnSecondaryContainer = Color3.fromRGB(244, 244, 248),
 }
 
 end,[51]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(51)
@@ -8364,7 +9852,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(32, 30, 26),
 	InElementBorder = Color3.fromRGB(75, 68, 55),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(160, 150, 135),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8396,7 +9884,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(14, 14, 16), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(14, 14, 16), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(22, 20, 18), -- Slightly lighter charcoal
 }
 
@@ -8416,7 +9904,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(59, 66, 82),
 	InElementBorder = Color3.fromRGB(76, 86, 106),
-	ElementTransparency = 0.94, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(129, 161, 193), -- nord9 frost blue
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8448,7 +9936,7 @@ return {
 	Hover = Color3.fromRGB(236, 239, 244),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(46, 52, 64), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(46, 52, 64), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(54, 60, 74), -- Slightly lighter polar night
 }
 
@@ -8468,7 +9956,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(42, 20, 28),
 	InElementBorder = Color3.fromRGB(105, 48, 72),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(180, 150, 160),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8500,7 +9988,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(24, 14, 18), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(24, 14, 18), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(34, 18, 26), -- Dark burgundy charcoal
 }
 
@@ -8572,7 +10060,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(50, 15, 90),
 	InElementBorder = Color3.fromRGB(120, 0, 180),
-	ElementTransparency = 0.95, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(0, 240, 255), -- Neon cyan active elements
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -8604,7 +10092,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(15, 10, 25), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(15, 10, 25), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(22, 14, 38), -- Deep retrowave purple
 }
 

@@ -6,6 +6,7 @@ local InterfaceManager = {} do
         Theme = "Dark",
         Acrylic = false,
         Transparency = false,
+        ReducedMotion = false,
         MenuKeybind = "LeftControl"
     }
 
@@ -105,6 +106,21 @@ local InterfaceManager = {} do
 				Library:ToggleTransparency(Value)
 				Settings.Transparency = Value
                 InterfaceManager:SaveSettings()
+			end
+		})
+
+		section:AddToggle("ReducedMotionToggle", {
+			Title = "Reduced Motion",
+			Description = "Disables animations for instant transitions.",
+			Default = Settings.ReducedMotion or false,
+			Callback = function(Value)
+				if Library.SetReducedMotion then
+					Library:SetReducedMotion(Value)
+				else
+					Library.ReducedMotion = Value
+				end
+				Settings.ReducedMotion = Value
+				InterfaceManager:SaveSettings()
 			end
 		})
 	

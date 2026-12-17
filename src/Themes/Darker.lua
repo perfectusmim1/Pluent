@@ -13,7 +13,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255),
 	ElementBorder = Color3.fromRGB(38, 38, 44), -- More visible card border
 	InElementBorder = Color3.fromRGB(50, 50, 58),
-	ElementTransparency = 0.93, -- Frosted but visible
+	ElementTransparency = 0.91, -- Frosted but visible
 
 	ToggleSlider = Color3.fromRGB(150, 150, 160),
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -45,7 +45,7 @@ return {
 	Hover = Color3.fromRGB(255, 255, 255),
 	HoverChange = 0.03, -- Smooth micro-animation hover effect
 
-	SidebarBackground = Color3.fromRGB(10, 10, 10), -- Same as AcrylicMain — matches TitleBar tone
+	SidebarBackground = Color3.fromRGB(10, 10, 10), -- Same as AcrylicMain â€” matches TitleBar tone
 	ContentBackground = Color3.fromRGB(18, 18, 22), -- Distinctly lighter than sidebar
 
 	SecondaryContainer = Color3.fromRGB(18, 22, 32), -- Deepest dark blue for selected tab

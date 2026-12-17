@@ -21,6 +21,8 @@ function Element:New(Idx, Config)
 	assert(Config.Title, "KeyBind - Missing Title")
 	assert(Config.Default, "KeyBind - Missing default value.")
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Keybind = {
 		Value = Config.Default,
 		Toggled = false,
@@ -35,12 +37,19 @@ function Element:New(Idx, Config)
 	local KeybindFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
 
+	Keybind.Frame = KeybindFrame.Frame
 	Keybind.SetTitle = KeybindFrame.SetTitle
 	Keybind.SetDesc = KeybindFrame.SetDesc
 	Keybind.SetTitleColor = KeybindFrame.SetTitleColor
 	Keybind.SetDescColor = KeybindFrame.SetDescColor
+	Creator.AttachOrderMethods(Keybind, KeybindFrame.Frame)
 
 	local KeybindDisplayLabel = New("TextLabel", {
 		FontFace = Creator.Font(Enum.FontWeight.Bold),
@@ -63,9 +72,10 @@ function Element:New(Idx, Config)
 		Size = UDim2.fromOffset(0, 30),
 		Position = UDim2.new(1, -10, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.9,
+		BackgroundTransparency = 0.88,
 		Parent = KeybindFrame.Frame,
 		AutomaticSize = Enum.AutomaticSize.X,
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "Keybind",
 		},

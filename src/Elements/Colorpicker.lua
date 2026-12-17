@@ -38,15 +38,24 @@ function Element:New(Idx, Config)
 
 	Colorpicker:SetHSVFromRGB(Colorpicker.Value)
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local ColorpickerFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, true, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
 
+	Colorpicker.Frame = ColorpickerFrame.Frame
 	Colorpicker.SetTitle = ColorpickerFrame.SetTitle
 	Colorpicker.SetDesc = ColorpickerFrame.SetDesc
 	Colorpicker.SetTitleColor = ColorpickerFrame.SetTitleColor
 	Colorpicker.SetDescColor = ColorpickerFrame.SetDescColor
+	Creator.AttachOrderMethods(Colorpicker, ColorpickerFrame.Frame)
 
 	local DisplayFrameColor = New("Frame", {
 		Size = UDim2.fromScale(1, 1),
@@ -67,6 +76,7 @@ function Element:New(Idx, Config)
 		ImageTransparency = 0.45,
 		ScaleType = Enum.ScaleType.Tile,
 		TileSize = UDim2.fromOffset(40, 40),
+		ZIndex = 4,
 	}, {
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 8),

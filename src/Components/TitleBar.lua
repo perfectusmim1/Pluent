@@ -26,6 +26,61 @@ return function(Config)
 
 	local SubTitleBelow = Config.SubTitlePosition == "Below"
 	local BarHeight = 40
+	local ShowSidebarToggle = Config.Window
+		and Config.Window.TabPosition == "Left"
+		and Config.Window.SidebarCollapsible == true
+
+	local SidebarToggleBtn = nil
+	local SidebarToggleIcon = nil
+
+	if ShowSidebarToggle then
+		local initialIcon = Config.Window.SidebarCollapsed and "lucide:panel-left-open" or "lucide:panel-left-close"
+		local toggleIconObj = Icons.Image({
+			Icon = initialIcon,
+			Size = UDim2.fromOffset(15, 15),
+			Colors = { "SubText" },
+		})
+		SidebarToggleIcon = toggleIconObj.IconFrame
+		SidebarToggleIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+		SidebarToggleIcon.Position = UDim2.fromScale(0.5, 0.5)
+
+		SidebarToggleBtn = New("TextButton", {
+			Name = "SidebarToggle",
+			Size = UDim2.fromOffset(28, 28),
+			BackgroundTransparency = 1,
+			Text = "",
+			LayoutOrder = 0,
+			ThemeTag = {
+				BackgroundColor3 = "Text",
+			},
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(0, 8) }),
+			SidebarToggleIcon,
+		})
+
+		local stMotor, stSetTrans = Creator.SpringMotor(1, SidebarToggleBtn, "BackgroundTransparency")
+		AddSignal(SidebarToggleBtn.MouseEnter, function()
+			stSetTrans(0.91)
+			Creator.OverrideTag(SidebarToggleIcon, { ImageColor3 = "Text" })
+		end)
+		AddSignal(SidebarToggleBtn.MouseLeave, function()
+			stSetTrans(1, true)
+			Creator.OverrideTag(SidebarToggleIcon, { ImageColor3 = "SubText" })
+		end)
+		AddSignal(SidebarToggleBtn.MouseButton1Down, function()
+			stSetTrans(0.86)
+		end)
+		AddSignal(SidebarToggleBtn.MouseButton1Up, function()
+			stSetTrans(0.91)
+		end)
+		AddSignal(SidebarToggleBtn.MouseButton1Click, function()
+			if Config.Window and Config.Window.ToggleSidebar then
+				Config.Window:ToggleSidebar()
+			end
+		end)
+	end
+
+	TitleBar.SidebarToggleButton = SidebarToggleBtn
 
 	TitleBar.TitleLabel = New("TextLabel", {
 		RichText = true,
@@ -167,6 +222,34 @@ return function(Config)
 		return Button
 	end
 
+	local LeftBarChildren = {
+		New("UIListLayout", {
+			Padding = UDim.new(0, 8),
+			FillDirection = Enum.FillDirection.Horizontal,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+		}),
+		New("Frame", {
+			Size = SubTitleBelow and UDim2.new(0, 0, 1, -4) or UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+		}, {
+			New("UIListLayout", {
+				Padding = UDim.new(0, SubTitleBelow and 2 or 6),
+				FillDirection = SubTitleBelow and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
+				SortOrder = Enum.SortOrder.LayoutOrder,
+				VerticalAlignment = Enum.VerticalAlignment.Center,
+			}),
+			TitleBar.TitleLabel,
+			TitleBar.SubTitleLabel,
+		}),
+		TitleBar.TagsFrame,
+	}
+	if SidebarToggleBtn then
+		table.insert(LeftBarChildren, SidebarToggleBtn)
+	end
+
 	TitleBar.Frame = New("Frame", {
 		Size = UDim2.new(1, 0, 0, BarHeight),
 		BackgroundTransparency = 1,
@@ -174,33 +257,10 @@ return function(Config)
 	}, {
 		New("Frame", {
 			Size = UDim2.new(1, -110, 1, 0),
-			Position = UDim2.new(0, 16, 0, 0),
+			Position = UDim2.new(0, ShowSidebarToggle and 10 or 16, 0, 0),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
-		}, {
-			New("UIListLayout", {
-				Padding = UDim.new(0, 10),
-				FillDirection = Enum.FillDirection.Horizontal,
-				SortOrder = Enum.SortOrder.LayoutOrder,
-				VerticalAlignment = Enum.VerticalAlignment.Center,
-			}),
-			New("Frame", {
-				Size = SubTitleBelow and UDim2.new(0, 0, 1, -4) or UDim2.new(0, 0, 1, 0),
-				AutomaticSize = Enum.AutomaticSize.X,
-				BackgroundTransparency = 1,
-			}, {
-				New("UIListLayout", {
-					Padding = UDim.new(0, SubTitleBelow and 2 or 6),
-					FillDirection = SubTitleBelow and Enum.FillDirection.Vertical or Enum.FillDirection.Horizontal,
-					SortOrder = Enum.SortOrder.LayoutOrder,
-					VerticalAlignment = Enum.VerticalAlignment.Center,
-				}),
-				TitleBar.TitleLabel,
-				TitleBar.SubTitleLabel,
-
-			}),
-			TitleBar.TagsFrame,
-		})
+		}, LeftBarChildren)
 	})
 
 	TitleBar.CloseButton = BarButton("lucide:x", UDim2.new(1, -4, 0, 4), TitleBar.Frame, function()
@@ -527,6 +587,12 @@ return function(Config)
 		if self.SubTitleLabel then
 			self.SubTitleLabel.TextTransparency = Color and 0 or 0.4
 			Creator.ApplyCustomColor(self.SubTitleLabel, "TextColor3", Color, "SubText")
+		end
+	end
+
+	function TitleBar:UpdateSidebarToggleIcon(Collapsed)
+		if SidebarToggleIcon then
+			SetIconFrame(SidebarToggleIcon, Collapsed and "lucide:panel-left-open" or "lucide:panel-left-close")
 		end
 	end
 

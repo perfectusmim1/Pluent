@@ -92,12 +92,25 @@ Creator.Motion = {
 	Smooth = TweenInfo.new(0.24, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Snappy = TweenInfo.new(0.18, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Spring = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-	Entrance = TweenInfo.new(0.32, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
+	Entrance = TweenInfo.new(0.30, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out),
 	Exit = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 }
 
+function Creator.IsReducedMotion()
+	local ok, lib = pcall(require, Root)
+	return ok and type(lib) == "table" and lib.ReducedMotion == true
+end
+
 function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
 	if not Object then
+		return nil
+	end
+	if Creator.IsReducedMotion() then
+		for prop, val in next, Properties do
+			pcall(function()
+				Object[prop] = val
+			end)
+		end
 		return nil
 	end
 	local Info
@@ -115,6 +128,180 @@ function Creator.Tween(Object, Properties, InfoOrDuration, Style, Direction)
 	local Tween = TweenService:Create(Object, Info, Properties)
 	Tween:Play()
 	return Tween
+end
+
+function Creator.GetLuminance(Color)
+	if typeof(Color) ~= "Color3" then
+		return 0
+	end
+	return 0.299 * Color.R + 0.587 * Color.G + 0.114 * Color.B
+end
+
+function Creator.IsLightTheme()
+	local bg = Creator.GetThemeProperty("ContentBackground")
+	return Creator.GetLuminance(bg) > 0.55
+end
+
+function Creator.MixColor(A, B, Alpha)
+	if typeof(A) ~= "Color3" then return B end
+	if typeof(B) ~= "Color3" then return A end
+	Alpha = math.clamp(Alpha or 0.5, 0, 1)
+	return Color3.new(
+		A.R + (B.R - A.R) * Alpha,
+		A.G + (B.G - A.G) * Alpha,
+		A.B + (B.B - A.B) * Alpha
+	)
+end
+
+-- Dynamic container ordering (supports Before, After, Index, LayoutOrder, MoveBefore, MoveAfter, SetOrder)
+Creator.OrderStep = 100
+Creator._ContainerOrders = setmetatable({}, { __mode = "k" })
+
+function Creator.ResolveOrderTarget(Target)
+	if typeof(Target) == "Instance" then
+		return Target
+	elseif type(Target) == "table" then
+		return Target.Root or Target.Frame or Target._OrderFrame
+	end
+	return nil
+end
+
+function Creator.GetOrderedChildren(Container)
+	local List = {}
+	if not Container then
+		return List
+	end
+	for _, Child in ipairs(Container:GetChildren()) do
+		if Child:IsA("GuiObject") and Child.LayoutOrder >= 0 and Child.Name ~= "TabFixedHeader" then
+			table.insert(List, Child)
+		end
+	end
+	table.sort(List, function(a, b)
+		if a.LayoutOrder ~= b.LayoutOrder then
+			return a.LayoutOrder < b.LayoutOrder
+		end
+		return tostring(a) < tostring(b)
+	end)
+	return List
+end
+
+function Creator.ReindexContainer(Container, OrderedList)
+	local List = OrderedList or Creator.GetOrderedChildren(Container)
+	for i, Child in ipairs(List) do
+		Child.LayoutOrder = i * Creator.OrderStep
+	end
+	Creator._ContainerOrders[Container] = #List * Creator.OrderStep
+	return List
+end
+
+function Creator.ApplyOrder(Container, GuiObject, Config)
+	if not Container or not GuiObject then
+		return
+	end
+	Config = type(Config) == "table" and Config or {}
+
+	-- Explicit numeric LayoutOrder takes priority if no relational placement was requested
+	if type(Config.LayoutOrder) == "number" and Config.Before == nil and Config.After == nil and Config.Index == nil then
+		GuiObject.LayoutOrder = Config.LayoutOrder
+		local currentMax = Creator._ContainerOrders[Container] or 0
+		if Config.LayoutOrder > currentMax then
+			Creator._ContainerOrders[Container] = Config.LayoutOrder
+		end
+		return
+	end
+
+	-- Collect existing ordered siblings excluding GuiObject
+	local Siblings = {}
+	for _, Child in ipairs(Container:GetChildren()) do
+		if Child:IsA("GuiObject") and Child ~= GuiObject and Child.LayoutOrder >= 0 and Child.Name ~= "TabFixedHeader" then
+			table.insert(Siblings, Child)
+		end
+	end
+	table.sort(Siblings, function(a, b)
+		if a.LayoutOrder ~= b.LayoutOrder then
+			return a.LayoutOrder < b.LayoutOrder
+		end
+		return tostring(a) < tostring(b)
+	end)
+
+	local InsertPos = #Siblings + 1
+
+	if Config.Before ~= nil then
+		local TargetGui = Creator.ResolveOrderTarget(Config.Before)
+		if TargetGui then
+			for i, Sib in ipairs(Siblings) do
+				if Sib == TargetGui then
+					InsertPos = i
+					break
+				end
+			end
+		end
+	elseif Config.After ~= nil then
+		local TargetGui = Creator.ResolveOrderTarget(Config.After)
+		if TargetGui then
+			for i, Sib in ipairs(Siblings) do
+				if Sib == TargetGui then
+					InsertPos = i + 1
+					break
+				end
+			end
+		end
+	elseif type(Config.Index) == "number" then
+		InsertPos = math.clamp(math.floor(Config.Index), 1, #Siblings + 1)
+	end
+
+	table.insert(Siblings, InsertPos, GuiObject)
+	Creator.ReindexContainer(Container, Siblings)
+end
+
+function Creator.AttachOrderMethods(Obj, GuiObject)
+	if type(Obj) ~= "table" or not GuiObject then
+		return Obj
+	end
+	Obj._OrderFrame = GuiObject
+
+	if not Obj.MoveBefore then
+		function Obj:MoveBefore(Target)
+			if GuiObject and GuiObject.Parent then
+				Creator.ApplyOrder(GuiObject.Parent, GuiObject, { Before = Target })
+			end
+			return Obj
+		end
+	end
+	if not Obj.MoveAfter then
+		function Obj:MoveAfter(Target)
+			if GuiObject and GuiObject.Parent then
+				Creator.ApplyOrder(GuiObject.Parent, GuiObject, { After = Target })
+			end
+			return Obj
+		end
+	end
+	if not Obj.SetOrder then
+		function Obj:SetOrder(OrderOrIndex, IsIndex)
+			if GuiObject and GuiObject.Parent then
+				if IsIndex then
+					Creator.ApplyOrder(GuiObject.Parent, GuiObject, { Index = OrderOrIndex })
+				else
+					GuiObject.LayoutOrder = OrderOrIndex
+				end
+			end
+			return Obj
+		end
+	end
+	if not Obj.GetOrder then
+		function Obj:GetOrder()
+			return GuiObject and GuiObject.LayoutOrder or 0
+		end
+	end
+	if not Obj.SetVisible then
+		function Obj:SetVisible(Visible)
+			if GuiObject then
+				GuiObject.Visible = not not Visible
+			end
+			return Obj
+		end
+	end
+	return Obj
 end
 
 function Creator.ResolveColor(Color)
@@ -273,6 +460,12 @@ function Creator.GetThemeProperty(Property)
 		return Color3.fromRGB(248, 113, 113)
 	elseif Property == "Warning" then
 		return Color3.fromRGB(245, 184, 61)
+	elseif Property == "TooltipBackground" then
+		return ThemeTable.DropdownHolder or ThemeTable.Dialog or Color3.fromRGB(26, 26, 33)
+	elseif Property == "TooltipBorder" then
+		return ThemeTable.DropdownBorder or ThemeTable.ElementBorder or Color3.fromRGB(70, 70, 84)
+	elseif Property == "TooltipText" then
+		return ThemeTable.Text or Color3.fromRGB(246, 246, 250)
 	end
 
 	return Themes["Dark"][Property]

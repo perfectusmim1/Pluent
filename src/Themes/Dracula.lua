@@ -13,7 +13,7 @@ return {
 	Element = Color3.fromRGB(255, 255, 255), -- Clean translucent highlighted cards
 	ElementBorder = Color3.fromRGB(68, 71, 90),
 	InElementBorder = Color3.fromRGB(98, 114, 164),
-	ElementTransparency = 0.94, -- Frosted high-transparency overlay
+	ElementTransparency = 0.91, -- Frosted high-transparency overlay
 
 	ToggleSlider = Color3.fromRGB(255, 121, 198), -- Luminous Dracula pink (#ff79c6)
 	ToggleToggled = Color3.fromRGB(255, 255, 255),
@@ -45,6 +45,6 @@ return {
 	Hover = Color3.fromRGB(248, 248, 242),
 	HoverChange = 0.03,
 
-	SidebarBackground = Color3.fromRGB(40, 42, 54), -- Same as AcrylicMain — matches TitleBar
+	SidebarBackground = Color3.fromRGB(40, 42, 54), -- Same as AcrylicMain â€” matches TitleBar
 	ContentBackground = Color3.fromRGB(48, 50, 65), -- Slightly lighter
 }

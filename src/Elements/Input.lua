@@ -13,6 +13,8 @@ function Element:New(Idx, Config)
 	assert(Config.Title, "Input - Missing Title")
 	Config.Callback = Config.Callback or function() end
 
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+
 	local Input = {
 		Value = Config.Default or "",
 		Numeric = Config.Numeric or false,
@@ -27,19 +29,27 @@ function Element:New(Idx, Config)
 	local InputFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	InputFrame.LabelHolder.Size = UDim2.new(1, -(BoxWidth + 28), 0, 0)
+	InputFrame.LabelHolder.Size = UDim2.new(1, -(BoxWidth + 32), 0, 0)
 	InputFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Input.Frame = InputFrame.Frame
 	Input.SetTitle = InputFrame.SetTitle
 	Input.SetDesc = InputFrame.SetDesc
 	Input.SetTitleColor = InputFrame.SetTitleColor
 	Input.SetDescColor = InputFrame.SetDescColor
+	Creator.AttachOrderMethods(Input, InputFrame.Frame)
 
 	local Textbox = require(Components.Textbox)(InputFrame.Frame, true)
 	Textbox.Frame.Position = UDim2.new(1, -10, 0.5, 0)
 	Textbox.Frame.AnchorPoint = Vector2.new(1, 0.5)
 	Textbox.Frame.Size = UDim2.fromOffset(BoxWidth, 30)
+	Textbox.Frame.ZIndex = 4
 	Textbox.Input.Text = Config.Default or ""
 	Textbox.Input.PlaceholderText = Config.Placeholder or ""
 

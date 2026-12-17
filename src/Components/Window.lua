@@ -1,5 +1,5 @@
--- i will rewrite this someday
 local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
 local Mouse = game:GetService("Players").LocalPlayer:GetMouse()
 local Camera = game:GetService("Workspace").CurrentCamera
 
@@ -16,15 +16,30 @@ local New = Creator.New
 return function(Config)
 	local Library = require(Root)
 
-	local BarOffset = 0
+	local TabPosition = (Config.TabPosition == "Top") and "Top" or "Left"
+	local IsTopTabs = (TabPosition == "Top")
+	local TopTabBarHeight = IsTopTabs and 44 or 0
+	local BarOffset = TopTabBarHeight
+
+	local TabStyle = Config.TabStyle or "Tabs"
+	local ExpandedTabWidth = Config.TabWidth or (TabStyle == "Icons" and 44 or 144)
+	local CollapsedTabWidth = 44
+	local SidebarCollapsible = (not IsTopTabs) and (Config.SidebarCollapsible ~= false) and (TabStyle ~= "Icons")
+	local SidebarCollapsed = (not IsTopTabs) and ((Config.SidebarCollapsed == true) or (TabStyle == "Icons"))
+	local CurrentTabWidth = IsTopTabs and 0 or (SidebarCollapsed and CollapsedTabWidth or ExpandedTabWidth)
 
 	local Window = {
 		Minimized = false,
 		Maximized = false,
 		Size = Config.Size,
 		CurrentPos = 0,
-		TabWidth = 0,
-		TabStyle = Config.TabStyle or "Tabs",
+		TabWidth = CurrentTabWidth,
+		ExpandedTabWidth = ExpandedTabWidth,
+		CollapsedTabWidth = CollapsedTabWidth,
+		TabStyle = TabStyle,
+		TabPosition = TabPosition,
+		SidebarCollapsible = SidebarCollapsible,
+		SidebarCollapsed = SidebarCollapsed,
 
 		Position = UDim2.fromOffset(
 			Camera.ViewportSize.X / 2 - Config.Size.X.Offset / 2,
@@ -37,64 +52,163 @@ return function(Config)
 	local MinimizeNotif = false
 
 	Window.AcrylicPaint = Acrylic.AcrylicPaint()
-	local DefaultTabWidth = Window.TabStyle == "Icons" and 36 or 120
-	Window.TabWidth = Config.TabWidth or DefaultTabWidth
 
 	local ResizeStartFrame = New("Frame", {
 		Size = UDim2.fromOffset(20, 20),
 		BackgroundTransparency = 1,
 		Position = UDim2.new(1, -20, 1, -20),
+		ZIndex = 12,
 	})
 
-	Window.TabHolder = New("ScrollingFrame", {
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		ScrollBarImageTransparency = 1,
-		ScrollBarThickness = 0,
-		BorderSizePixel = 0,
-		CanvasSize = UDim2.fromScale(0, 0),
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-	}, {
-		New("UIListLayout", {
-			Padding = UDim.new(0, 4),
-		}),
-		New("UIPadding", {
-			PaddingLeft = UDim.new(0, 1),
-			PaddingRight = UDim.new(0, 1),
-			PaddingTop = UDim.new(0, 1),
-			PaddingBottom = UDim.new(0, 1),
-		}),
-	})
+	-- TabHolder (Horizontal pill bar for Top mode, Vertical rail for Left mode)
+	if IsTopTabs then
+		Window.TopTabPill = New("Frame", {
+			Name = "TopTabActivePill",
+			Size = UDim2.fromOffset(0, 32),
+			Position = UDim2.fromOffset(10, 6),
+			BackgroundTransparency = 1,
+			ZIndex = 1,
+			ThemeTag = {
+				BackgroundColor3 = "SubTabActive",
+			},
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(0, 9) }),
+		})
+
+		Window.TopTabIndicator = New("Frame", {
+			Name = "TopTabIndicator",
+			Size = UDim2.fromOffset(0, 2),
+			Position = UDim2.fromOffset(10, 40),
+			AnchorPoint = Vector2.new(0, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 4,
+			ThemeTag = {
+				BackgroundColor3 = "Accent",
+			},
+		}, {
+			New("UICorner", { CornerRadius = UDim.new(1, 0) }),
+		})
+
+		Window.TopTabListLayout = New("UIListLayout", {
+			FillDirection = Enum.FillDirection.Horizontal,
+			VerticalAlignment = Enum.VerticalAlignment.Center,
+			SortOrder = Enum.SortOrder.LayoutOrder,
+			Padding = UDim.new(0, 6),
+		})
+
+		Window.TopTabButtonHolder = New("Frame", {
+			Name = "TopTabButtons",
+			Size = UDim2.new(0, 0, 1, 0),
+			AutomaticSize = Enum.AutomaticSize.X,
+			BackgroundTransparency = 1,
+			ZIndex = 2,
+		}, {
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 10),
+				PaddingRight = UDim.new(0, 10),
+			}),
+			Window.TopTabListLayout,
+		})
+
+		Window.TabHolder = New("ScrollingFrame", {
+			Name = "TopTabScroll",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ScrollBarImageTransparency = 1,
+			ScrollBarThickness = 0,
+			BorderSizePixel = 0,
+			AutomaticCanvasSize = Enum.AutomaticSize.X,
+			CanvasSize = UDim2.fromScale(0, 0),
+			ScrollingDirection = Enum.ScrollingDirection.X,
+			ClipsDescendants = true,
+		}, {
+			Window.TopTabPill,
+			Window.TopTabIndicator,
+			Window.TopTabButtonHolder,
+		})
+	else
+		Window.TabHolder = New("ScrollingFrame", {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ScrollBarImageTransparency = 1,
+			ScrollBarThickness = 0,
+			BorderSizePixel = 0,
+			CanvasSize = UDim2.fromScale(0, 0),
+			ScrollingDirection = Enum.ScrollingDirection.Y,
+		}, {
+			New("UIListLayout", {
+				Padding = UDim.new(0, 4),
+				SortOrder = Enum.SortOrder.LayoutOrder,
+			}),
+			New("UIPadding", {
+				PaddingLeft = UDim.new(0, 1),
+				PaddingRight = UDim.new(0, 1),
+				PaddingTop = UDim.new(0, 1),
+				PaddingBottom = UDim.new(0, 1),
+			}),
+		})
+	end
 
 	local TabFrame = New("Frame", {
-		Size = UDim2.new(0, Window.TabWidth, 1, -(64 + BarOffset)),
-		Position = UDim2.new(0, 12, 0, 52 + BarOffset),
+		Name = IsTopTabs and "TopTabFrame" or "SidebarTabFrame",
+		Size = IsTopTabs
+			and UDim2.new(1, 0, 0, TopTabBarHeight)
+			or UDim2.new(0, Window.TabWidth, 1, -64),
+		Position = IsTopTabs
+			and UDim2.new(0, 0, 0, 40)
+			or UDim2.new(0, SidebarCollapsed and 8 or 12, 0, 52),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
+		ZIndex = 4,
 	}, {
-		Window.TabHolder
+		Window.TabHolder,
 	})
+	Window.TabFrame = TabFrame
 
-	-- TabDisplay removed: tab name is now rendered inside the scrollable content of each tab
+	-- Content cross-dissolve veil for fluid, zero-jitter tab transitions
+	Window.ContentVeil = New("Frame", {
+		Name = "ContentVeil",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 35,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	})
 
 	Window.ContainerHolder = New("Frame", {
 		Size = UDim2.fromScale(1, 1),
 		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+	}, {
+		Window.ContentVeil,
 	})
+
+	local function GetSidebarTotalWidth(tabW, collapsed)
+		return tabW + (collapsed and 16 or 24)
+	end
+
+	local InitRailWidth = IsTopTabs and 0 or GetSidebarTotalWidth(Window.TabWidth, SidebarCollapsed)
 
 	Window.ContainerCanvas = New("Frame", {
-		Size = UDim2.new(1, -Window.TabWidth - 48, 1, -(40 + BarOffset)),
-		Position = UDim2.fromOffset(Window.TabWidth + 36, 40 + BarOffset),
+		Size = IsTopTabs
+			and UDim2.new(1, -24, 1, -(42 + BarOffset))
+			or UDim2.new(1, -(InitRailWidth + 24), 1, -40),
+		Position = IsTopTabs
+			and UDim2.fromOffset(12, 41 + BarOffset)
+			or UDim2.fromOffset(InitRailWidth + 12, 40),
 		BackgroundTransparency = 1,
+		ZIndex = 3,
 	}, {
-		Window.ContainerHolder
+		Window.ContainerHolder,
 	})
 
-	-- Shared indicator nestled right inside the active tab's left edge
-	Window.SidebarIndicator = New("Frame", {
+	-- Shared indicator nestled inside the active tab's left edge (Left mode only)
+	Window.SidebarIndicator = not IsTopTabs and New("Frame", {
 		Name = "SidebarIndicator",
 		Size = UDim2.fromOffset(3, 16),
-		Position = UDim2.fromOffset(15, 52 + BarOffset),
+		Position = UDim2.fromOffset(SidebarCollapsed and 11 or 15, 52),
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
 		ZIndex = 6,
@@ -105,7 +219,7 @@ return function(Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(1, 0),
 		}),
-	})
+	}) or nil
 
 	-- Horizontal Divider under the Titlebar
 	local TitleBarDivider = New("Frame", {
@@ -113,26 +227,50 @@ return function(Config)
 		Size = UDim2.new(1, 0, 0, 1),
 		Position = UDim2.new(0, 0, 0, 40),
 		BorderSizePixel = 0,
+		ZIndex = 5,
 		ThemeTag = {
 			BackgroundColor3 = "TitleBarLine",
 		},
 	})
 
-	-- Vertical Divider between Sidebar and Content
-	local SidebarDivider = New("Frame", {
+	local TopTabDivider = IsTopTabs and New("Frame", {
+		Name = "TopTabDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		Position = UDim2.new(0, 0, 0, 40 + TopTabBarHeight),
+		BorderSizePixel = 0,
+		ZIndex = 5,
+		ThemeTag = {
+			BackgroundColor3 = "TitleBarLine",
+		},
+	}) or nil
+
+	-- Vertical Divider between Sidebar and Content (Left mode only)
+	local SidebarDivider = not IsTopTabs and New("Frame", {
 		Name = "SidebarDivider",
 		Size = UDim2.new(0, 1, 1, -40),
-		Position = UDim2.new(0, Window.TabWidth + 24, 0, 40),
+		Position = UDim2.new(0, InitRailWidth, 0, 40),
 		BorderSizePixel = 0,
+		ZIndex = 5,
 		ThemeTag = {
 			BackgroundColor3 = "TitleBarLine",
 		},
-	})
+	}) or nil
 
-	-- Sidebar solid background (rounded bottom-left corner)
-	local SidebarBackground = New("Frame", {
+	-- Top Tab Bar background (Top mode) OR Sidebar solid background (Left mode)
+	local TopTabBackground = IsTopTabs and New("Frame", {
+		Name = "TopTabBackground",
+		Size = UDim2.new(1, 0, 0, TopTabBarHeight),
+		Position = UDim2.new(0, 0, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "SidebarBackground",
+		},
+	}) or nil
+	Window.TopTabBackground = TopTabBackground
+
+	local SidebarBackground = not IsTopTabs and New("Frame", {
 		Name = "SidebarBackground",
-		Size = UDim2.new(0, Window.TabWidth + 24, 1, -40),
+		Size = UDim2.new(0, InitRailWidth, 1, -40),
 		Position = UDim2.new(0, 0, 0, 40),
 		BorderSizePixel = 0,
 		ThemeTag = {
@@ -142,97 +280,199 @@ return function(Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 14),
 		}),
-		-- Corner covers to make specific corners square instead of rounded
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopLeft",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "SidebarBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "SidebarBackground" },
 		}),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverTopRight",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(1, -14, 0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "SidebarBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "SidebarBackground" },
 		}),
 		New("Frame", {
 			Name = "SidebarBackgroundCoverBottomRight",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(1, -14, 1, -14),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "SidebarBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "SidebarBackground" },
 		}),
-	})
+	}) or nil
 	Window.SidebarBackground = SidebarBackground
 
-	-- Content solid background (rounded bottom-right corner)
-	local ContentBackground = New("Frame", {
-		Name = "ContentBackground",
-		Size = UDim2.new(1, -(Window.TabWidth + 25), 1, -40),
-		Position = UDim2.new(0, Window.TabWidth + 25, 0, 40),
-		BorderSizePixel = 0,
-		ThemeTag = {
-			BackgroundColor3 = "ContentBackground",
-		},
-	}, {
+	-- Content solid background
+	local ContentCoverChildren = {
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 14),
 		}),
-		-- Corner covers to make specific corners square instead of rounded
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopLeft",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.fromOffset(0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "ContentBackground",
-			},
-		}),
-		New("Frame", {
-			Name = "ContentBackgroundCoverBottomLeft",
-			Size = UDim2.fromOffset(14, 14),
-			Position = UDim2.new(0, 0, 1, -14),
-			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "ContentBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "ContentBackground" },
 		}),
 		New("Frame", {
 			Name = "ContentBackgroundCoverTopRight",
 			Size = UDim2.fromOffset(14, 14),
 			Position = UDim2.new(1, -14, 0, 0),
 			BorderSizePixel = 0,
-			ThemeTag = {
-				BackgroundColor3 = "ContentBackground",
-			},
+			ThemeTag = { BackgroundColor3 = "ContentBackground" },
 		}),
-	})
+	}
+	if not IsTopTabs then
+		table.insert(ContentCoverChildren, New("Frame", {
+			Name = "ContentBackgroundCoverBottomLeft",
+			Size = UDim2.fromOffset(14, 14),
+			Position = UDim2.new(0, 0, 1, -14),
+			BorderSizePixel = 0,
+			ThemeTag = { BackgroundColor3 = "ContentBackground" },
+		}))
+	end
+
+	local ContentBackground = New("Frame", {
+		Name = "ContentBackground",
+		Size = IsTopTabs
+			and UDim2.new(1, 0, 1, -(41 + TopTabBarHeight))
+			or UDim2.new(1, -(InitRailWidth + 1), 1, -40),
+		Position = IsTopTabs
+			and UDim2.new(0, 0, 0, 41 + TopTabBarHeight)
+			or UDim2.new(0, InitRailWidth + 1, 0, 40),
+		BorderSizePixel = 0,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	}, ContentCoverChildren)
 	Window.ContentBackground = ContentBackground
+
+	-- Smooth full-window transition veil (eliminates text clipping/jitter during Minimize & Restore!)
+	local TransitionVeil = New("Frame", {
+		Name = "TransitionVeil",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 45,
+		ThemeTag = {
+			BackgroundColor3 = "ContentBackground",
+		},
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(0, 14) }),
+	})
+	Window.TransitionVeil = TransitionVeil
+
+	local RootChildren = {
+		Window.AcrylicPaint.Frame,
+		ContentBackground,
+		TitleBarDivider,
+		Window.ContainerCanvas,
+		TabFrame,
+		ResizeStartFrame,
+		TransitionVeil,
+	}
+	if SidebarBackground then table.insert(RootChildren, SidebarBackground) end
+	if TopTabBackground then table.insert(RootChildren, TopTabBackground) end
+	if SidebarDivider then table.insert(RootChildren, SidebarDivider) end
+	if TopTabDivider then table.insert(RootChildren, TopTabDivider) end
+	if Window.SidebarIndicator then table.insert(RootChildren, Window.SidebarIndicator) end
 
 	Window.Root = New("Frame", {
 		BackgroundTransparency = 1,
 		Size = Window.Size,
 		Position = UDim2.fromOffset(Window.Position.X.Offset, Window.Position.Y.Offset + 14),
 		Parent = Config.Parent,
-	}, {
-		Window.AcrylicPaint.Frame,
-		SidebarBackground,
-		ContentBackground,
-		TitleBarDivider,
-		SidebarDivider,
-		Window.SidebarIndicator,
-		Window.ContainerCanvas,
-		TabFrame,
-		ResizeStartFrame,
+	}, RootChildren)
+
+	-- Floating Hover Tooltip for Minimized/Icon-only Left Sidebar tabs (parented to ScreenGui, zero UIScale!)
+	local TooltipStroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Thickness = 1,
+		Transparency = 1,
+		ThemeTag = {
+			Color = "TooltipBorder",
+		},
 	})
+
+	local TooltipLabel = New("TextLabel", {
+		Text = "",
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		TextSize = 13,
+		BackgroundTransparency = 1,
+		TextTransparency = 1,
+		Size = UDim2.fromScale(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		ZIndex = 66,
+		ThemeTag = {
+			TextColor3 = "TooltipText",
+		},
+	})
+
+	local TabTooltip = New("Frame", {
+		Name = "PluentTabTooltip",
+		Size = UDim2.fromScale(0, 0),
+		AutomaticSize = Enum.AutomaticSize.XY,
+		AnchorPoint = Vector2.new(0, 0.5),
+		BackgroundTransparency = 1,
+		Visible = false,
+		ZIndex = 65,
+		Parent = Config.Parent,
+		ThemeTag = {
+			BackgroundColor3 = "TooltipBackground",
+		},
+	}, {
+		New("UICorner", { CornerRadius = UDim.new(0, 8) }),
+		TooltipStroke,
+		New("UIPadding", {
+			PaddingLeft = UDim.new(0, 10),
+			PaddingRight = UDim.new(0, 10),
+			PaddingTop = UDim.new(0, 5),
+			PaddingBottom = UDim.new(0, 5),
+		}),
+		TooltipLabel,
+	})
+	Window.TabTooltip = TabTooltip
+
+	local TooltipToken = 0
+	function Window:ShowTabTooltip(TargetFrame, Text)
+		if not TargetFrame or not Text or Text == "" or Window.Minimized then
+			return
+		end
+		TooltipToken = TooltipToken + 1
+		TooltipLabel.Text = Text
+		local absPos = TargetFrame.AbsolutePosition
+		local absSize = TargetFrame.AbsoluteSize
+		local startX = absPos.X + absSize.X + 6
+		local targetX = absPos.X + absSize.X + 11
+		local centerY = absPos.Y + absSize.Y / 2
+
+		TabTooltip.Position = UDim2.fromOffset(startX, centerY)
+		TabTooltip.Visible = true
+		Creator.Tween(TabTooltip, {
+			Position = UDim2.fromOffset(targetX, centerY),
+			BackgroundTransparency = 0.04,
+		}, Creator.Motion.Fast)
+		Creator.Tween(TooltipLabel, { TextTransparency = 0 }, Creator.Motion.Fast)
+		Creator.Tween(TooltipStroke, { Transparency = 0.35 }, Creator.Motion.Fast)
+	end
+
+	function Window:HideTabTooltip()
+		TooltipToken = TooltipToken + 1
+		local myToken = TooltipToken
+		if not TabTooltip.Visible then
+			return
+		end
+		Creator.Tween(TabTooltip, { BackgroundTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		Creator.Tween(TooltipLabel, { TextTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		Creator.Tween(TooltipStroke, { Transparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		task.delay(0.11, function()
+			if myToken == TooltipToken then
+				TabTooltip.Visible = false
+			end
+		end)
+	end
 
 	Window.TitleBar = require(script.Parent.TitleBar)({
 		Title = Config.Title,
@@ -266,11 +506,19 @@ return function(Config)
 		Window.Root.Position = UDim2.new(0, values.X, 0, values.Y)
 	end)
 
-	-- Zero-jitter smooth drift-up entrance (no UIScale!)
+	-- Zero-jitter smooth drift-up entrance
+	TransitionVeil.BackgroundTransparency = 0.25
+	TransitionVeil.Visible = true
 	PosMotor:setGoal({
-		X = Spring(Window.Position.X.Offset, { frequency = 7, dampingRatio = 0.92 }),
-		Y = Spring(Window.Position.Y.Offset, { frequency = 7, dampingRatio = 0.92 }),
+		X = Spring(Window.Position.X.Offset, { frequency = 7.5, dampingRatio = 0.94 }),
+		Y = Spring(Window.Position.Y.Offset, { frequency = 7.5, dampingRatio = 0.94 }),
 	})
+	Creator.Tween(TransitionVeil, { BackgroundTransparency = 1 }, Creator.Motion.Smooth)
+	task.delay(0.25, function()
+		if not Window.Minimized then
+			TransitionVeil.Visible = false
+		end
+	end)
 
 	local OldSizeX
 	local OldSizeY
@@ -368,7 +616,7 @@ return function(Config)
 
 			local TargetSize = Vector3.new(StartSize.X.Offset, StartSize.Y.Offset, 0) + Vector3.new(1, 1, 0) * Delta
 			local TargetSizeClamped =
-				Vector2.new(math.clamp(TargetSize.X, 470, 2048), math.clamp(TargetSize.Y, 380, 2048))
+				Vector2.new(math.clamp(TargetSize.X, 420, 2048), math.clamp(TargetSize.Y, 340, 2048))
 
 			SizeMotor:setGoal({
 				X = Flipper.Instant.new(TargetSizeClamped.X),
@@ -379,14 +627,18 @@ return function(Config)
 
 	Creator.AddSignal(UserInputService.InputEnded, function(Input)
 		if Resizing == true or Input.UserInputType == Enum.UserInputType.Touch then
-			Resizing = false
-			Window.Size = UDim2.fromOffset(SizeMotor:getValue().X, SizeMotor:getValue().Y)
+			if Resizing then
+				Resizing = false
+				Window.Size = UDim2.fromOffset(SizeMotor:getValue().X, SizeMotor:getValue().Y)
+			end
 		end
 	end)
 
-	Creator.AddSignal(Window.TabHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-		Window.TabHolder.CanvasSize = UDim2.new(0, 0, 0, Window.TabHolder.UIListLayout.AbsoluteContentSize.Y)
-	end)
+	if not IsTopTabs then
+		Creator.AddSignal(Window.TabHolder.UIListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
+			Window.TabHolder.CanvasSize = UDim2.new(0, 0, 0, Window.TabHolder.UIListLayout.AbsoluteContentSize.Y)
+		end)
+	end
 
 	Creator.AddSignal(UserInputService.InputBegan, function(Input)
 		if Input.UserInputType ~= Enum.UserInputType.Keyboard then return end
@@ -404,17 +656,24 @@ return function(Config)
 		end
 	end)
 
+	-- Fluid, bug-free Minimize / Restore (zero UIScale text jitter, zero CanvasGroup blur!)
 	local MinimizeToken = 0
 	function Window:Minimize()
 		Window.Minimized = not Window.Minimized
 		MinimizeToken = MinimizeToken + 1
 		local myToken = MinimizeToken
 
+		Window:HideTabTooltip()
+
 		local targetX = Window.Maximized and 0 or Window.Position.X.Offset
 		local targetY = Window.Maximized and 0 or Window.Position.Y.Offset
+		local targetW = Window.Size.X.Offset
+		local targetH = Window.Size.Y.Offset
+
+		local reduced = Creator.IsReducedMotion()
+		local shadow = Window.AcrylicPaint and Window.AcrylicPaint.Frame and Window.AcrylicPaint.Frame:FindFirstChild("Shadow")
 
 		if Window.Minimized then
-			-- Close any open dropdown overlays cleanly when minimizing
 			for _, drop in next, Library._OpenDropdowns or {} do
 				if drop and drop.Opened and drop.Close then
 					drop:Close()
@@ -426,28 +685,80 @@ return function(Config)
 				end
 			end
 
-			-- Smooth drift-down exit without UIScale (zero text jitter!)
-			PosMotor:setGoal({
-				X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
-				Y = Spring(targetY + 14, { frequency = 9, dampingRatio = 1 }),
-			})
-			task.delay(0.14, function()
-				if myToken == MinimizeToken and Window.Minimized then
-					Window.Root.Visible = false
+			if reduced then
+				Window.Root.Visible = false
+			else
+				-- Phase 1: fast veil dissolve over inner chrome + smooth compact glide downward
+				TransitionVeil.BackgroundTransparency = 1
+				TransitionVeil.Visible = true
+				Creator.Tween(TransitionVeil, { BackgroundTransparency = 0 }, TweenInfo.new(0.11, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+				if shadow then
+					Creator.Tween(shadow, { ImageTransparency = 1 }, TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
 				end
-			end)
+
+				PosMotor:setGoal({
+					X = Spring(targetX, { frequency = 9, dampingRatio = 1 }),
+					Y = Spring(targetY + 22, { frequency = 9, dampingRatio = 1 }),
+				})
+				SizeMotor:setGoal({
+					X = Instant(targetW),
+					Y = Spring(math.max(96, targetH - 44), { frequency = 9, dampingRatio = 1 }),
+				})
+
+				task.delay(0.18, function()
+					if myToken == MinimizeToken and Window.Minimized then
+						Window.Root.Visible = false
+						TransitionVeil.Visible = false
+						TransitionVeil.BackgroundTransparency = 1
+						SizeMotor:setGoal({
+							X = Instant(targetW),
+							Y = Instant(targetH),
+						})
+						Window.Root.Size = UDim2.fromOffset(targetW, targetH)
+					end
+				end)
+			end
 		else
-			-- Start slightly below and drift smoothly into place with crisp 1:1 text
-			PosMotor:setGoal({
-				X = Instant(targetX),
-				Y = Instant(targetY + 14),
-			})
-			Window.Root.Position = UDim2.fromOffset(targetX, targetY + 14)
-			Window.Root.Visible = true
-			PosMotor:setGoal({
-				X = Spring(targetX, { frequency = 7, dampingRatio = 0.92 }),
-				Y = Spring(targetY, { frequency = 7, dampingRatio = 0.92 }),
-			})
+			if reduced then
+				PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY) })
+				SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(targetH) })
+				Window.Root.Position = UDim2.fromOffset(targetX, targetY)
+				Window.Root.Size = UDim2.fromOffset(targetW, targetH)
+				TransitionVeil.Visible = false
+				if shadow then shadow.ImageTransparency = 0.5 end
+				Window.Root.Visible = true
+			else
+				-- Restore smoothly from compact offset with crisp veil cross-reveal (zero text scale jitter!)
+				local startH = math.max(120, targetH - 32)
+				PosMotor:setGoal({ X = Instant(targetX), Y = Instant(targetY + 20) })
+				SizeMotor:setGoal({ X = Instant(targetW), Y = Instant(startH) })
+				Window.Root.Position = UDim2.fromOffset(targetX, targetY + 20)
+				Window.Root.Size = UDim2.fromOffset(targetW, startH)
+
+				TransitionVeil.BackgroundTransparency = 0
+				TransitionVeil.Visible = true
+				if shadow then shadow.ImageTransparency = 1 end
+				Window.Root.Visible = true
+
+				PosMotor:setGoal({
+					X = Spring(targetX, { frequency = 7.5, dampingRatio = 0.94 }),
+					Y = Spring(targetY, { frequency = 7.5, dampingRatio = 0.94 }),
+				})
+				SizeMotor:setGoal({
+					X = Instant(targetW),
+					Y = Spring(targetH, { frequency = 7.5, dampingRatio = 0.94 }),
+				})
+				if shadow then
+					Creator.Tween(shadow, { ImageTransparency = 0.5 }, Creator.Motion.Smooth)
+				end
+				Creator.Tween(TransitionVeil, { BackgroundTransparency = 1 }, TweenInfo.new(0.22, Enum.EasingStyle.Exponential, Enum.EasingDirection.Out))
+
+				task.delay(0.24, function()
+					if myToken == MinimizeToken and not Window.Minimized then
+						TransitionVeil.Visible = false
+					end
+				end)
+			end
 		end
 
 		if not MinimizeNotif then
@@ -456,7 +767,7 @@ return function(Config)
 			Library:Notify({
 				Title = "Interface",
 				Content = "Press " .. Key .. " to toggle the interface.",
-				Duration = 6
+				Duration = 6,
 			})
 		end
 	end
@@ -472,6 +783,9 @@ return function(Config)
 			end
 		end
 		table.clear(Library.OpenFrames)
+		if Window.TabTooltip and Window.TabTooltip.Parent then
+			pcall(function() Window.TabTooltip:Destroy() end)
+		end
 		if Window.Root then
 			pcall(function() Window.Root:Destroy() end)
 		end
@@ -508,7 +822,6 @@ return function(Config)
 		local MinButtonImage = Config.MinimizeButtonImage or "rbxassetid://72031513619068"
 		local MinButtonSize = Config.MinimizeButtonSize or 50
 
-		-- Create or reuse the ScreenGui
 		local screenGui = guiParent:FindFirstChild(MINIMIZE_GUI_NAME)
 		if not screenGui then
 			screenGui = Instance.new("ScreenGui")
@@ -521,7 +834,6 @@ return function(Config)
 			screenGui.Parent = guiParent
 		end
 
-		-- Create or reuse the button
 		local frame = screenGui:FindFirstChild(MINIMIZE_BUTTON_NAME)
 		if not frame then
 			frame = Instance.new("ImageButton")
@@ -542,7 +854,6 @@ return function(Config)
 			uiStroke.Parent = frame
 		end
 
-		-- Position persistence
 		local framePosition = UDim2.new(0, 100, 0, 100)
 		if getgenv and getgenv().MFP then
 			framePosition = getgenv().MFP
@@ -555,7 +866,6 @@ return function(Config)
 
 		Window.MinimizeGui = screenGui
 
-		-- Theme-aware border colors
 		local cachedStroke = frame:FindFirstChildOfClass("UIStroke")
 		local function getAccentColor()
 			return Creator.GetThemeProperty("Accent")
@@ -574,20 +884,16 @@ return function(Config)
 			end
 		end
 
-		-- Set initial accent color
 		setBorderColor(getAccentColor())
 
-		-- Register the stroke with the theme system so it updates on theme change
 		Creator.AddThemeObject(cachedStroke, {
 			Color = function(GetTheme)
-				-- Only update if not hovering/dragging (base state)
 				if not Window._minBtnHovering and not Window._minBtnDragging then
 					cachedStroke.Color = GetTheme("Accent")
 				end
 			end,
 		})
 
-		-- Drag state
 		local dragging = false
 		local isHovering = false
 		local dragStart = nil
@@ -649,7 +955,6 @@ return function(Config)
 						Window:Minimize()
 					end
 
-					-- Clamp to viewport so the button can't be lost off-screen
 					local vpSize = Camera.ViewportSize
 					local clampedX = math.clamp(targetPosition.X.Offset, 0, vpSize.X - MinButtonSize)
 					local clampedY = math.clamp(targetPosition.Y.Offset, 0, vpSize.Y - MinButtonSize)
@@ -705,7 +1010,7 @@ return function(Config)
 			Parent = Dialog.Root,
 			ClipsDescendants = false,
 			ThemeTag = {
-				TextColor3 = "SubText", -- MD3 Body uses OnSurfaceVariant (SubText)
+				TextColor3 = "SubText",
 			},
 		})
 
@@ -718,7 +1023,7 @@ return function(Config)
 		local dialogWidth = math.clamp(Content.TextBounds.X + 48, 300, math.max(300, Window.Size.X.Offset - 120))
 		Content.Size = UDim2.new(0, dialogWidth - 48, 0, 0)
 		Content.TextWrapped = true
-		
+
 		local dialogHeight = math.max(165, Content.TextBounds.Y + 150)
 		Dialog.Root.Size = UDim2.fromOffset(dialogWidth, dialogHeight)
 		Content.Size = UDim2.new(1, -48, 0, Content.TextBounds.Y)
@@ -751,16 +1056,67 @@ return function(Config)
 	end
 
 	local TabModule = require(Components.Tab):Init(Window)
+
+	-- Collapsible Left Sidebar API (icon-only mode with hover tooltips)
+	function Window:SetSidebarCollapsed(Collapsed, InstantMove)
+		if IsTopTabs then
+			return
+		end
+		Collapsed = not not Collapsed
+		Window.SidebarCollapsed = Collapsed
+		Window.TabWidth = Collapsed and Window.CollapsedTabWidth or Window.ExpandedTabWidth
+		Window:HideTabTooltip()
+
+		local railW = GetSidebarTotalWidth(Window.TabWidth, Collapsed)
+		local tabFramePos = UDim2.new(0, Collapsed and 8 or 12, 0, 52)
+		local tabFrameSize = UDim2.new(0, Window.TabWidth, 1, -64)
+		local railSize = UDim2.new(0, railW, 1, -40)
+		local dividerPos = UDim2.new(0, railW, 0, 40)
+		local contentSize = UDim2.new(1, -(railW + 1), 1, -40)
+		local contentPos = UDim2.new(0, railW + 1, 0, 40)
+		local canvasSize = UDim2.new(1, -(railW + 24), 1, -40)
+		local canvasPos = UDim2.fromOffset(railW + 12, 40)
+
+		if InstantMove or Creator.IsReducedMotion() then
+			TabFrame.Position = tabFramePos
+			TabFrame.Size = tabFrameSize
+			if SidebarBackground then SidebarBackground.Size = railSize end
+			if SidebarDivider then SidebarDivider.Position = dividerPos end
+			ContentBackground.Size = contentSize
+			ContentBackground.Position = contentPos
+			Window.ContainerCanvas.Size = canvasSize
+			Window.ContainerCanvas.Position = canvasPos
+		else
+			local ease = Creator.Motion.Smooth
+			Creator.Tween(TabFrame, { Position = tabFramePos, Size = tabFrameSize }, ease)
+			if SidebarBackground then Creator.Tween(SidebarBackground, { Size = railSize }, ease) end
+			if SidebarDivider then Creator.Tween(SidebarDivider, { Position = dividerPos }, ease) end
+			Creator.Tween(ContentBackground, { Size = contentSize, Position = contentPos }, ease)
+			Creator.Tween(Window.ContainerCanvas, { Size = canvasSize, Position = canvasPos }, ease)
+		end
+
+		if Window.TitleBar and Window.TitleBar.UpdateSidebarToggleIcon then
+			Window.TitleBar:UpdateSidebarToggleIcon(Collapsed)
+		end
+
+		TabModule:SetSidebarCollapsed(Collapsed)
+	end
+
+	function Window:ToggleSidebar()
+		Window:SetSidebarCollapsed(not Window.SidebarCollapsed)
+	end
+
 	function Window:AddTab(TabConfig)
-		local Tab = TabModule:New(TabConfig.Title, TabConfig.Icon, Window.TabHolder, TabConfig)
+		local parentContainer = IsTopTabs and Window.TopTabButtonHolder or Window.TabHolder
+		local Tab = TabModule:New(TabConfig.Title, TabConfig.Icon, parentContainer, TabConfig)
 		if TabConfig.Badge then
 			Tab:AddBadge(TabConfig.Badge)
 		end
 		return Tab
 	end
 
-	function Window:SelectTab(Tab)
-		TabModule:SelectTab(Tab)
+	function Window:SelectTab(Tab, InstantSelect)
+		TabModule:SelectTab(Tab, InstantSelect)
 	end
 
 	return Window

@@ -27,18 +27,20 @@ function Divider:New(Config)
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		Parent = self.Container,
-		LayoutOrder = 7,
+		LayoutOrder = 0,
 	}, {
 		New("Frame", {
 			Size = LineWidth,
 			Position = UDim2.new(0.5, 0, 0.5, 0),
 			AnchorPoint = Vector2.new(0.5, 0.5),
-			BackgroundTransparency = 0.5,
+			BackgroundTransparency = 0.45,
 			ThemeTag = {
 				BackgroundColor3 = "TitleBarLine",
 			},
 		})
 	})
+
+	Creator.ApplyOrder(self.Container, DividerFrame, Config)
 
 	local DividerObj = {
 		Frame = DividerFrame,
@@ -48,6 +50,8 @@ function Divider:New(Config)
 	function DividerObj:Destroy()
 		DividerFrame:Destroy()
 	end
+
+	Creator.AttachOrderMethods(DividerObj, DividerFrame)
 
 	return DividerObj
 end

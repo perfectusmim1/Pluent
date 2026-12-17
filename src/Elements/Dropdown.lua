@@ -84,6 +84,7 @@ end
 
 function Element:New(Idx, Config)
 	local Library = self.Library
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
 
 	local Dropdown = {
 		Values = Config.Values or {},
@@ -107,14 +108,21 @@ function Element:New(Idx, Config)
 	local DropdownFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
 		DescriptionColor = Config.DescriptionColor,
+		AccentColor = SectionAccent,
+		LayoutOrder = Config.LayoutOrder,
+		Index = Config.Index,
+		Before = Config.Before,
+		After = Config.After,
 	})
-	DropdownFrame.LabelHolder.Size = UDim2.new(1, -(TriggerWidth + 28), 0, 0)
+	DropdownFrame.LabelHolder.Size = UDim2.new(1, -(TriggerWidth + 32), 0, 0)
 	DropdownFrame.DescLabel.Size = UDim2.new(1, 0, 0, 15)
 
+	Dropdown.Frame = DropdownFrame.Frame
 	Dropdown.SetTitle = DropdownFrame.SetTitle
 	Dropdown.SetDesc = DropdownFrame.SetDesc
 	Dropdown.SetTitleColor = DropdownFrame.SetTitleColor
 	Dropdown.SetDescColor = DropdownFrame.SetDescColor
+	Creator.AttachOrderMethods(Dropdown, DropdownFrame.Frame)
 
 	local DropdownDisplayIcon = New("ImageLabel", {
 		Name = "DropdownDisplayIcon",
@@ -123,6 +131,7 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(0, 0.5),
 		BackgroundTransparency = 1,
 		Visible = false,
+		ZIndex = 4,
 		ThemeTag = {
 			ImageColor3 = "SubText",
 		},
@@ -141,6 +150,7 @@ function Element:New(Idx, Config)
 		BackgroundColor3 = Color3.fromRGB(255, 255, 255),
 		BackgroundTransparency = 1,
 		TextTruncate = Enum.TextTruncate.AtEnd,
+		ZIndex = 4,
 		ThemeTag = {
 			TextColor3 = "Text",
 		},
@@ -152,26 +162,29 @@ function Element:New(Idx, Config)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, -9, 0.5, 0),
 		BackgroundTransparency = 1,
+		ZIndex = 4,
 		ThemeTag = {
 			ImageColor3 = "SubText",
 		},
 	})
 
 	local DropdownInnerStroke = New("UIStroke", {
-		Transparency = 0.68,
+		Transparency = 0.56,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		ThemeTag = {
+		Color = SectionAccent or Color3.fromRGB(255, 255, 255),
+		ThemeTag = not SectionAccent and {
 			Color = "InElementBorder",
-		},
+		} or nil,
 	})
 
 	local DropdownInner = New("TextButton", {
 		Size = UDim2.fromOffset(TriggerWidth, 32),
 		Position = UDim2.new(1, -12, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
-		BackgroundTransparency = 0.90,
+		BackgroundTransparency = 0.88,
 		Parent = DropdownFrame.Frame,
 		Text = "",
+		ZIndex = 4,
 		ThemeTag = {
 			BackgroundColor3 = "DropdownFrame",
 		},
@@ -186,20 +199,20 @@ function Element:New(Idx, Config)
 	})
 
 	Creator.AddSignal(DropdownInner.MouseEnter, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.85 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.45 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.81 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseLeave, function()
 		if not Dropdown.Opened then
-			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
-			Creator.Tween(DropdownInnerStroke, { Transparency = 0.68 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInner, { BackgroundTransparency = 0.88 }, Creator.Motion.Fast)
+			Creator.Tween(DropdownInnerStroke, { Transparency = 0.56 }, Creator.Motion.Fast)
 		end
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Down, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.77 }, Creator.Motion.Fast)
 	end)
 	Creator.AddSignal(DropdownInner.MouseButton1Up, function()
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.86 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.82 }, Creator.Motion.Fast)
 	end)
 
 	local DropdownListLayout = New("UIListLayout", {
@@ -207,28 +220,42 @@ function Element:New(Idx, Config)
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	})
 
+	-- Zero top/bottom internal padding so outer 6px top & 6px bottom margins stay 100% symmetrical!
+	local DropdownScrollPadding = New("UIPadding", {
+		PaddingRight = UDim.new(0, 0),
+		PaddingTop = UDim.new(0, 0),
+		PaddingBottom = UDim.new(0, 0),
+	})
+
 	local DropdownScrollFrame = New("ScrollingFrame", {
-		Size = UDim2.new(1, -10, 1, -12),
-		Position = UDim2.fromOffset(5, 6),
+		Size = UDim2.new(1, -12, 1, -12),
+		Position = UDim2.fromOffset(6, 6),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		BottomImage = "rbxassetid://6889812791",
 		MidImage = "rbxassetid://6889812721",
 		TopImage = "rbxassetid://6276641225",
 		ScrollBarImageColor3 = Color3.fromRGB(255, 255, 255),
-		ScrollBarImageTransparency = 0.85,
-		ScrollBarThickness = 3,
+		ScrollBarImageTransparency = 1, -- Hidden until actually scrollable & fully open (zero scrollbar flash!)
+		ScrollBarThickness = 0,
+		ScrollingEnabled = false,
 		BorderSizePixel = 0,
 		CanvasSize = UDim2.fromScale(0, 0),
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		ZIndex = 22,
 	}, {
 		DropdownListLayout,
-		New("UIPadding", {
-			PaddingRight = UDim.new(0, 4),
-			PaddingTop = UDim.new(0, 2),
-			PaddingBottom = UDim.new(0, 6),
-		}),
+		DropdownScrollPadding,
+	})
+
+	local DropdownHolderStroke = New("UIStroke", {
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		Thickness = 1,
+		Transparency = 0.42,
+		Color = SectionAccent or Color3.fromRGB(255, 255, 255),
+		ThemeTag = not SectionAccent and {
+			Color = "DropdownBorder",
+		} or nil,
 	})
 
 	-- Clipped content card (prevents ANY item/hover/focus overflow outside bounds!)
@@ -244,14 +271,7 @@ function Element:New(Idx, Config)
 		New("UICorner", {
 			CornerRadius = UDim.new(0, 12),
 		}),
-		New("UIStroke", {
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Thickness = 1,
-			Transparency = 0.5,
-			ThemeTag = {
-				Color = "DropdownBorder",
-			},
-		}),
+		DropdownHolderStroke,
 	})
 
 	-- Soft drop shadow kept OUTSIDE the clipped content card so shadow stays visible while content stays strictly clipped
@@ -283,6 +303,7 @@ function Element:New(Idx, Config)
 
 	local TopContentY = 6
 	local SearchBox
+	local TopHeaderFrames = {}
 
 	if SearchEnabled then
 		local SearchIcon = New("ImageLabel", {
@@ -318,17 +339,17 @@ function Element:New(Idx, Config)
 		})
 
 		local SearchStroke = New("UIStroke", {
-			Transparency = 0.72,
+			Transparency = 0.65,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			ThemeTag = {
 				Color = "InElementBorder",
 			},
 		})
 
-		New("Frame", {
-			Size = UDim2.new(1, -14, 0, 30),
-			Position = UDim2.fromOffset(7, TopContentY),
-			BackgroundTransparency = 0.91,
+		local SearchFrame = New("Frame", {
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, TopContentY),
+			BackgroundTransparency = 0.90,
 			ClipsDescendants = true,
 			ZIndex = 23,
 			Parent = DropdownHolderFrame,
@@ -343,29 +364,35 @@ function Element:New(Idx, Config)
 			SearchIcon,
 			SearchBox,
 		})
+		table.insert(TopHeaderFrames, SearchFrame)
 
 		Creator.AddSignal(SearchBox.Focused, function()
-			Creator.OverrideTag(SearchStroke, { Color = "Accent" })
-			Creator.Tween(SearchStroke, { Transparency = 0.35 }, Creator.Motion.Fast)
+			if SectionAccent then
+				SearchStroke.Color = SectionAccent
+			else
+				Creator.OverrideTag(SearchStroke, { Color = "Accent" })
+			end
+			Creator.Tween(SearchStroke, { Transparency = 0.25 }, Creator.Motion.Fast)
 		end)
 		Creator.AddSignal(SearchBox.FocusLost, function()
 			Creator.OverrideTag(SearchStroke, { Color = "InElementBorder" })
-			Creator.Tween(SearchStroke, { Transparency = 0.72 }, Creator.Motion.Fast)
+			Creator.Tween(SearchStroke, { Transparency = 0.65 }, Creator.Motion.Fast)
 		end)
 
-		TopContentY = TopContentY + 37
+		TopContentY = TopContentY + 36
 	end
 
 	-- Select All / Deselect All Action Bar (borderless soft tonal pills, pinned at top of Multi dropdowns)
 	if ShowSelectActions then
 		local ActionsHolder = New("Frame", {
 			Name = "SelectActionsBar",
-			Size = UDim2.new(1, -14, 0, 30),
-			Position = UDim2.fromOffset(7, TopContentY),
+			Size = UDim2.new(1, -12, 0, 30),
+			Position = UDim2.fromOffset(6, TopContentY),
 			BackgroundTransparency = 1,
 			ZIndex = 23,
 			Parent = DropdownHolderFrame,
 		})
+		table.insert(TopHeaderFrames, ActionsHolder)
 
 		local function MakeActionPill(Name, LabelText, IconName, ThemeColorKey, PosXScale, PosXOffset, OnClick)
 			local IconObj = Icons.Image({
@@ -392,7 +419,7 @@ function Element:New(Idx, Config)
 				Name = Name,
 				Size = UDim2.new(0.5, -3, 1, 0),
 				Position = UDim2.new(PosXScale, PosXOffset, 0, 0),
-				BackgroundTransparency = 0.85,
+				BackgroundTransparency = 0.84,
 				Text = "",
 				ZIndex = 24,
 				Parent = ActionsHolder,
@@ -414,16 +441,16 @@ function Element:New(Idx, Config)
 			})
 
 			Creator.AddSignal(PillBtn.MouseEnter, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.76 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.72 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseLeave, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.85 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.84 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Down, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.68 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.62 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Up, function()
-				Creator.Tween(PillBtn, { BackgroundTransparency = 0.76 }, Creator.Motion.Fast)
+				Creator.Tween(PillBtn, { BackgroundTransparency = 0.72 }, Creator.Motion.Fast)
 			end)
 			Creator.AddSignal(PillBtn.MouseButton1Click, OnClick)
 
@@ -440,11 +467,13 @@ function Element:New(Idx, Config)
 		TopContentY = TopContentY + 36
 	end
 
-	DropdownScrollFrame.Position = UDim2.fromOffset(5, TopContentY)
-	DropdownScrollFrame.Size = UDim2.new(1, -10, 1, -(TopContentY + 6))
+	DropdownScrollFrame.Position = UDim2.fromOffset(6, TopContentY)
+	DropdownScrollFrame.Size = UDim2.new(1, -12, 1, -(TopContentY + 6))
 
 	local ListSizeX = 190
 	local VisibleCount = 0
+	local NeedsScroll = false
+	local IsAnimatingOpenClose = false
 
 	local function GetViewportSize()
 		local cam = workspace.CurrentCamera or Camera
@@ -453,6 +482,20 @@ function Element:New(Idx, Config)
 
 	local OpenedAbove = false
 
+	local function SyncScrollBarState()
+		if NeedsScroll and Dropdown.Opened and not IsAnimatingOpenClose then
+			DropdownScrollFrame.ScrollingEnabled = true
+			DropdownScrollFrame.ScrollBarThickness = 3
+			DropdownScrollPadding.PaddingRight = UDim.new(0, 6)
+			Creator.Tween(DropdownScrollFrame, { ScrollBarImageTransparency = 0.78 }, Creator.Motion.Fast)
+		else
+			DropdownScrollFrame.ScrollingEnabled = false
+			DropdownScrollFrame.ScrollBarThickness = 0
+			DropdownScrollFrame.ScrollBarImageTransparency = 1
+			DropdownScrollPadding.PaddingRight = UDim.new(0, 0)
+		end
+	end
+
 	local function RecalculateListPosition()
 		local vp = GetViewportSize()
 		local innerPos = DropdownInner.AbsolutePosition
@@ -460,11 +503,9 @@ function Element:New(Idx, Config)
 		local menuW = DropdownHolderCanvas.Size.X.Offset
 		local menuH = DropdownHolderCanvas.Size.Y.Offset
 
-		-- Align right edges with the trigger button when menu is wider, clamp inside screen bounds
 		local targetX = innerPos.X + innerSize.X - menuW
 		targetX = math.clamp(targetX, 8, math.max(8, vp.X - menuW - 8))
 
-		-- Prefer opening directly below the trigger; flip above if not enough space below
 		local belowY = innerPos.Y + innerSize.Y + 6
 		local aboveY = innerPos.Y - menuH - 6
 		local targetY = belowY
@@ -487,18 +528,30 @@ function Element:New(Idx, Config)
 		local maxW = Config.MaxWidth or math.min(340, math.max(minW, vp.X - 24))
 		local clampedW = math.clamp(ListSizeX, minW, maxW)
 
-		local maxListHeight = Config.MaxHeight or math.min(264, math.max(136, math.floor(vp.Y * 0.44)))
-		local contentH = math.max(36, DropdownListLayout.AbsoluteContentSize.Y + 12)
-		local listAreaH = math.min(contentH, maxListHeight)
-		local totalH = TopContentY + listAreaH + 8
-		totalH = math.min(totalH, math.max(124, vp.Y - 24))
+		local maxListHeight = Config.MaxHeight or math.min(264, math.max(132, math.floor(vp.Y * 0.44)))
+		-- Exact item stack height (no inflated extra bottom gap!)
+		local rawContentH = math.max(32, DropdownListLayout.AbsoluteContentSize.Y)
+		local listAreaH = math.min(rawContentH, maxListHeight)
+		local totalH = TopContentY + listAreaH + 6
+		local maxAllowedH = math.max(120, vp.Y - 24)
+		if totalH > maxAllowedH then
+			totalH = maxAllowedH
+			listAreaH = math.max(32, totalH - TopContentY - 6)
+		end
 
+		NeedsScroll = rawContentH > (listAreaH + 1)
+		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, NeedsScroll and rawContentH or 0)
 		DropdownHolderCanvas.Size = UDim2.fromOffset(clampedW, totalH)
+
+		if not IsAnimatingOpenClose then
+			SyncScrollBarState()
+		end
 		RecalculateListPosition()
 	end
 
 	local function RecalculateCanvasSize()
-		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, DropdownListLayout.AbsoluteContentSize.Y + 4)
+		local rawContentH = math.max(0, DropdownListLayout.AbsoluteContentSize.Y)
+		DropdownScrollFrame.CanvasSize = UDim2.fromOffset(0, NeedsScroll and rawContentH or 0)
 	end
 
 	RecalculateListSize()
@@ -509,8 +562,8 @@ function Element:New(Idx, Config)
 		end
 	end)
 	Creator.AddSignal(DropdownListLayout:GetPropertyChangedSignal("AbsoluteContentSize"), function()
-		RecalculateCanvasSize()
 		RecalculateListSize()
+		RecalculateCanvasSize()
 	end)
 
 	Creator.AddSignal(DropdownInner.MouseButton1Click, function()
@@ -529,7 +582,6 @@ function Element:New(Idx, Config)
 		then
 			local pos = Input.Position
 			local clickX, clickY = pos.X, pos.Y
-			-- Check both the menu card and the trigger button so clicking trigger toggles cleanly
 			local mPos, mSize = DropdownHolderFrame.AbsolutePosition, DropdownHolderFrame.AbsoluteSize
 			local tPos, tSize = DropdownInner.AbsolutePosition, DropdownInner.AbsoluteSize
 
@@ -554,7 +606,8 @@ function Element:New(Idx, Config)
 
 	function Dropdown:Open()
 		OpenToken = OpenToken + 1
-		-- Close other open dropdown menus cleanly
+		local myToken = OpenToken
+
 		for _, otherDrop in next, Library._OpenDropdowns or {} do
 			if otherDrop and otherDrop ~= Dropdown and otherDrop.Opened then
 				otherDrop:Close()
@@ -562,26 +615,59 @@ function Element:New(Idx, Config)
 		end
 
 		Dropdown.Opened = true
+		IsAnimatingOpenClose = true
+
 		if ScrollFrame then
 			ScrollFrame.ScrollingEnabled = false
 		end
-		RecalculateCanvasSize()
-		RecalculateListSize()
 
+		-- Guarantee scrollbar is completely hidden while opening so it NEVER flashes on short dropdowns
+		DropdownScrollFrame.ScrollingEnabled = false
+		DropdownScrollFrame.ScrollBarThickness = 0
+		DropdownScrollFrame.ScrollBarImageTransparency = 1
+		DropdownScrollFrame.Visible = true
+		for _, hdr in ipairs(TopHeaderFrames) do
+			hdr.Visible = true
+		end
+
+		RecalculateListSize()
 		DropdownScrollFrame.CanvasPosition = Vector2.new(0, 0)
 
-		-- Zero-jitter height expand from trigger edge (no UIScale!)
+		-- Zero-jitter height expand from trigger edge with clean fade-in (no UIScale, no border flash)
 		DropdownHolderFrame.AnchorPoint = OpenedAbove and Vector2.new(0, 1) or Vector2.new(0, 0)
 		DropdownHolderFrame.Position = OpenedAbove and UDim2.fromScale(0, 1) or UDim2.fromScale(0, 0)
-		DropdownHolderFrame.Size = UDim2.new(1, 0, 0, 14)
+		DropdownHolderFrame.Size = UDim2.new(1, 0, 0, 10)
+		DropdownHolderFrame.BackgroundTransparency = 0.25
+		DropdownHolderStroke.Transparency = 1
 		DropdownShadow.ImageTransparency = 1
 		DropdownHolderCanvas.Visible = true
 
-		Creator.Tween(DropdownHolderFrame, { Size = UDim2.fromScale(1, 1) }, Creator.Motion.Smooth)
-		Creator.Tween(DropdownShadow, { ImageTransparency = 0.25 }, Creator.Motion.Smooth)
+		local openTween = Creator.Tween(DropdownHolderFrame, {
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 0,
+		}, Creator.Motion.Snappy)
+		Creator.Tween(DropdownHolderStroke, { Transparency = 0.42 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 0.28 }, Creator.Motion.Smooth)
 		Creator.Tween(DropdownIco, { Rotation = 180 }, Creator.Motion.Smooth)
-		Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.15 }, Creator.Motion.Fast)
+		if SectionAccent then
+			DropdownInnerStroke.Color = SectionAccent
+		else
+			Creator.OverrideTag(DropdownInnerStroke, { Color = "Accent" })
+		end
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.12 }, Creator.Motion.Fast)
+
+		local function finishOpen()
+			if myToken == OpenToken and Dropdown.Opened then
+				IsAnimatingOpenClose = false
+				SyncScrollBarState()
+			end
+		end
+
+		if openTween then
+			openTween.Completed:Connect(finishOpen)
+		else
+			finishOpen()
+		end
 	end
 
 	function Dropdown:Close()
@@ -590,27 +676,61 @@ function Element:New(Idx, Config)
 		local myToken = OpenToken
 
 		Dropdown.Opened = false
+		IsAnimatingOpenClose = true
+
 		if ScrollFrame then
 			ScrollFrame.ScrollingEnabled = true
 		end
 
-		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
-		Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
-		Creator.Tween(DropdownInnerStroke, { Transparency = 0.68 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.90 }, Creator.Motion.Fast)
-		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
+		-- Hide scrollbar IMMEDIATELY before shrinking height so it never flashes during close
+		DropdownScrollFrame.ScrollingEnabled = false
+		DropdownScrollFrame.ScrollBarThickness = 0
+		DropdownScrollFrame.ScrollBarImageTransparency = 1
 
-		local closeTween = Creator.Tween(DropdownHolderFrame, { Size = UDim2.new(1, 0, 0, 0) }, Creator.Motion.Exit)
-		if closeTween then
-			closeTween.Completed:Connect(function()
-				if myToken == OpenToken and not Dropdown.Opened then
-					DropdownHolderCanvas.Visible = false
-					DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
-				end
-			end)
+		Creator.Tween(DropdownIco, { Rotation = 0 }, Creator.Motion.Smooth)
+		if SectionAccent then
+			DropdownInnerStroke.Color = SectionAccent
 		else
-			DropdownHolderCanvas.Visible = false
-			DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
+			Creator.OverrideTag(DropdownInnerStroke, { Color = "InElementBorder" })
+		end
+		Creator.Tween(DropdownInnerStroke, { Transparency = 0.56 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownInner, { BackgroundTransparency = 0.88 }, Creator.Motion.Fast)
+		Creator.Tween(DropdownShadow, { ImageTransparency = 1 }, TweenInfo.new(0.10, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+
+		-- Fade stroke & background out BEFORE height hits 0 so ZERO leftover horizontal line ever renders!
+		Creator.Tween(DropdownHolderStroke, { Transparency = 1 }, TweenInfo.new(0.08, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+		local closeTween = Creator.Tween(DropdownHolderFrame, {
+			Size = UDim2.new(1, 0, 0, 6),
+			BackgroundTransparency = 1,
+		}, TweenInfo.new(0.13, Enum.EasingStyle.Quint, Enum.EasingDirection.Out))
+
+		task.delay(0.05, function()
+			if myToken == OpenToken and not Dropdown.Opened then
+				DropdownScrollFrame.Visible = false
+				for _, hdr in ipairs(TopHeaderFrames) do
+					hdr.Visible = false
+				end
+			end
+		end)
+
+		local function finishClose()
+			if myToken == OpenToken and not Dropdown.Opened then
+				IsAnimatingOpenClose = false
+				DropdownHolderCanvas.Visible = false
+				DropdownHolderFrame.Size = UDim2.fromScale(1, 1)
+				DropdownHolderFrame.BackgroundTransparency = 0
+				DropdownHolderStroke.Transparency = 0.42
+				DropdownScrollFrame.Visible = true
+				for _, hdr in ipairs(TopHeaderFrames) do
+					hdr.Visible = true
+				end
+			end
+		end
+
+		if closeTween then
+			closeTween.Completed:Connect(finishClose)
+		else
+			finishClose()
 		end
 
 		if SearchEnabled and SearchBox then
@@ -661,7 +781,7 @@ function Element:New(Idx, Config)
 		local HasDisplayIcon = IconOption and ApplyIconToImageLabel(DropdownDisplayIcon, IconOption.Icon) or false
 		if HasDisplayIcon then
 			DropdownDisplayIcon.Visible = true
-			Creator.ApplyCustomColor(DropdownDisplayIcon, "ImageColor3", IconOption.IconColor or IconOption.Color, "Accent")
+			Creator.ApplyCustomColor(DropdownDisplayIcon, "ImageColor3", IconOption.IconColor or IconOption.Color or SectionAccent, "Accent")
 			DropdownDisplay.Position = UDim2.new(0, 29, 0.5, 0)
 			DropdownDisplay.Size = UDim2.new(1, -50, 0, 16)
 		else
@@ -772,7 +892,7 @@ function Element:New(Idx, Config)
 				local CheckIcon = Icons.Image({
 					Icon = "check",
 					Size = UDim2.fromOffset(13, 13),
-					Colors = { "Accent" },
+					Colors = { SectionAccent or "Accent" },
 				})
 				ButtonSelector = CheckIcon.IconFrame
 				ButtonSelector.Name = "ButtonSelector"
@@ -811,7 +931,7 @@ function Element:New(Idx, Config)
 				})
 
 				Button = New("TextButton", {
-					Size = UDim2.new(1, -2, 0, 32),
+					Size = UDim2.new(1, 0, 0, 32),
 					BackgroundTransparency = 1,
 					ClipsDescendants = true,
 					LayoutOrder = CurrentCount,
@@ -831,18 +951,18 @@ function Element:New(Idx, Config)
 
 				Creator.AddSignal(Button.MouseEnter, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
+					SetBackTransparency(CurrentTable.Selected and 0.84 or 0.89)
 				end)
 				Creator.AddSignal(Button.MouseLeave, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.90 or 1)
+					SetBackTransparency(CurrentTable.Selected and 0.89 or 1)
 				end)
 				Creator.AddSignal(Button.MouseButton1Down, function()
-					SetBackTransparency(0.95)
+					SetBackTransparency(0.80)
 				end)
 				Creator.AddSignal(Button.MouseButton1Up, function()
 					local CurrentTable = Dropdown.ButtonPool[CurrentCount].Table
-					SetBackTransparency(CurrentTable.Selected and 0.86 or 0.91)
+					SetBackTransparency(CurrentTable.Selected and 0.84 or 0.89)
 				end)
 
 				Creator.AddSignal(Button.MouseButton1Click, function()
@@ -888,7 +1008,6 @@ function Element:New(Idx, Config)
 				Dropdown.ButtonPool[CurrentCount] = Cache
 			end
 
-			-- Apply option icon & custom colors
 			local HasItemIcon = ApplyIconToImageLabel(OptionIcon, Option.Icon)
 			if HasItemIcon then
 				ButtonLabel.Position = UDim2.fromOffset(50, 0)
@@ -909,14 +1028,16 @@ function Element:New(Idx, Config)
 				local CurrentValue = Table.Value
 				if Dropdown.Multi then
 					Table.Selected = Dropdown.Value[CurrentValue] == true
-					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
+					Cache.SetBackTransparency(Table.Selected and 0.89 or 1)
 				else
 					Table.Selected = (Dropdown.Value == CurrentValue)
-					Cache.SetBackTransparency(Table.Selected and 0.90 or 1)
+					Cache.SetBackTransparency(Table.Selected and 0.89 or 1)
 				end
 
 				if Table.Option.Color then
 					Creator.ApplyCustomColor(Cache.Label, "TextColor3", Table.Option.Color, "Text")
+				elseif Table.Selected and SectionAccent then
+					Creator.ApplyCustomColor(Cache.Label, "TextColor3", SectionAccent, "Accent")
 				else
 					Creator.ApplyCustomColor(Cache.Label, "TextColor3", nil, Table.Selected and "Accent" or "Text")
 				end
@@ -924,6 +1045,8 @@ function Element:New(Idx, Config)
 				if Cache.OptionIcon and Cache.OptionIcon.Visible then
 					if Table.Option.IconColor then
 						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", Table.Option.IconColor, "SubText")
+					elseif Table.Selected and SectionAccent then
+						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", SectionAccent, "Accent")
 					else
 						Creator.ApplyCustomColor(Cache.OptionIcon, "ImageColor3", nil, Table.Selected and "Accent" or "SubText")
 					end
@@ -950,8 +1073,8 @@ function Element:New(Idx, Config)
 		end
 
 		Dropdown:Display()
-		RecalculateCanvasSize()
 		RecalculateListSize()
+		RecalculateCanvasSize()
 	end
 
 	function Dropdown:ApplySearch()
@@ -1001,8 +1124,8 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		RecalculateCanvasSize()
 		RecalculateListSize()
+		RecalculateCanvasSize()
 	end
 
 	function Dropdown:SetValues(NewValues)
@@ -1024,7 +1147,6 @@ function Element:New(Idx, Config)
 
 			if type(Val) == "table" then
 				for Key, State in next, Val do
-					-- Support both set-style ({ ["A"] = true }) and array-style ({ "A", "B" })
 					if type(Key) == "number" and State ~= nil then
 						if Dropdown.OptionByValue[State] then
 							nTable[State] = true
@@ -1065,7 +1187,6 @@ function Element:New(Idx, Config)
 
 	Dropdown:BuildDropdownList()
 
-	-- Apply initial defaults cleanly for both flat and rich option tables
 	local Defaults = {}
 
 	if type(Config.Default) == "string" then
