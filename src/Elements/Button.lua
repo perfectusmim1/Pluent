@@ -61,7 +61,7 @@ function Element:New(Config)
 		DescriptionColor = ResolvedDescColor,
 		AccentColor = (not ResolvedSurfaceColor) and SectionAccent or nil,
 		SurfaceColor = ResolvedSurfaceColor,
-		HoverTintColor = ResolvedSurfaceColor and (IsSolid and (Creator.GetLuminance(ResolvedSurfaceColor) > 0.62 and Color3.fromRGB(16, 16, 20) or Color3.fromRGB(255, 255, 255)) or Creator.MixColor(ResolvedSurfaceColor, Color3.fromRGB(255, 255, 255), 0.45)) or nil,
+		HoverTintColor = ResolvedSurfaceColor and (IsSolid and (Creator.GetLuminance(ResolvedSurfaceColor) > 0.62 and Color3.fromRGB(16, 16, 20) or Color3.fromRGB(255, 255, 255)) or ResolvedSurfaceColor) or nil,
 		BaseTransparency = CustomBaseAlpha,
 		LayoutOrder = Config.LayoutOrder,
 		Index = Config.Index,

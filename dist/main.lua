@@ -1008,10 +1008,10 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 				if Creator.GetLuminance(SurfaceColor) > 0.62 then
 					return Color3.fromRGB(16, 16, 20)
 				end
-				return Color3.fromRGB(255, 255, 255)
+				return SurfaceColor
 			end
 			if AccentColor then
-				return Creator.MixColor(AccentColor, Color3.fromRGB(255, 255, 255), 0.45)
+				return AccentColor
 			end
 			return Creator.GetThemeProperty("Hover")
 		end
@@ -1048,36 +1048,36 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		local function getHoverAlpha()
 			local base = getBaseAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.max(0, base - 0.11)
+				return math.max(0, base - 0.06)
 			end
-			local delta = Creator.GetThemeProperty("HoverChange") or 0.055
+			local delta = math.min(0.035, Creator.GetThemeProperty("HoverChange") or 0.035)
 			return math.clamp(base - delta, 0, 1)
 		end
 
 		local function getPressAlpha()
 			local base = getBaseAlpha()
 			if CustomBaseAlpha ~= nil then
-				return math.max(0, base - 0.17)
+				return math.max(0, base - 0.10)
 			end
-			return math.clamp(base - 0.02, 0, 1)
+			return math.clamp(base - 0.015, 0, 1)
 		end
 
 		local function getHoverOverlayAlpha()
 			if SurfaceColor then
-				return 0.85
+				return 0.94
 			elseif AccentColor then
-				return 0.86
+				return 0.93
 			end
-			return Creator.IsLightTheme() and 0.90 or 0.89
+			return Creator.IsLightTheme() and 0.94 or 0.94
 		end
 
 		local function getPressOverlayAlpha()
 			if SurfaceColor then
-				return 0.78
+				return 0.89
 			elseif AccentColor then
-				return 0.80
+				return 0.89
 			end
-			return Creator.IsLightTheme() and 0.84 or 0.83
+			return Creator.IsLightTheme() and 0.90 or 0.90
 		end
 
 		Creator.AddSignal(Element.Frame.MouseEnter, function()
@@ -1085,7 +1085,7 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 			SetTransparency(getHoverAlpha())
 			Creator.Tween(HoverOverlay, { BackgroundTransparency = getHoverOverlayAlpha() }, Creator.Motion.Fast)
 			if Element.AccentTint then
-				Creator.Tween(Element.AccentTint, { BackgroundTransparency = 0.84 }, Creator.Motion.Fast)
+				Creator.Tween(Element.AccentTint, { BackgroundTransparency = 0.87 }, Creator.Motion.Fast)
 			end
 		end)
 
@@ -5485,7 +5485,7 @@ function Element:New(Config)
 		DescriptionColor = ResolvedDescColor,
 		AccentColor = (not ResolvedSurfaceColor) and SectionAccent or nil,
 		SurfaceColor = ResolvedSurfaceColor,
-		HoverTintColor = ResolvedSurfaceColor and (IsSolid and (Creator.GetLuminance(ResolvedSurfaceColor) > 0.62 and Color3.fromRGB(16, 16, 20) or Color3.fromRGB(255, 255, 255)) or Creator.MixColor(ResolvedSurfaceColor, Color3.fromRGB(255, 255, 255), 0.45)) or nil,
+		HoverTintColor = ResolvedSurfaceColor and (IsSolid and (Creator.GetLuminance(ResolvedSurfaceColor) > 0.62 and Color3.fromRGB(16, 16, 20) or Color3.fromRGB(255, 255, 255)) or ResolvedSurfaceColor) or nil,
 		BaseTransparency = CustomBaseAlpha,
 		LayoutOrder = Config.LayoutOrder,
 		Index = Config.Index,
