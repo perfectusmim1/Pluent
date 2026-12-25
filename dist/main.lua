@@ -3407,10 +3407,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 					other.ContainerFrame.Position = UDim2.new()
 					other.ContainerFrame.Visible = true
 				else
-					Motion.enter(other.ContainerFrame, { shift = Vector2.new(dir * 34, 0), speed = 5.4 })
+					Motion.enter(other.ContainerFrame, { shift = Vector2.new(dir * 26, 0), delay = 0.02, speed = 5.8 })
 				end
 			elseif other == prevSub and not reduced then
-				Motion.leave(other.ContainerFrame, { shift = Vector2.new(-dir * 26, 0), speed = 6.8 })
+				Motion.leave(other.ContainerFrame, { shift = Vector2.new(-dir * 18, 0), speed = 9.5 })
 			else
 				Motion.unwrap(other.ContainerFrame)
 				other.ContainerFrame.Visible = false
@@ -3903,10 +3903,10 @@ function TabModule:SelectTab(Tab, Instant)
 		ActivePage.Position = UDim2.new()
 		ActivePage.Visible = true
 	else
-		local exitShift = IsTopMode and Vector2.new(-Dir * 28, 0) or Vector2.new(-Dir * 22, 0)
-		local enterShift = IsTopMode and Vector2.new(Dir * 34, 0) or Vector2.new(Dir * 28, 0)
-		Motion.leave(PrevPage, { shift = exitShift, speed = 6.8 })
-		Motion.enter(ActivePage, { shift = enterShift, speed = 5.4 })
+		local exitShift = IsTopMode and Vector2.new(-Dir * 20, 0) or Vector2.new(-Dir * 16, 0)
+		local enterShift = IsTopMode and Vector2.new(Dir * 28, 0) or Vector2.new(Dir * 22, 0)
+		Motion.leave(PrevPage, { shift = exitShift, speed = 9.5 })
+		Motion.enter(ActivePage, { shift = enterShift, delay = 0.02, speed = 5.8 })
 	end
 
 	if SelectedTab.HasSubTabs then
@@ -10828,50 +10828,6 @@ function Element:New(Idx, Config)
 
 		local SheetObj = { Card = card }
 		local ThemeUpdaters = {}
-		local ActiveFadeGroup = nil
-		local AnimToken = 0
-
-		local function AttachFadeGroup(initialAlpha)
-			if ActiveFadeGroup and ActiveFadeGroup.Parent then
-				ActiveFadeGroup.GroupTransparency = initialAlpha
-				return ActiveFadeGroup
-			end
-			local curSize = SheetContainer.Size
-			local w = curSize.X.Offset > 0 and curSize.X.Offset or sheetW
-			local h = curSize.Y.Offset > 0 and curSize.Y.Offset or 200
-			local fg = New("CanvasGroup", {
-				Name = "CardActionFadeGroup",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(w + 6, h + 6),
-				BackgroundTransparency = 1,
-				GroupTransparency = initialAlpha,
-				ZIndex = 52,
-				Parent = SheetContainer,
-			})
-			SheetRoot.AnchorPoint = Vector2.new(0.5, 0.5)
-			SheetRoot.Position = UDim2.fromScale(0.5, 0.5)
-			SheetRoot.Size = UDim2.fromOffset(w, h)
-			SheetRoot.Parent = fg
-			ActiveFadeGroup = fg
-			return fg
-		end
-
-		local function DetachFadeGroup()
-			if ActiveFadeGroup then
-				local fg = ActiveFadeGroup
-				ActiveFadeGroup = nil
-				if SheetRoot and SheetRoot.Parent == fg then
-					SheetRoot.Parent = SheetContainer
-					SheetRoot.AnchorPoint = Vector2.new(0.5, 0.5)
-					SheetRoot.Position = UDim2.fromScale(0.5, 0.5)
-					SheetRoot.Size = UDim2.fromScale(1, 1)
-				end
-				if fg.Parent then
-					fg:Destroy()
-				end
-			end
-		end
 
 		function SheetObj._RefreshTheme()
 			if sheetClosed then
@@ -10888,7 +10844,6 @@ function Element:New(Idx, Config)
 				return
 			end
 			sheetClosed = true
-			AnimToken = AnimToken + 1
 			if overlayPop then
 				local pop = overlayPop
 				overlayPop = nil
@@ -10907,16 +10862,13 @@ function Element:New(Idx, Config)
 			end
 			DisconnectAll(sheetConns)
 			if instant or Creator.IsReducedMotion() then
-				DetachFadeGroup()
+				Motion.unwrap(SheetRoot)
 				if TintFrame and TintFrame.Parent then
 					TintFrame:Destroy()
 				end
 				return
 			end
-			-- Unified atomic fade: fill, stroke, thumbnail, text, meta & buttons fade as ONE layer!
-			local curAlpha = ActiveFadeGroup and ActiveFadeGroup.GroupTransparency or 0
-			local fg = AttachFadeGroup(curAlpha)
-			local closeTween = Creator.Tween(fg, { GroupTransparency = 1 }, Creator.Motion.Exit)
+			-- Native zero-CanvasGroup fade + glide (zero Roblox white-flash VRAM bug!)
 			Creator.Tween(TintFrame, { BackgroundTransparency = 1 }, Creator.Motion.Exit)
 			Creator.Tween(SheetShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
 			Creator.Tween(SheetContainer, {
@@ -10931,10 +10883,12 @@ function Element:New(Idx, Config)
 					end
 				end
 			end
-			if closeTween then
-				closeTween.Completed:Connect(cleanup)
-			end
-			task.delay(0.22, cleanup)
+			Motion.leave(SheetRoot, {
+				shift = Vector2.zero,
+				speed = 8.2,
+				done = cleanup,
+			})
+			task.delay(0.28, cleanup)
 		end
 
 		ActiveSheet = SheetObj
@@ -11706,25 +11660,13 @@ function Element:New(Idx, Config)
 			SheetShadow.ImageTransparency = 0.56
 			SheetContainer.Position = UDim2.new(0.5, 0, 0.5, 0)
 		else
-			-- Transient CanvasGroup for atomic fade-in; detaches immediately on completion for razor-sharp native Frame text!
-			AnimToken = AnimToken + 1
-			local myOpenToken = AnimToken
-			local fg = AttachFadeGroup(1)
-			local openTween = Creator.Tween(fg, { GroupTransparency = 0 }, Creator.Motion.Entrance)
+			-- Native zero-CanvasGroup fade-in (zero white flash, razor-sharp glyphs on every frame!)
+			Motion.enter(SheetRoot, { shift = Vector2.zero, speed = 5.4 })
 			Creator.Tween(TintFrame, { BackgroundTransparency = 0.54 }, Creator.Motion.Entrance)
 			Creator.Tween(SheetShadow, { ImageTransparency = 0.56 }, Creator.Motion.Entrance)
 			Creator.Tween(SheetContainer, {
 				Position = UDim2.new(0.5, 0, 0.5, 0),
 			}, Creator.Motion.Entrance)
-			local function finishOpen()
-				if myOpenToken == AnimToken and not sheetClosed then
-					DetachFadeGroup()
-				end
-			end
-			if openTween then
-				openTween.Completed:Connect(finishOpen)
-			end
-			task.delay(0.32, finishOpen)
 		end
 	end
 
@@ -17864,96 +17806,104 @@ function Motion.loop(instance, callback)
 	end
 end
 
--- Temporary CanvasGroup subtree fades (zero permanent CanvasGroup text blur!).
--- Wraps `frame` inside a transient CanvasGroup only during the transition and unwraps on rest.
--- Floating surfaces (parent without a UILayout) get a transparent bleed margin so their shadows,
--- rims and shift glide never clip against the CanvasGroup edges; list/grid children keep bleed 0.
+-- Native zero-CanvasGroup subtree fades (zero Roblox white-page CanvasGroup VRAM bug,
+-- zero text blur even mid-animation, zero reparenting/layout flicker, and 100% interruptible).
 local wrapped = {}
-local FADE_BLEED = 28
 
-local function wrapFade(frame, bleedOverride)
-	local rec = wrapped[frame]
-	if rec and rec.group and rec.group.Parent then
-		return rec
-	end
-	local size = frame.Size
-	local pos = frame.Position
-	local anchor = frame.AnchorPoint
-	local autoSize = frame.AutomaticSize
-	local layoutOrder = frame.LayoutOrder
-	local zIndex = frame.ZIndex
+local function addOffset(pos, shift)
+	return UDim2.new(pos.X.Scale, pos.X.Offset + math.round(shift.X), pos.Y.Scale, pos.Y.Offset + math.round(shift.Y))
+end
 
-	local origParent = frame.Parent
-	local bleed = 0
-	if bleedOverride ~= nil then
-		bleed = math.max(0, bleedOverride)
-	elseif origParent and not origParent:FindFirstChildWhichIsA("UILayout") then
-		bleed = FADE_BLEED
-	end
-	local autoX = autoSize == Enum.AutomaticSize.X or autoSize == Enum.AutomaticSize.XY
-	local autoY = autoSize == Enum.AutomaticSize.Y or autoSize == Enum.AutomaticSize.XY
-
-	local group = Instance.new("CanvasGroup")
-	group.Name = "_PluentFade"
-	group.BackgroundTransparency = 1
-	group.BorderSizePixel = 0
-	group.Size = UDim2.new(
-		size.X.Scale,
-		size.X.Offset + ((bleed > 0 and not autoX) and bleed * 2 or 0),
-		size.Y.Scale,
-		size.Y.Offset + ((bleed > 0 and not autoY) and bleed * 2 or 0)
-	)
-	group.Position = UDim2.new(
-		pos.X.Scale,
-		pos.X.Offset + math.round((2 * anchor.X - 1) * bleed),
-		pos.Y.Scale,
-		pos.Y.Offset + math.round((2 * anchor.Y - 1) * bleed)
-	)
-	group.AnchorPoint = anchor
-	group.AutomaticSize = autoSize
-	group.LayoutOrder = layoutOrder
-	group.ZIndex = zIndex
-
-	if bleed > 0 then
-		local pad = Instance.new("UIPadding")
-		pad.PaddingTop = UDim.new(0, bleed)
-		pad.PaddingBottom = UDim.new(0, bleed)
-		pad.PaddingLeft = UDim.new(0, bleed)
-		pad.PaddingRight = UDim.new(0, bleed)
-		pad.Parent = group
-	end
-
-	local constraint = frame:FindFirstChildOfClass("UISizeConstraint")
-	if constraint then
-		local copy = constraint:Clone()
-		if bleed > 0 then
-			local grow = Vector2.new(bleed * 2, bleed * 2)
-			copy.MinSize = copy.MinSize + grow
-			copy.MaxSize = copy.MaxSize + grow
+local function collectTargets(root)
+	local entries = {}
+	local function scan(inst)
+		if inst:IsA("GuiObject") then
+			local bg = inst.BackgroundTransparency
+			if bg < 0.999 then
+				table.insert(entries, { inst, "BackgroundTransparency", bg })
+			end
+			if inst:IsA("TextLabel") or inst:IsA("TextButton") or inst:IsA("TextBox") then
+				local tt = inst.TextTransparency
+				if tt < 0.999 then
+					table.insert(entries, { inst, "TextTransparency", tt })
+				end
+				local ts = inst.TextStrokeTransparency
+				if ts < 0.999 then
+					table.insert(entries, { inst, "TextStrokeTransparency", ts })
+				end
+			elseif inst:IsA("ImageLabel") or inst:IsA("ImageButton") then
+				local it = inst.ImageTransparency
+				if it < 0.999 then
+					table.insert(entries, { inst, "ImageTransparency", it })
+				end
+			elseif inst:IsA("ScrollingFrame") then
+				local sb = inst.ScrollBarImageTransparency
+				if sb < 0.999 then
+					table.insert(entries, { inst, "ScrollBarImageTransparency", sb })
+				end
+			end
+		elseif inst:IsA("UIStroke") or inst.ClassName == "UIShadow" then
+			local st = inst.Transparency
+			if st < 0.999 then
+				table.insert(entries, { inst, "Transparency", st })
+			end
+			return
+		else
+			return
 		end
-		copy.Parent = group
+
+		for _, child in ipairs(inst:GetChildren()) do
+			if child:IsA("GuiObject") then
+				if child.Visible then
+					scan(child)
+				end
+			elseif child:IsA("UIStroke") or child.ClassName == "UIShadow" then
+				scan(child)
+			end
+		end
 	end
+	scan(root)
+	return entries
+end
+
+local function applyAlpha(entries, alpha)
+	local a = math.clamp(alpha, 0, 1)
+	for i = 1, #entries do
+		local e = entries[i]
+		local obj = e[1]
+		if obj and obj.Parent then
+			obj[e[2]] = 1 - (1 - e[3]) * a
+		end
+	end
+end
+
+local function ensureFade(frame, initialAlpha)
+	local rec = wrapped[frame]
+	if rec then
+		return rec, false
+	end
+	local entries = collectTargets(frame)
+	local spring = Motion.value(initialAlpha, function(v)
+		if wrapped[frame] then
+			wrapped[frame].alpha = v
+			applyAlpha(entries, v)
+		end
+	end):tie(frame)
 
 	rec = {
-		group = group,
-		size = size,
-		position = pos,
-		anchor = anchor,
+		basePos = frame.Position,
+		entries = entries,
+		alpha = initialAlpha,
+		spring = spring,
 		token = {},
 	}
 	wrapped[frame] = rec
-
-	group.Parent = origParent
-	frame.AnchorPoint = Vector2.zero
-	frame.Position = UDim2.new()
-	frame.Size = UDim2.new(
-		size.X.Scale ~= 0 and 1 or 0,
-		size.X.Scale ~= 0 and 0 or size.X.Offset,
-		size.Y.Scale ~= 0 and 1 or 0,
-		size.Y.Scale ~= 0 and 0 or size.Y.Offset
-	)
-	frame.Parent = group
-	return rec
+	frame.Destroying:Once(function()
+		if wrapped[frame] == rec then
+			wrapped[frame] = nil
+		end
+	end)
+	return rec, true
 end
 
 local function unwrapFade(frame)
@@ -17963,29 +17913,16 @@ local function unwrapFade(frame)
 	end
 	rec.token = nil
 	wrapped[frame] = nil
+	rec.spring:stop()
 	replace(frame, "Position")
-	if rec.group then
-		replace(rec.group, "GroupTransparency")
-	end
-	local parent = rec.group and rec.group.Parent or nil
 	if frame and frame.Parent then
-		frame.Size = rec.size
-		frame.Position = rec.position
-		frame.AnchorPoint = rec.anchor
-		if rec.group then
-			frame.LayoutOrder = rec.group.LayoutOrder
-		end
-		if parent then
-			frame.Parent = parent
-		end
+		frame.Position = rec.basePos
 	end
-	if rec.group and rec.group.Parent then
-		rec.group:Destroy()
-	end
+	applyAlpha(rec.entries, 1)
 end
 Motion.unwrap = unwrapFade
 
--- Fades & glides `frame` in from `shift` pixels away, then unwraps for razor-sharp native text.
+-- Fades & glides `frame` in from `shift` pixels away natively (zero CanvasGroup white flash or blur).
 function Motion.enter(frame, options)
 	options = options or {}
 	if not frame then
@@ -18001,26 +17938,25 @@ function Motion.enter(frame, options)
 	end
 
 	local shift = options.shift or Vector2.new(0, 12)
-	local fresh = wrapped[frame] == nil
-	local rec = wrapFade(frame, options.bleed)
-	if fresh then
-		rec.group.GroupTransparency = 1
-		frame.Position = UDim2.fromOffset(shift.X, shift.Y)
-	else
-		replace(frame, "Position")
-		replace(rec.group, "GroupTransparency")
-	end
+	local rec, fresh = ensureFade(frame, 0)
 	local token = {}
 	rec.token = token
+	rec.spring:stop()
+	replace(frame, "Position")
+
+	if fresh then
+		applyAlpha(rec.entries, 0)
+		frame.Position = addOffset(rec.basePos, shift)
+	end
 
 	local function run()
-		if rec.token ~= token or wrapped[frame] ~= rec or not rec.group.Parent then
+		if rec.token ~= token or wrapped[frame] ~= rec or not frame.Parent then
 			return
 		end
 		local spd = options.speed or 5.0
-		Motion.spring(frame, { Position = UDim2.new() }, spd, 1)
-		Motion.spring(rec.group, { GroupTransparency = 0 }, spd, 1, function()
-			if rec.token == token then
+		Motion.spring(frame, { Position = rec.basePos }, spd, 1)
+		rec.spring:to(1, spd, 1, function()
+			if rec.token == token and wrapped[frame] == rec then
 				unwrapFade(frame)
 				if options.done then
 					options.done()
@@ -18036,7 +17972,7 @@ function Motion.enter(frame, options)
 	end
 end
 
--- Fades & glides `frame` out cleanly, unwrapping and hiding (or calling `done`).
+-- Fades & glides `frame` out cleanly natively, hiding/completing BEFORE restoring base transparencies.
 function Motion.leave(frame, options)
 	options = options or {}
 	if not frame then
@@ -18057,16 +17993,24 @@ function Motion.leave(frame, options)
 	end
 
 	local shift = options.shift or Vector2.new(0, -8)
-	local rec = wrapFade(frame, options.bleed)
+	local rec = ensureFade(frame, 1)
 	local token = {}
 	rec.token = token
+	rec.spring:stop()
+	replace(frame, "Position")
 	local spd = options.speed or 7.2
 
-	Motion.spring(frame, { Position = UDim2.fromOffset(shift.X, shift.Y) }, spd, 1)
-	Motion.spring(rec.group, { GroupTransparency = 1 }, spd, 1, function()
-		if rec.token == token then
-			unwrapFade(frame)
+	Motion.spring(frame, { Position = addOffset(rec.basePos, shift) }, spd, 1)
+	rec.spring:to(0, spd, 1, function()
+		if rec.token == token and wrapped[frame] == rec then
+			rec.token = nil
+			wrapped[frame] = nil
+			replace(frame, "Position")
 			complete()
+			if frame and frame.Parent then
+				frame.Position = rec.basePos
+				applyAlpha(rec.entries, 1)
+			end
 		end
 	end)
 end

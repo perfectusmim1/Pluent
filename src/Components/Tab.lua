@@ -737,10 +737,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 					other.ContainerFrame.Position = UDim2.new()
 					other.ContainerFrame.Visible = true
 				else
-					Motion.enter(other.ContainerFrame, { shift = Vector2.new(dir * 34, 0), speed = 5.4 })
+					Motion.enter(other.ContainerFrame, { shift = Vector2.new(dir * 26, 0), delay = 0.02, speed = 5.8 })
 				end
 			elseif other == prevSub and not reduced then
-				Motion.leave(other.ContainerFrame, { shift = Vector2.new(-dir * 26, 0), speed = 6.8 })
+				Motion.leave(other.ContainerFrame, { shift = Vector2.new(-dir * 18, 0), speed = 9.5 })
 			else
 				Motion.unwrap(other.ContainerFrame)
 				other.ContainerFrame.Visible = false
@@ -1233,10 +1233,10 @@ function TabModule:SelectTab(Tab, Instant)
 		ActivePage.Position = UDim2.new()
 		ActivePage.Visible = true
 	else
-		local exitShift = IsTopMode and Vector2.new(-Dir * 28, 0) or Vector2.new(-Dir * 22, 0)
-		local enterShift = IsTopMode and Vector2.new(Dir * 34, 0) or Vector2.new(Dir * 28, 0)
-		Motion.leave(PrevPage, { shift = exitShift, speed = 6.8 })
-		Motion.enter(ActivePage, { shift = enterShift, speed = 5.4 })
+		local exitShift = IsTopMode and Vector2.new(-Dir * 20, 0) or Vector2.new(-Dir * 16, 0)
+		local enterShift = IsTopMode and Vector2.new(Dir * 28, 0) or Vector2.new(Dir * 22, 0)
+		Motion.leave(PrevPage, { shift = exitShift, speed = 9.5 })
+		Motion.enter(ActivePage, { shift = enterShift, delay = 0.02, speed = 5.8 })
 	end
 
 	if SelectedTab.HasSubTabs then

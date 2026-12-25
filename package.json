@@ -1,7 +1,7 @@
 {
   "name": "pluent",
-  "version": "0.3.0",
-  "description": "Modernized Roblox Luau UI library by Perfectus with SubTabs, AddRow grouping, rich Dropdowns, and zero-jitter animations.",
+  "version": "2.0.0",
+  "description": "Tactile, pure-matte Roblox Luau UI library by Perfectus with analytical springs, zero-CanvasGroup transitions, rolling KPI stats, accordion sections, SubTabs, and rich CardGrids.",
   "main": "dist/main.lua",
   "scripts": {
     "build": "node build/bundle.mjs",

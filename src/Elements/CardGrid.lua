@@ -1490,50 +1490,6 @@ function Element:New(Idx, Config)
 
 		local SheetObj = { Card = card }
 		local ThemeUpdaters = {}
-		local ActiveFadeGroup = nil
-		local AnimToken = 0
-
-		local function AttachFadeGroup(initialAlpha)
-			if ActiveFadeGroup and ActiveFadeGroup.Parent then
-				ActiveFadeGroup.GroupTransparency = initialAlpha
-				return ActiveFadeGroup
-			end
-			local curSize = SheetContainer.Size
-			local w = curSize.X.Offset > 0 and curSize.X.Offset or sheetW
-			local h = curSize.Y.Offset > 0 and curSize.Y.Offset or 200
-			local fg = New("CanvasGroup", {
-				Name = "CardActionFadeGroup",
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(0.5, 0.5),
-				Size = UDim2.fromOffset(w + 6, h + 6),
-				BackgroundTransparency = 1,
-				GroupTransparency = initialAlpha,
-				ZIndex = 52,
-				Parent = SheetContainer,
-			})
-			SheetRoot.AnchorPoint = Vector2.new(0.5, 0.5)
-			SheetRoot.Position = UDim2.fromScale(0.5, 0.5)
-			SheetRoot.Size = UDim2.fromOffset(w, h)
-			SheetRoot.Parent = fg
-			ActiveFadeGroup = fg
-			return fg
-		end
-
-		local function DetachFadeGroup()
-			if ActiveFadeGroup then
-				local fg = ActiveFadeGroup
-				ActiveFadeGroup = nil
-				if SheetRoot and SheetRoot.Parent == fg then
-					SheetRoot.Parent = SheetContainer
-					SheetRoot.AnchorPoint = Vector2.new(0.5, 0.5)
-					SheetRoot.Position = UDim2.fromScale(0.5, 0.5)
-					SheetRoot.Size = UDim2.fromScale(1, 1)
-				end
-				if fg.Parent then
-					fg:Destroy()
-				end
-			end
-		end
 
 		function SheetObj._RefreshTheme()
 			if sheetClosed then
@@ -1550,7 +1506,6 @@ function Element:New(Idx, Config)
 				return
 			end
 			sheetClosed = true
-			AnimToken = AnimToken + 1
 			if overlayPop then
 				local pop = overlayPop
 				overlayPop = nil
@@ -1569,16 +1524,13 @@ function Element:New(Idx, Config)
 			end
 			DisconnectAll(sheetConns)
 			if instant or Creator.IsReducedMotion() then
-				DetachFadeGroup()
+				Motion.unwrap(SheetRoot)
 				if TintFrame and TintFrame.Parent then
 					TintFrame:Destroy()
 				end
 				return
 			end
-			-- Unified atomic fade: fill, stroke, thumbnail, text, meta & buttons fade as ONE layer!
-			local curAlpha = ActiveFadeGroup and ActiveFadeGroup.GroupTransparency or 0
-			local fg = AttachFadeGroup(curAlpha)
-			local closeTween = Creator.Tween(fg, { GroupTransparency = 1 }, Creator.Motion.Exit)
+			-- Native zero-CanvasGroup fade + glide (zero Roblox white-flash VRAM bug!)
 			Creator.Tween(TintFrame, { BackgroundTransparency = 1 }, Creator.Motion.Exit)
 			Creator.Tween(SheetShadow, { ImageTransparency = 1 }, Creator.Motion.Exit)
 			Creator.Tween(SheetContainer, {
@@ -1593,10 +1545,12 @@ function Element:New(Idx, Config)
 					end
 				end
 			end
-			if closeTween then
-				closeTween.Completed:Connect(cleanup)
-			end
-			task.delay(0.22, cleanup)
+			Motion.leave(SheetRoot, {
+				shift = Vector2.zero,
+				speed = 8.2,
+				done = cleanup,
+			})
+			task.delay(0.28, cleanup)
 		end
 
 		ActiveSheet = SheetObj
@@ -2368,25 +2322,13 @@ function Element:New(Idx, Config)
 			SheetShadow.ImageTransparency = 0.56
 			SheetContainer.Position = UDim2.new(0.5, 0, 0.5, 0)
 		else
-			-- Transient CanvasGroup for atomic fade-in; detaches immediately on completion for razor-sharp native Frame text!
-			AnimToken = AnimToken + 1
-			local myOpenToken = AnimToken
-			local fg = AttachFadeGroup(1)
-			local openTween = Creator.Tween(fg, { GroupTransparency = 0 }, Creator.Motion.Entrance)
+			-- Native zero-CanvasGroup fade-in (zero white flash, razor-sharp glyphs on every frame!)
+			Motion.enter(SheetRoot, { shift = Vector2.zero, speed = 5.4 })
 			Creator.Tween(TintFrame, { BackgroundTransparency = 0.54 }, Creator.Motion.Entrance)
 			Creator.Tween(SheetShadow, { ImageTransparency = 0.56 }, Creator.Motion.Entrance)
 			Creator.Tween(SheetContainer, {
 				Position = UDim2.new(0.5, 0, 0.5, 0),
 			}, Creator.Motion.Entrance)
-			local function finishOpen()
-				if myOpenToken == AnimToken and not sheetClosed then
-					DetachFadeGroup()
-				end
-			end
-			if openTween then
-				openTween.Completed:Connect(finishOpen)
-			end
-			task.delay(0.32, finishOpen)
 		end
 	end
 

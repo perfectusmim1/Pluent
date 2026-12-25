@@ -1,23 +1,25 @@
-# Pluent v1.0
+# Pluent v2.0
 
-Tactile, desktop-grade Roblox Luau UI library by **Perfectus** — completely rebuilt around a warm opaque tonal surface system, a unified closed-form analytical spring engine (zero `TweenService`, zero idle CPU), a sheet-on-tray shell architecture, and verified offline MIT Lucide icons.
+Tactile, desktop-grade Roblox Luau UI library by **Perfectus** — engineered around a pure matte opaque tonal surface system (zero glassmorphism), a unified closed-form analytical spring engine (zero `TweenService`, zero `CanvasGroup` white-flash bugs, zero idle CPU), rolling odometer telemetry digits, a sheet-on-tray shell architecture, and verified offline MIT Lucide icons.
 
 ---
 
 ## Highlights
 
-- **Sheet-on-Tray Shell Architecture:** Full-height collapsible Left Sidebar directly on `$Panel` (2×2 micro-studs brand mark, integrated `Ctrl+K` Search pill, gliding `$Raised` active card) paired with a floating inset `$Canvas` Content Sheet and integrated `50px` Sheet Header (plus `TabPosition = "Top"` mode).
-- **Unified Analytical Spring Engine (`src/Motion.lua`):** Closed-form damped harmonic springs on a single auto-sleeping `RenderStepped` loop (`Motion.awake() == 0` at rest), temporary anti-blur `CanvasGroup` transitions (`Motion.enter` / `Motion.leave`), logo-brick opening morph, and one-shape Window ↔ Draggable Floating Pill minimize (`Window:Dock()` / `Window:Restore()`).
-- **20 Calibrated Tonal Themes + 10 Live Accent Presets:** Flagship `Baseplate`, `Midnight`, `Forest`, and `Daylight` palettes plus 16 curated themes — every surface/text pair audited to WCAG ≥ 4.5:1 (`Pluent:AuditTheme()`). Live spring-blended theme & accent switching (`Pluent:SetTheme()`, `Pluent:SetAccent()`, `Pluent:SetScale()`).
-- **Grouped Flat-Row Sections & Collapsible Expanders:** Seamless `$Panel` cards with automatic dynamic `1px $Line` inset row dividers, optional Section Accent theming, and zero-snap spring `Collapsible = true` sections.
-- **Tactile Controls & New Elements:**
-  - **Segmented Control (`AddSegmented`):** Recessed track with bouncing spring pill.
+- **Pure Matte Sheet-on-Tray Architecture:** Full-height collapsible Left Sidebar directly on `$Panel` (game icon or 2×2 micro-studs brand mark, integrated `Ctrl+K` Search pill, gliding `$Raised` active card) paired with a floating inset `$Canvas` Content Sheet and `50px` Sheet Header (plus `TabPosition = "Top"` mode).
+- **Zero-`CanvasGroup` Analytical Spring Engine (`src/Motion.lua`):** Closed-form damped harmonic springs on a single auto-sleeping `RenderStepped` loop (`Motion.awake() == 0` at rest), **native zero-`CanvasGroup` descendant transitions** (zero Roblox VRAM white-page flashes, zero text blur even mid-transition), logo-brick opening morph, two-phase reverse-morph unload animation (`Window:Destroy()` / `Pluent:Destroy()`), and one-shape Window ↔ Draggable Floating Pill minimize (`Window:Dock()` / `Window:Restore()`).
+- **20 WCAG-Audited Tonal Themes + 10 Live Accent Presets:** Flagship `Baseplate`, `Midnight`, `Forest`, and `Daylight` palettes plus 16 curated themes — every surface/text pair audited to WCAG ≥ 4.5:1 (`Pluent:AuditTheme()`), with visible-only spring color blending on `Pluent:SetTheme()`, `Pluent:SetAccent()`, and `Pluent:SetScale()`.
+- **Integrated Matte Accordion Sections:** Seamless `$Panel` cards with automatic dynamic `1px $Line` inset row dividers, optional `Icon` + `Accent` theming, subtle matte accent tint when collapsed (`Collapsible = true`) that relaxes cleanly to `$Panel` when expanded, and zero-snap spring height animation.
+- **Rolling Telemetry & Tactile Controls:**
+  - **KPI Stat Row (`AddStatRow`) & Progress Bar (`AddProgressBar`):** Elevated matte tiles and progress bars powered by `Creator.NumberRoller` (per-character vertical rolling digits — sliding up on increase, down on decrease) and smoothly spring-resized readout pills.
+  - **Segmented Control (`AddSegmented`):** Recessed track with bouncing soft-tinted sliding pill (`TactilePill`).
   - **Code Block (`AddCode`):** Live Luau syntax highlighting with verified clipboard Copy button.
-  - **Buttons:** Cursor-following `UIGradient` Sheen + press ripple, 3px physical brick depth on `Solid = true`, and `Button:Flash()`.
+  - **Buttons:** Smooth hover `Sheen`, 3px physical brick depth on `Solid = true`, jewel-tone contrast fills (including luminous amber/yellow without muddiness), `Confirm = true` two-click safety, and `Button:Flash()`.
   - **Toggles:** Squash-and-stretch spring switches with hover anticipation.
-  - **Sliders:** Ghost hover preview + floating Grab Readout Bubble + tabular `RobotoMono` value pill + `Suffix`.
+  - **Sliders:** Ghost hover preview + floating Grab Readout Bubble + crisp `BuilderSans SemiBold` `14px` editable value pill + `Suffix`.
   - **Dropdowns:** Single-overlay unfolding popovers (`Overlay.Root`), keyboard navigation (`Up`/`Down`/`Enter`/`Esc`), search bar, pinned `Select All`/`Clear`, option icons & colors.
-  - **CardGrid:** Structured architectural cards with framed icon badges, rarity hairline strips, status chips, filter chips, and an interactive Action Sheet.
+  - **CardGrid:** Responsive architectural cards with framed icon badges, optional status `Badge`, `ShowSelectedCheck` control (hidden by default on compact text-only grids), sliding filter pills, and a clean matte Action Sheet.
+  - **Notifications & Two-Zone Modal Dialogs:** Pure matte toasts with 4px pill-rounded hover-pause countdown bars and `Actions`, plus two-zone modal dialogs with optional `Icon`/`Tone`, `$Panel` footer tray, and uniform `36px` buttons.
   - **Global Quick Search (`Ctrl+K` / `Window:OpenSearch()`):** Instant fuzzy jump to any tab or control.
 - **100% Backward Compatible Addons:** Updated `SaveManager` (including `Segmented` support) and `InterfaceManager` (Theme, Accent, UI Scale, Transparency, Reduced Motion, Keybind).
 
@@ -32,11 +34,11 @@ local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.
 
 local Window = Pluent:CreateWindow({
     Title = "My Hub",
-    SubTitle = "v1.0",
+    SubTitle = "v2.0",
     TabPosition = "Left",
     SidebarCollapsible = true,
-    TabWidth = 168,
-    Size = UDim2.fromOffset(720, 520),
+    TabWidth = 172,
+    Size = UDim2.fromOffset(740, 540),
     Theme = "Baseplate", -- "Baseplate" | "Midnight" | "Forest" | "Daylight" | "Dark" | ...
     Accent = "Theme",    -- "Theme" | "Azure" | "Amber" | "Iris" | "Emerald" | "Orange" | "Rose" | ...
     MinimizeKey = Enum.KeyCode.RightShift,
@@ -44,8 +46,14 @@ local Window = Pluent:CreateWindow({
 })
 
 local MainTab = Window:AddTab({ Title = "Overview", Icon = "crosshair" })
-local Sec = MainTab:AddSection({ Title = "Automation", Collapsible = true })
+local Sec = MainTab:AddSection({ Title = "Automation", Icon = "zap", Accent = "#22c55e", Collapsible = true })
 
+local Stats = Sec:AddStatRow("LiveStats", {
+    Items = {
+        { Id = "stage", Label = "Stage", Value = "1,307", Sub = "Normal", Icon = "flag", Color = "#38bdf8" },
+        { Id = "dps", Label = "Team DPS", Value = "2.3k", Sub = "+12% buff", Icon = "swords", Color = "#ef4444" },
+    },
+})
 Sec:AddSegmented("Mode", { Title = "Profile", Values = { "Legit", "Balanced", "Rage" }, Default = "Balanced" })
 Sec:AddToggle("AutoFarm", { Title = "Auto Farm", Description = "Squash-and-stretch switch", Default = true })
 Sec:AddSlider("Range", { Title = "Range", Default = 24, Min = 0, Max = 60, Rounding = 0, Suffix = "m" })
