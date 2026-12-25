@@ -659,20 +659,10 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 			Tab:_UpdateSubTabPill(true)
 		end)
 
-		Tab.SubTabDivider = New("Frame", {
-			Name = "SubTabDivider",
-			Position = UDim2.fromOffset(18, 56),
-			Size = UDim2.new(1, -36, 0, 1),
-			BorderSizePixel = 0,
-			ZIndex = 4,
-			Parent = Tab.PageFrame,
-			ThemeTag = { BackgroundColor3 = "Line" },
-		})
-
 		Tab.SubTabContentHolder = New("Frame", {
 			Name = "SubTabContentHolder",
-			Size = UDim2.new(1, 0, 1, -58),
-			Position = UDim2.fromOffset(0, 58),
+			Size = UDim2.new(1, 0, 1, -54),
+			Position = UDim2.fromOffset(0, 54),
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Parent = Tab.PageFrame,
