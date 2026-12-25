@@ -13717,6 +13717,40 @@ function Element:New(Idx, Config)
 	local popOverlay = nil
 	local keyConn = nil
 	local openToken = 0
+	local stopMenuAnim = nil
+	local activeFade = nil
+	local animProgress = 0 -- 0 = closed, 1 = open
+
+	local OPEN_DUR = 0.22
+	local CLOSE_DUR = 0.20
+
+	local function cancelMenuAnim(restoreFade)
+		if stopMenuAnim then
+			stopMenuAnim()
+			stopMenuAnim = nil
+		end
+		if restoreFade and activeFade then
+			activeFade.restore()
+			activeFade = nil
+		end
+	end
+
+	local function applyRollFrame(p)
+		-- Single unified bottom<->top solid matte roll (zero bleed-through, zero naked text, zero double-vision).
+		local c = math.clamp(p, 0, 1)
+		local h = math.round(currentTargetH * c)
+		local innerAlpha = math.clamp((c - 0.14) / 0.14, 0, 1)
+		local panelAlpha = math.clamp(c / 0.14, 0, 1)
+		Panel.Size = UDim2.fromOffset(currentTargetW, h)
+		Panel.Position = UDim2.fromOffset(currentTargetX, currentTargetY)
+		Panel.BackgroundTransparency = 1 - panelAlpha
+		fadePanelDepth(panelAlpha)
+		Inner.Position = UDim2.fromScale(0, openedAbove and 1 or 0)
+		Inner.Visible = innerAlpha > 0.004
+		if activeFade then
+			activeFade.apply(innerAlpha)
+		end
+	end
 
 	local function hasAnySelection()
 		if Dropdown.Multi then
@@ -14295,7 +14329,9 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		-- Cancel any in-flight close springs and unwrap transient fade group BEFORE computing placement
+		-- Cancel any in-flight open/close animation and restore clean base transparencies
+		local resumeFrom = Panel.Visible and math.clamp(animProgress, 0, 1) or 0
+		cancelMenuAnim(true)
 		Motion.cancel(Panel)
 		Motion.unwrap(Inner)
 		panelDepthSpring:stop()
@@ -14327,12 +14363,27 @@ function Element:New(Idx, Config)
 		Inner.AnchorPoint = Vector2.new(0, up and 1 or 0)
 		Inner.Size = UDim2.fromOffset(w, clampedH)
 		Inner.Position = UDim2.fromScale(0, up and 1 or 0)
+		Inner.Visible = true
 		Panel.Visible = true
 
-		Creator.Paint(Trigger, "BackgroundColor3", "Hover", 8)
-		Creator.Paint(TriggerStroke, "Color", openStrokeColor(), 8)
-		Motion.spring(TriggerStroke, { Thickness = baseStrokeThickness() }, 8, 1)
-		Motion.spring(Chevron, { Rotation = 180 }, 6.8, 0.78)
+		-- Snap ALL rows/pills/glow to current true selection state BEFORE captureFade
+		-- so stale deselected highlights can never resurrect on reopen.
+		for _, row in next, Dropdown.Buttons do
+			row.Hovered = false
+			row.Focused = false
+			row:UpdateButton(true)
+		end
+		for _, resetPill in ipairs(actionPillResetters) do
+			resetPill()
+		end
+		focusedRow = nil
+		focusIdx = nil
+		Motion.set(HoverGlow, { BackgroundTransparency = 1 })
+
+		Creator.Paint(Trigger, "BackgroundColor3", "Hover", 6.5)
+		Creator.Paint(TriggerStroke, "Color", openStrokeColor(), 6.5)
+		Motion.spring(TriggerStroke, { Thickness = baseStrokeThickness() }, 6.5, 1)
+		Motion.spring(Chevron, { Rotation = 180 }, 5.6, 0.84)
 
 		local function maybeFocusSearch()
 			if Config.AutoFocusSearch == true and SearchEnabled and SearchBox and UserInputService.KeyboardEnabled then
@@ -14343,35 +14394,33 @@ function Element:New(Idx, Config)
 		end
 
 		if Creator.IsReducedMotion() then
-			Inner.Visible = true
-			Motion.set(Panel, {
-				Position = UDim2.fromOffset(currentTargetX, currentTargetY),
-				Size = UDim2.fromOffset(w, clampedH),
-				BackgroundTransparency = 0,
-			})
-			panelDepthSpring:jump(1)
+			animProgress = 1
+			applyRollFrame(1)
 			maybeFocusSearch()
 		else
-			-- Smooth simultaneous unfold: Panel opacity leads Inner gently so text never looks bare.
-			local startH = math.max(36, math.round(clampedH * 0.76))
-			local startY = currentTargetY + (up and 8 or -8)
-			Motion.set(Panel, {
-				Position = UDim2.fromOffset(currentTargetX, startY),
-				Size = UDim2.fromOffset(w, startH),
-				BackgroundTransparency = 1,
-			})
-			panelDepthSpring:jump(0)
-			panelDepthSpring:to(1, 9.5, 1)
-			Motion.spring(Panel, { BackgroundTransparency = 0 }, 9.5, 1)
-			Motion.spring(Panel, {
-				Position = UDim2.fromOffset(currentTargetX, currentTargetY),
-				Size = UDim2.fromOffset(w, clampedH),
-			}, 6.2, 0.88)
-			Motion.enter(Inner, {
-				shift = Vector2.new(0, up and 6 or -6),
-				speed = 7.0,
-				done = maybeFocusSearch,
-			})
+			activeFade = Motion.captureFade(Inner)
+			local u = 1 - (1 - resumeFrom) ^ (1 / 3)
+			local startP = 1 - (1 - u) ^ 3
+			animProgress = startP
+			applyRollFrame(startP)
+
+			stopMenuAnim = Motion.loop(Panel, function(dt)
+				if myToken ~= openToken or not Dropdown.Opened then
+					cancelMenuAnim(false)
+					return
+				end
+				u = math.min(1, u + dt / OPEN_DUR)
+				local p = 1 - (1 - u) ^ 3
+				animProgress = p
+				applyRollFrame(p)
+				if u >= 1 then
+					cancelMenuAnim(true)
+					animProgress = 1
+					Inner.Position = UDim2.fromScale(0, openedAbove and 1 or 0)
+					Inner.Visible = true
+					maybeFocusSearch()
+				end
+			end)
 		end
 
 		popOverlay = Overlay.Push(function()
@@ -14423,9 +14472,13 @@ function Element:New(Idx, Config)
 			pcall(SearchBox.ReleaseFocus, SearchBox)
 		end
 
-		-- Cancel any in-flight open fade and snap ALL row/pill springs cleanly so
-		-- collectTargets captures every active selection highlight and zero child springs fight the close fade.
+		-- Cancel any in-flight open animation and snap ALL row/pill springs cleanly so
+		-- captureFade reads every active selection highlight and zero child springs fight the close fade.
+		local resumeFrom = math.clamp(animProgress, 0, 1)
+		cancelMenuAnim(true)
+		Motion.cancel(Panel)
 		Motion.unwrap(Inner)
+		panelDepthSpring:stop()
 		for _, row in next, Dropdown.Buttons do
 			row.Hovered = false
 			row.Focused = false
@@ -14438,10 +14491,10 @@ function Element:New(Idx, Config)
 		focusIdx = nil
 		Motion.set(HoverGlow, { BackgroundTransparency = 1 })
 
-		Creator.Paint(Trigger, "BackgroundColor3", TriggerBaseTag, 6.5)
-		Creator.Paint(TriggerStroke, "Color", "Line", 6.5)
-		Motion.spring(TriggerStroke, { Thickness = baseStrokeThickness() }, 6.5, 1)
-		Motion.spring(Chevron, { Rotation = 0 }, 6.5, 0.82)
+		Creator.Paint(Trigger, "BackgroundColor3", TriggerBaseTag, 5.6)
+		Creator.Paint(TriggerStroke, "Color", "Line", 5.6)
+		Motion.spring(TriggerStroke, { Thickness = baseStrokeThickness() }, 5.6, 1)
+		Motion.spring(Chevron, { Rotation = 0 }, 5.2, 0.86)
 
 		local function resetSearch()
 			if SearchEnabled and SearchBox and SearchBox.Text ~= "" then
@@ -14457,43 +14510,41 @@ function Element:New(Idx, Config)
 		end
 
 		if Instant or Creator.IsReducedMotion() then
-			Motion.cancel(Panel)
-			Motion.unwrap(Inner)
-			panelDepthSpring:jump(0)
+			animProgress = 0
 			Panel.Visible = false
 			Inner.Visible = true
+			Inner.Position = UDim2.fromScale(0, openedAbove and 1 or 0)
 			Panel.BackgroundTransparency = 0
+			fadePanelDepth(0)
 			resetSearch()
 			return
 		end
 
-		-- Smooth cohesive fold-out: Inner leads Panel slightly (8.4 vs 6.2) with zero delay gap,
-		-- so text fades smoothly ahead of the backdrop without feeling snappy/abrupt or leaving an empty box.
-		local w = currentTargetW > 0 and currentTargetW or Panel.Size.X.Offset
-		local closeH = math.max(36, math.round(currentTargetH * 0.76))
-		local closeY = currentTargetY + (openedAbove and 8 or -8)
+		-- Single-clock unified bottom->top matte roll (200ms, easeInOutQuad):
+		-- Panel stays 100% solid opaque while rolling back up into the trigger as one piece.
+		activeFade = Motion.captureFade(Inner)
+		local inv = 1 - resumeFrom
+		local u = (inv < 0.5) and math.sqrt(inv * 0.5) or (1 - math.sqrt((1 - inv) * 0.5))
+		local initP = 1 - ((u < 0.5) and (2 * u * u) or (1 - ((-2 * u + 2) ^ 2) * 0.5))
+		animProgress = initP
+		applyRollFrame(initP)
 
-		Inner.Visible = true
-		Motion.leave(Inner, {
-			shift = Vector2.new(0, openedAbove and 6 or -6),
-			speed = 8.4,
-			done = function()
-				if myToken == openToken and not Dropdown.Opened then
-					Inner.Visible = false
-				end
-			end,
-		})
-		panelDepthSpring:to(0, 6.2, 1)
-		Motion.spring(Panel, {
-			Position = UDim2.fromOffset(currentTargetX, closeY),
-			Size = UDim2.fromOffset(w, closeH),
-		}, 6.8, 1)
-		Motion.spring(Panel, {
-			BackgroundTransparency = 1,
-		}, 6.2, 1, function()
-			if myToken == openToken and not Dropdown.Opened then
+		stopMenuAnim = Motion.loop(Panel, function(dt)
+			if myToken ~= openToken or Dropdown.Opened then
+				cancelMenuAnim(false)
+				return
+			end
+			u = math.min(1, u + dt / CLOSE_DUR)
+			local e = (u < 0.5) and (2 * u * u) or (1 - ((-2 * u + 2) ^ 2) * 0.5)
+			local p = 1 - e
+			animProgress = p
+			applyRollFrame(p)
+			if u >= 1 then
+				cancelMenuAnim(true)
+				animProgress = 0
 				Panel.Visible = false
 				Inner.Visible = true
+				Inner.Position = UDim2.fromScale(0, openedAbove and 1 or 0)
 				Panel.BackgroundTransparency = 0
 				fadePanelDepth(0)
 				resetSearch()
@@ -14593,6 +14644,7 @@ function Element:New(Idx, Config)
 	end
 
 	function Dropdown:Destroy()
+		cancelMenuAnim(true)
 		if Dropdown.Opened then
 			Dropdown:Close(true)
 		end
@@ -17984,6 +18036,19 @@ local function unwrapFade(frame)
 	applyAlpha(rec.entries, 1)
 end
 Motion.unwrap = unwrapFade
+
+-- Captures visible descendants' base transparencies for deterministic single-clock fades.
+function Motion.captureFade(root)
+	local entries = collectTargets(root)
+	return {
+		apply = function(alpha)
+			applyAlpha(entries, alpha)
+		end,
+		restore = function()
+			applyAlpha(entries, 1)
+		end,
+	}
+end
 
 -- Fades & glides `frame` in from `shift` pixels away natively (zero CanvasGroup white flash or blur).
 function Motion.enter(frame, options)

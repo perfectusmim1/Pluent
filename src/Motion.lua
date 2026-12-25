@@ -705,6 +705,19 @@ local function unwrapFade(frame)
 end
 Motion.unwrap = unwrapFade
 
+-- Captures visible descendants' base transparencies for deterministic single-clock fades.
+function Motion.captureFade(root)
+	local entries = collectTargets(root)
+	return {
+		apply = function(alpha)
+			applyAlpha(entries, alpha)
+		end,
+		restore = function()
+			applyAlpha(entries, 1)
+		end,
+	}
+end
+
 -- Fades & glides `frame` in from `shift` pixels away natively (zero CanvasGroup white flash or blur).
 function Motion.enter(frame, options)
 	options = options or {}
