@@ -556,15 +556,24 @@ return function(Config)
 		Creator.Paint(DockExpandIcon, "ImageColor3", "SubText", 6)
 	end)
 
+	local dockDragging = false
+	local dockTargetPos = nil
+	local suppressDockActivateUntil = 0
+
 	-- Morph / State transitions (100% interruptible analytical springs!)
 	function Window:Dock()
 		if entranceActive and finishEntrance then
 			finishEntrance(true)
 		end
+		dockDragging = false
+		dockTargetPos = nil
 		if Window.State == "docked" then
+			Motion.unwrap(Holder)
 			Holder.Visible = true
+			Dock.Visible = true
 			return
 		end
+		local wasHidden = Window.State == "hidden"
 		if Window.State == "open" then
 			savedHomePos = Holder.Position
 		end
@@ -577,14 +586,23 @@ return function(Config)
 			focused:ReleaseFocus()
 		end
 
+		if wasHidden then
+			Motion.unwrap(Holder)
+			Motion.unwrap(Content)
+			Content.Visible = false
+		end
+
+		Creator.Paint(DockExpandIcon, "ImageColor3", "SubText", 8, true)
 		Holder.Visible = true
-		Motion.leave(Content, { shift = Vector2.new(0, -12), speed = 8.2 })
+		if not wasHidden then
+			Motion.leave(Content, { shift = Vector2.new(0, -12), speed = 8.2 })
+		end
 		Motion.spring(Holder, {
 			Size = UDim2.fromOffset(pillW, PILL_H),
 			Position = clampCenter(dockPos, Vector2.new(pillW, PILL_H)),
 		}, Motion.Preset.Window)
 		Motion.spring(BodyCorner, { CornerRadius = UDim.new(0, PILL_H / 2) }, 5.5, 1)
-		Motion.enter(Dock, { shift = Vector2.new(0, 10), delay = 0.12, speed = 6.0 })
+		Motion.enter(Dock, { shift = Vector2.new(0, 10), delay = wasHidden and 0 or 0.12, speed = 6.0 })
 
 		if not minimizeNotifShown then
 			minimizeNotifShown = true
@@ -601,6 +619,8 @@ return function(Config)
 		if entranceActive and finishEntrance then
 			finishEntrance(true)
 		end
+		dockDragging = false
+		dockTargetPos = nil
 		if Window.State == "open" then
 			return
 		end
@@ -624,6 +644,8 @@ return function(Config)
 			Motion.spring(BodyCorner, { CornerRadius = UDim.new(0, Creator.Radius.Window) }, 5.5, 1)
 			Motion.enter(Content, { shift = Vector2.new(0, 14), delay = 0.08, speed = 5.4 })
 		else
+			Motion.unwrap(Dock)
+			Motion.unwrap(Content)
 			Dock.Visible = false
 			Content.Visible = true
 			BodyCorner.CornerRadius = UDim.new(0, Creator.Radius.Window)
@@ -637,6 +659,8 @@ return function(Config)
 		if entranceActive and finishEntrance then
 			finishEntrance(true)
 		end
+		dockDragging = false
+		dockTargetPos = nil
 		if Window.State == "hidden" then
 			return
 		end
@@ -653,6 +677,8 @@ return function(Config)
 		if focused then
 			focused:ReleaseFocus()
 		end
+		Motion.unwrap(Dock)
+		Motion.unwrap(Content)
 		Motion.leave(Holder, { shift = Vector2.new(0, 18), speed = 7.2 })
 	end
 
@@ -729,25 +755,50 @@ return function(Config)
 	bindDrag(Window.TitleBar.SheetHeader)
 	bindDrag(Window.TitleBar.SidebarBrand)
 
-	local dockMovedDist = 0
 	Creator.Drag(Dock, {
-		threshold = 5,
+		threshold = 6,
+		press = function()
+			dockDragging = false
+			dockTargetPos = nil
+			suppressDockActivateUntil = 0
+		end,
 		begin = function()
-			dockMovedDist = 0
+			dockDragging = true
+			dockTargetPos = Holder.Position
 			return Holder.Position
 		end,
 		move = function(origin, delta)
-			dockMovedDist = math.max(dockMovedDist, delta.Magnitude)
 			local nextPos = clampCenter(origin + UDim2.fromOffset(delta.X, delta.Y), Vector2.new(pillW, PILL_H))
+			dockTargetPos = nextPos
 			Motion.spring(Holder, { Position = nextPos }, 11, 1)
 		end,
-		finish = function(dist)
-			dockPos = Holder.Position
-			if math.max(dist or 0, dockMovedDist) < 6 then
+		finish = function(dist, dragged, cancelled)
+			local wasDragging = dockDragging or dragged == true
+			dockDragging = false
+			if wasDragging then
+				dockPos = dockTargetPos or Holder.Position
+				dockTargetPos = nil
+				suppressDockActivateUntil = os.clock() + 0.2
+				return
+			end
+			dockTargetPos = nil
+			if cancelled then
+				suppressDockActivateUntil = os.clock() + 0.2
+				return
+			end
+			if Window.State == "docked" and (dist or 0) < 6 then
+				suppressDockActivateUntil = os.clock() + 0.2
 				Window:Restore()
 			end
 		end,
 	})
+
+	Dock.Activated:Connect(function()
+		if Window.State ~= "docked" or dockDragging or os.clock() < suppressDockActivateUntil then
+			return
+		end
+		Window:Restore()
+	end)
 
 	-- Script Creator's iconic 45-degree corner resize grip
 	local ResizeGrip = New("TextButton", {

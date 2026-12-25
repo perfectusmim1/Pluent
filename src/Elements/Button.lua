@@ -226,8 +226,9 @@ function Element:New(Config)
 			TextSize = 14,
 			TextTruncate = Creator.TruncateMode,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.new(),
-			AutomaticSize = Enum.AutomaticSize.XY,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = UDim2.new(0, 0, 0, 19),
+			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			LayoutOrder = 2,
 			ZIndex = 4,
@@ -240,7 +241,7 @@ function Element:New(Config)
 			Size = UDim2.new(),
 		})
 		local CenterChildren = {
-			Creator.Pad(9, 12, 9, 12),
+			Creator.Pad(10, 12, 10, 12),
 			Creator.List("x", 7, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
 			TitleLabel,
 		}

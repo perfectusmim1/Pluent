@@ -1756,12 +1756,16 @@ function Creator.Drag(handle, options)
 		local origin = nil
 		local maxDist = 0
 
+		if options.press then
+			options.press(startPos)
+		end
+
 		if started and options.begin then
 			origin = options.begin(startPos)
 		end
 
 		local finished = false
-		local function endDrag(finalPos)
+		local function endDrag(finalPos, cancelled)
 			if finished then
 				return
 			end
@@ -1769,11 +1773,11 @@ function Creator.Drag(handle, options)
 			dragMaid:clean()
 			if options.finish then
 				local dist = maxDist
-				if finalPos then
+				if finalPos and (finalPos.X ~= 0 or finalPos.Y ~= 0) then
 					local d = finalPos - startPos
 					dist = math.max(dist, Vector2.new(d.X, d.Y).Magnitude)
 				end
-				options.finish(dist, started)
+				options.finish(dist, started, cancelled == true)
 			end
 		end
 
@@ -1801,12 +1805,21 @@ function Creator.Drag(handle, options)
 
 		dragMaid:give(UserInputService.InputEnded:Connect(function(ended)
 			if ended == input or (input.UserInputType == Enum.UserInputType.MouseButton1 and ended.UserInputType == Enum.UserInputType.MouseButton1) then
-				endDrag(ended.Position)
+				endDrag(ended.Position, false)
+			end
+		end))
+
+		dragMaid:give(input.Changed:Connect(function()
+			local st = input.UserInputState
+			if st == Enum.UserInputState.End then
+				endDrag(input.Position, false)
+			elseif st == Enum.UserInputState.Cancel then
+				endDrag(nil, true)
 			end
 		end))
 
 		dragMaid:give(UserInputService.WindowFocusReleased:Connect(function()
-			endDrag(nil)
+			endDrag(nil, true)
 		end))
 	end)
 end

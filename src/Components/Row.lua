@@ -70,18 +70,69 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 	local syncingHeights = false
 	local watched = setmetatable({}, { __mode = "k" })
 
-	local function measureNaturalHeight(child, scale)
-		local label = child:FindFirstChild("LabelHolder")
-		if label and label:IsA("GuiObject") and label.AbsoluteSize.Y > 0 then
-			return math.ceil(label.AbsoluteSize.Y / scale)
-		end
+	local function getNaturalContentNode(child)
 		local face = child:FindFirstChild("Face")
-		if face and face:IsA("GuiObject") and face.AbsoluteSize.Y > 0 then
-			local pad = child:FindFirstChildOfClass("UIPadding")
-			local extra = pad and pad.PaddingBottom.Offset or 0
-			return math.ceil(face.AbsoluteSize.Y / scale) + extra
+		if face and face:IsA("GuiObject") then
+			local faceLabel = face:FindFirstChild("LabelHolder")
+			if faceLabel and faceLabel:IsA("GuiObject") then
+				return faceLabel, face
+			end
+			return face, face
 		end
-		return math.ceil(child.AbsoluteSize.Y / scale)
+		local label = child:FindFirstChild("LabelHolder")
+		if label and label:IsA("GuiObject") then
+			return label, nil
+		end
+		local body = child:FindFirstChild("Body")
+		if body and body:IsA("GuiObject") then
+			return body, nil
+		end
+		return nil, nil
+	end
+
+	local function getExtraDepth(child, face)
+		if not face then
+			return 0
+		end
+		local pad = child:FindFirstChildOfClass("UIPadding")
+		return (pad and pad.PaddingBottom.Offset) or 0
+	end
+
+	local function setMinHeight(inst, minH)
+		local c = inst:FindFirstChild("_RowHeightSync")
+		if minH <= 0 then
+			if c then
+				c:Destroy()
+			end
+			return
+		end
+		if not c then
+			c = New("UISizeConstraint", { Name = "_RowHeightSync", Parent = inst })
+		end
+		if c.MinSize.Y ~= minH then
+			c.MinSize = Vector2.new(0, minH)
+		end
+	end
+
+	local function setVerticalOffset(node, offsetY)
+		if not node then
+			return
+		end
+		local pos = node.Position
+		if pos.Y.Scale ~= 0 or pos.Y.Offset ~= offsetY then
+			node.Position = UDim2.new(pos.X.Scale, pos.X.Offset, 0, offsetY)
+		end
+	end
+
+	local function measureNaturalHeight(child, scale)
+		local contentNode, face = getNaturalContentNode(child)
+		local extra = getExtraDepth(child, face)
+		if contentNode and contentNode.AbsoluteSize.Y > 0 then
+			local contentH = math.round(contentNode.AbsoluteSize.Y / scale)
+			return contentH + extra, contentH, contentNode, face, extra
+		end
+		local raw = math.round(child.AbsoluteSize.Y / scale)
+		return raw, math.max(0, raw - extra), contentNode, face, extra
 	end
 
 	local function SyncHeights()
@@ -89,25 +140,56 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 			return
 		end
 		local Items = Creator.GetOrderedChildren(InnerRow)
-		if #Items <= 1 then
+		if #Items == 0 then
 			return
 		end
 		syncingHeights = true
+		if #Items == 1 then
+			local only = Items[1]
+			local contentNode, face = getNaturalContentNode(only)
+			setMinHeight(only, 0)
+			if face then
+				setMinHeight(face, 0)
+			end
+			if contentNode and contentNode ~= face then
+				setVerticalOffset(contentNode, 0)
+			end
+			syncingHeights = false
+			return
+		end
+
 		local scale = math.max(Creator.Scale, 0.25)
+		local measured = {}
 		local naturalMax = 0
-		for _, child in ipairs(Items) do
-			local h = measureNaturalHeight(child, scale)
-			if h > naturalMax then
-				naturalMax = h
+		for i, child in ipairs(Items) do
+			local totalH, contentH, contentNode, face, extra = measureNaturalHeight(child, scale)
+			measured[i] = {
+				child = child,
+				totalH = totalH,
+				contentH = contentH,
+				contentNode = contentNode,
+				face = face,
+				extra = extra,
+			}
+			if totalH > naturalMax then
+				naturalMax = totalH
 			end
 		end
+
 		if naturalMax > 0 then
-			for _, child in ipairs(Items) do
-				local c = child:FindFirstChild("_RowHeightSync")
-				if not c then
-					c = New("UISizeConstraint", { Name = "_RowHeightSync", Parent = child })
+			for _, info in ipairs(measured) do
+				setMinHeight(info.child, naturalMax)
+				if info.face then
+					local faceTarget = math.max(0, naturalMax - info.extra)
+					setMinHeight(info.face, faceTarget)
+					if info.contentNode and info.contentNode ~= info.face then
+						local offsetY = math.max(0, math.floor((faceTarget - info.contentH) * 0.5))
+						setVerticalOffset(info.contentNode, offsetY)
+					end
+				elseif info.contentNode then
+					local offsetY = math.max(0, math.floor((naturalMax - info.contentH) * 0.5))
+					setVerticalOffset(info.contentNode, offsetY)
 				end
-				c.MinSize = Vector2.new(0, naturalMax)
 			end
 		end
 		syncingHeights = false
@@ -148,13 +230,12 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 			if not watched[Child] then
 				watched[Child] = true
 				Child:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
-				local lbl = Child:FindFirstChild("LabelHolder")
-				if lbl and lbl:IsA("GuiObject") then
-					lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
-				end
-				local face = Child:FindFirstChild("Face")
-				if face and face:IsA("GuiObject") then
+				local contentNode, face = getNaturalContentNode(Child)
+				if face and face ~= Child then
 					face:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
+				end
+				if contentNode and contentNode ~= Child and contentNode ~= face then
+					contentNode:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
 				end
 			end
 		end

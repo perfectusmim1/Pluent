@@ -686,6 +686,7 @@ local function unwrapFade(frame)
 	if not rec then
 		return
 	end
+	rec.token = nil
 	wrapped[frame] = nil
 	replace(frame, "Position")
 	if rec.group then
@@ -730,6 +731,9 @@ function Motion.enter(frame, options)
 	if fresh then
 		rec.group.GroupTransparency = 1
 		frame.Position = UDim2.fromOffset(shift.X, shift.Y)
+	else
+		replace(frame, "Position")
+		replace(rec.group, "GroupTransparency")
 	end
 	local token = {}
 	rec.token = token

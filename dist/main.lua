@@ -1668,18 +1668,69 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 	local syncingHeights = false
 	local watched = setmetatable({}, { __mode = "k" })
 
-	local function measureNaturalHeight(child, scale)
-		local label = child:FindFirstChild("LabelHolder")
-		if label and label:IsA("GuiObject") and label.AbsoluteSize.Y > 0 then
-			return math.ceil(label.AbsoluteSize.Y / scale)
-		end
+	local function getNaturalContentNode(child)
 		local face = child:FindFirstChild("Face")
-		if face and face:IsA("GuiObject") and face.AbsoluteSize.Y > 0 then
-			local pad = child:FindFirstChildOfClass("UIPadding")
-			local extra = pad and pad.PaddingBottom.Offset or 0
-			return math.ceil(face.AbsoluteSize.Y / scale) + extra
+		if face and face:IsA("GuiObject") then
+			local faceLabel = face:FindFirstChild("LabelHolder")
+			if faceLabel and faceLabel:IsA("GuiObject") then
+				return faceLabel, face
+			end
+			return face, face
 		end
-		return math.ceil(child.AbsoluteSize.Y / scale)
+		local label = child:FindFirstChild("LabelHolder")
+		if label and label:IsA("GuiObject") then
+			return label, nil
+		end
+		local body = child:FindFirstChild("Body")
+		if body and body:IsA("GuiObject") then
+			return body, nil
+		end
+		return nil, nil
+	end
+
+	local function getExtraDepth(child, face)
+		if not face then
+			return 0
+		end
+		local pad = child:FindFirstChildOfClass("UIPadding")
+		return (pad and pad.PaddingBottom.Offset) or 0
+	end
+
+	local function setMinHeight(inst, minH)
+		local c = inst:FindFirstChild("_RowHeightSync")
+		if minH <= 0 then
+			if c then
+				c:Destroy()
+			end
+			return
+		end
+		if not c then
+			c = New("UISizeConstraint", { Name = "_RowHeightSync", Parent = inst })
+		end
+		if c.MinSize.Y ~= minH then
+			c.MinSize = Vector2.new(0, minH)
+		end
+	end
+
+	local function setVerticalOffset(node, offsetY)
+		if not node then
+			return
+		end
+		local pos = node.Position
+		if pos.Y.Scale ~= 0 or pos.Y.Offset ~= offsetY then
+			node.Position = UDim2.new(pos.X.Scale, pos.X.Offset, 0, offsetY)
+		end
+	end
+
+	local function measureNaturalHeight(child, scale)
+		local contentNode, face = getNaturalContentNode(child)
+		local extra = getExtraDepth(child, face)
+		if contentNode and contentNode.AbsoluteSize.Y > 0 then
+			local contentH = math.round(contentNode.AbsoluteSize.Y / scale)
+			return contentH + extra, contentH, contentNode, face, extra
+		end
+		local raw = math.round(child.AbsoluteSize.Y / scale)
+		return raw, math.max(0, raw - extra), contentNode, face, extra
 	end
 
 	local function SyncHeights()
@@ -1687,25 +1738,56 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 			return
 		end
 		local Items = Creator.GetOrderedChildren(InnerRow)
-		if #Items <= 1 then
+		if #Items == 0 then
 			return
 		end
 		syncingHeights = true
+		if #Items == 1 then
+			local only = Items[1]
+			local contentNode, face = getNaturalContentNode(only)
+			setMinHeight(only, 0)
+			if face then
+				setMinHeight(face, 0)
+			end
+			if contentNode and contentNode ~= face then
+				setVerticalOffset(contentNode, 0)
+			end
+			syncingHeights = false
+			return
+		end
+
 		local scale = math.max(Creator.Scale, 0.25)
+		local measured = {}
 		local naturalMax = 0
-		for _, child in ipairs(Items) do
-			local h = measureNaturalHeight(child, scale)
-			if h > naturalMax then
-				naturalMax = h
+		for i, child in ipairs(Items) do
+			local totalH, contentH, contentNode, face, extra = measureNaturalHeight(child, scale)
+			measured[i] = {
+				child = child,
+				totalH = totalH,
+				contentH = contentH,
+				contentNode = contentNode,
+				face = face,
+				extra = extra,
+			}
+			if totalH > naturalMax then
+				naturalMax = totalH
 			end
 		end
+
 		if naturalMax > 0 then
-			for _, child in ipairs(Items) do
-				local c = child:FindFirstChild("_RowHeightSync")
-				if not c then
-					c = New("UISizeConstraint", { Name = "_RowHeightSync", Parent = child })
+			for _, info in ipairs(measured) do
+				setMinHeight(info.child, naturalMax)
+				if info.face then
+					local faceTarget = math.max(0, naturalMax - info.extra)
+					setMinHeight(info.face, faceTarget)
+					if info.contentNode and info.contentNode ~= info.face then
+						local offsetY = math.max(0, math.floor((faceTarget - info.contentH) * 0.5))
+						setVerticalOffset(info.contentNode, offsetY)
+					end
+				elseif info.contentNode then
+					local offsetY = math.max(0, math.floor((naturalMax - info.contentH) * 0.5))
+					setVerticalOffset(info.contentNode, offsetY)
 				end
-				c.MinSize = Vector2.new(0, naturalMax)
 			end
 		end
 		syncingHeights = false
@@ -1746,13 +1828,12 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 			if not watched[Child] then
 				watched[Child] = true
 				Child:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
-				local lbl = Child:FindFirstChild("LabelHolder")
-				if lbl and lbl:IsA("GuiObject") then
-					lbl:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
-				end
-				local face = Child:FindFirstChild("Face")
-				if face and face:IsA("GuiObject") then
+				local contentNode, face = getNaturalContentNode(Child)
+				if face and face ~= Child then
 					face:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
+				end
+				if contentNode and contentNode ~= Child and contentNode ~= face then
+					contentNode:GetPropertyChangedSignal("AbsoluteSize"):Connect(ScheduleHeightSync)
 				end
 			end
 		end
@@ -4753,15 +4834,24 @@ return function(Config)
 		Creator.Paint(DockExpandIcon, "ImageColor3", "SubText", 6)
 	end)
 
+	local dockDragging = false
+	local dockTargetPos = nil
+	local suppressDockActivateUntil = 0
+
 	-- Morph / State transitions (100% interruptible analytical springs!)
 	function Window:Dock()
 		if entranceActive and finishEntrance then
 			finishEntrance(true)
 		end
+		dockDragging = false
+		dockTargetPos = nil
 		if Window.State == "docked" then
+			Motion.unwrap(Holder)
 			Holder.Visible = true
+			Dock.Visible = true
 			return
 		end
+		local wasHidden = Window.State == "hidden"
 		if Window.State == "open" then
 			savedHomePos = Holder.Position
 		end
@@ -4774,14 +4864,23 @@ return function(Config)
 			focused:ReleaseFocus()
 		end
 
+		if wasHidden then
+			Motion.unwrap(Holder)
+			Motion.unwrap(Content)
+			Content.Visible = false
+		end
+
+		Creator.Paint(DockExpandIcon, "ImageColor3", "SubText", 8, true)
 		Holder.Visible = true
-		Motion.leave(Content, { shift = Vector2.new(0, -12), speed = 8.2 })
+		if not wasHidden then
+			Motion.leave(Content, { shift = Vector2.new(0, -12), speed = 8.2 })
+		end
 		Motion.spring(Holder, {
 			Size = UDim2.fromOffset(pillW, PILL_H),
 			Position = clampCenter(dockPos, Vector2.new(pillW, PILL_H)),
 		}, Motion.Preset.Window)
 		Motion.spring(BodyCorner, { CornerRadius = UDim.new(0, PILL_H / 2) }, 5.5, 1)
-		Motion.enter(Dock, { shift = Vector2.new(0, 10), delay = 0.12, speed = 6.0 })
+		Motion.enter(Dock, { shift = Vector2.new(0, 10), delay = wasHidden and 0 or 0.12, speed = 6.0 })
 
 		if not minimizeNotifShown then
 			minimizeNotifShown = true
@@ -4798,6 +4897,8 @@ return function(Config)
 		if entranceActive and finishEntrance then
 			finishEntrance(true)
 		end
+		dockDragging = false
+		dockTargetPos = nil
 		if Window.State == "open" then
 			return
 		end
@@ -4821,6 +4922,8 @@ return function(Config)
 			Motion.spring(BodyCorner, { CornerRadius = UDim.new(0, Creator.Radius.Window) }, 5.5, 1)
 			Motion.enter(Content, { shift = Vector2.new(0, 14), delay = 0.08, speed = 5.4 })
 		else
+			Motion.unwrap(Dock)
+			Motion.unwrap(Content)
 			Dock.Visible = false
 			Content.Visible = true
 			BodyCorner.CornerRadius = UDim.new(0, Creator.Radius.Window)
@@ -4834,6 +4937,8 @@ return function(Config)
 		if entranceActive and finishEntrance then
 			finishEntrance(true)
 		end
+		dockDragging = false
+		dockTargetPos = nil
 		if Window.State == "hidden" then
 			return
 		end
@@ -4850,6 +4955,8 @@ return function(Config)
 		if focused then
 			focused:ReleaseFocus()
 		end
+		Motion.unwrap(Dock)
+		Motion.unwrap(Content)
 		Motion.leave(Holder, { shift = Vector2.new(0, 18), speed = 7.2 })
 	end
 
@@ -4926,25 +5033,50 @@ return function(Config)
 	bindDrag(Window.TitleBar.SheetHeader)
 	bindDrag(Window.TitleBar.SidebarBrand)
 
-	local dockMovedDist = 0
 	Creator.Drag(Dock, {
-		threshold = 5,
+		threshold = 6,
+		press = function()
+			dockDragging = false
+			dockTargetPos = nil
+			suppressDockActivateUntil = 0
+		end,
 		begin = function()
-			dockMovedDist = 0
+			dockDragging = true
+			dockTargetPos = Holder.Position
 			return Holder.Position
 		end,
 		move = function(origin, delta)
-			dockMovedDist = math.max(dockMovedDist, delta.Magnitude)
 			local nextPos = clampCenter(origin + UDim2.fromOffset(delta.X, delta.Y), Vector2.new(pillW, PILL_H))
+			dockTargetPos = nextPos
 			Motion.spring(Holder, { Position = nextPos }, 11, 1)
 		end,
-		finish = function(dist)
-			dockPos = Holder.Position
-			if math.max(dist or 0, dockMovedDist) < 6 then
+		finish = function(dist, dragged, cancelled)
+			local wasDragging = dockDragging or dragged == true
+			dockDragging = false
+			if wasDragging then
+				dockPos = dockTargetPos or Holder.Position
+				dockTargetPos = nil
+				suppressDockActivateUntil = os.clock() + 0.2
+				return
+			end
+			dockTargetPos = nil
+			if cancelled then
+				suppressDockActivateUntil = os.clock() + 0.2
+				return
+			end
+			if Window.State == "docked" and (dist or 0) < 6 then
+				suppressDockActivateUntil = os.clock() + 0.2
 				Window:Restore()
 			end
 		end,
 	})
+
+	Dock.Activated:Connect(function()
+		if Window.State ~= "docked" or dockDragging or os.clock() < suppressDockActivateUntil then
+			return
+		end
+		Window:Restore()
+	end)
 
 	-- Script Creator's iconic 45-degree corner resize grip
 	local ResizeGrip = New("TextButton", {
@@ -7549,12 +7681,16 @@ function Creator.Drag(handle, options)
 		local origin = nil
 		local maxDist = 0
 
+		if options.press then
+			options.press(startPos)
+		end
+
 		if started and options.begin then
 			origin = options.begin(startPos)
 		end
 
 		local finished = false
-		local function endDrag(finalPos)
+		local function endDrag(finalPos, cancelled)
 			if finished then
 				return
 			end
@@ -7562,11 +7698,11 @@ function Creator.Drag(handle, options)
 			dragMaid:clean()
 			if options.finish then
 				local dist = maxDist
-				if finalPos then
+				if finalPos and (finalPos.X ~= 0 or finalPos.Y ~= 0) then
 					local d = finalPos - startPos
 					dist = math.max(dist, Vector2.new(d.X, d.Y).Magnitude)
 				end
-				options.finish(dist, started)
+				options.finish(dist, started, cancelled == true)
 			end
 		end
 
@@ -7594,12 +7730,21 @@ function Creator.Drag(handle, options)
 
 		dragMaid:give(UserInputService.InputEnded:Connect(function(ended)
 			if ended == input or (input.UserInputType == Enum.UserInputType.MouseButton1 and ended.UserInputType == Enum.UserInputType.MouseButton1) then
-				endDrag(ended.Position)
+				endDrag(ended.Position, false)
+			end
+		end))
+
+		dragMaid:give(input.Changed:Connect(function()
+			local st = input.UserInputState
+			if st == Enum.UserInputState.End then
+				endDrag(input.Position, false)
+			elseif st == Enum.UserInputState.Cancel then
+				endDrag(nil, true)
 			end
 		end))
 
 		dragMaid:give(UserInputService.WindowFocusReleased:Connect(function()
-			endDrag(nil)
+			endDrag(nil, true)
 		end))
 	end)
 end
@@ -7903,8 +8048,9 @@ function Element:New(Config)
 			TextSize = 14,
 			TextTruncate = Creator.TruncateMode,
 			TextXAlignment = Enum.TextXAlignment.Center,
-			Size = UDim2.new(),
-			AutomaticSize = Enum.AutomaticSize.XY,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = UDim2.new(0, 0, 0, 19),
+			AutomaticSize = Enum.AutomaticSize.X,
 			BackgroundTransparency = 1,
 			LayoutOrder = 2,
 			ZIndex = 4,
@@ -7917,7 +8063,7 @@ function Element:New(Config)
 			Size = UDim2.new(),
 		})
 		local CenterChildren = {
-			Creator.Pad(9, 12, 9, 12),
+			Creator.Pad(10, 12, 10, 12),
 			Creator.List("x", 7, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
 			TitleLabel,
 		}
@@ -16762,6 +16908,7 @@ local function unwrapFade(frame)
 	if not rec then
 		return
 	end
+	rec.token = nil
 	wrapped[frame] = nil
 	replace(frame, "Position")
 	if rec.group then
@@ -16806,6 +16953,9 @@ function Motion.enter(frame, options)
 	if fresh then
 		rec.group.GroupTransparency = 1
 		frame.Position = UDim2.fromOffset(shift.X, shift.Y)
+	else
+		replace(frame, "Position")
+		replace(rec.group, "GroupTransparency")
 	end
 	local token = {}
 	rec.token = token
