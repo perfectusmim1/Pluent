@@ -973,14 +973,22 @@ function Dialog:Create(Options)
 		HeaderRow,
 	})
 
-	local FooterDivider = New("Frame", {
-		Name = "FooterDivider",
-		Size = UDim2.new(1, 0, 0, 1),
+	local FooterDividerLine = New("Frame", {
+		Name = "Line",
+		Position = UDim2.fromOffset(1, 0),
+		Size = UDim2.new(1, -2, 0, 1),
 		BorderSizePixel = 0,
-		LayoutOrder = 2,
 		ZIndex = 243,
 		ThemeTag = { BackgroundColor3 = "Line" },
 	})
+
+	local FooterDivider = New("Frame", {
+		Name = "FooterDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundTransparency = 1,
+		LayoutOrder = 2,
+		ZIndex = 243,
+	}, { FooterDividerLine })
 
 	NewDialog.ButtonHolder = New("Frame", {
 		Name = "Buttons",
@@ -991,32 +999,38 @@ function Dialog:Create(Options)
 		Creator.List("x", 8, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right),
 	})
 
-	local FooterTray = New("Frame", {
-		Name = "FooterTray",
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 3,
-		ZIndex = 243,
+	-- Concentric bottom-only rounded $Panel tray: top 12px clipped flat under FooterDivider,
+	-- bottom corners match parent 12px UICorner seamlessly (11px inset 1px inside the outer rim!).
+	local FooterBg = New("Frame", {
+		Name = "FooterBg",
+		Position = UDim2.fromOffset(1, -12),
+		Size = UDim2.new(1, -2, 0, 73),
+		ZIndex = 242,
 		ThemeTag = { BackgroundColor3 = "Panel" },
+	}, {
+		Creator.Corner(11),
+	})
+
+	local FooterInner = New("Frame", {
+		Name = "FooterInner",
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		ZIndex = 243,
 	}, {
 		Creator.Pad(13, 18, 13, 18),
 		NewDialog.ButtonHolder,
 	})
 
-	local CardClip = New("Frame", {
-		Name = "CardSurface",
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
+	local FooterTray = New("Frame", {
+		Name = "FooterTray",
+		Size = UDim2.new(1, 0, 0, 62),
+		BackgroundTransparency = 1,
 		ClipsDescendants = true,
+		LayoutOrder = 3,
 		ZIndex = 242,
-		ThemeTag = { BackgroundColor3 = "Elevated" },
 	}, {
-		Creator.Corner(12),
-		Creator.Stroke("Line", 0, 1, "inner"),
-		Creator.List("y", 0),
-		NewDialog.Body,
-		FooterDivider,
-		FooterTray,
+		FooterBg,
+		FooterInner,
 	})
 
 	NewDialog.Root = New("Frame", {
@@ -1031,7 +1045,10 @@ function Dialog:Create(Options)
 		ThemeTag = { BackgroundColor3 = "Elevated" },
 	}, {
 		Creator.Corner(12),
-		CardClip,
+		Creator.List("y", 0),
+		NewDialog.Body,
+		FooterDivider,
+		FooterTray,
 	})
 	Creator.Depth(NewDialog.Root, { useUIShadow = true })
 
