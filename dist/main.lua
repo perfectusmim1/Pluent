@@ -1956,8 +1956,22 @@ return function(Title, Parent, Justify, Config)
 		CardLayout,
 	})
 
+	local RootPad = Creator.Pad(4, 0, 2, 0)
+	local RootList = Creator.List("y", IsCollapsible and 0 or 7)
+	local EmptyDivider = (not IsCollapsible) and New("Frame", {
+		Name = "_EmptyDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		BorderSizePixel = 0,
+		Visible = false,
+		LayoutOrder = 2,
+		ZIndex = 3,
+		ThemeTag = { BackgroundColor3 = "Line" },
+	}) or nil
+
 	-- Keep top 1px hairline dividers strictly on non-first flat rows, and collapse redundant
 	-- dividers & excessive padding around consecutive boxed Button rows / button-only Rows.
+	-- When a non-collapsible Section has no children (legacy Fluent header style), hide the
+	-- empty CardFrame and render a clean balanced 1px hairline under the title instead.
 	local syncQueued = false
 	local watchedChildren = setmetatable({}, { __mode = "k" })
 
@@ -2006,6 +2020,16 @@ return function(Title, Parent, Justify, Config)
 			boxedFlags[idx] = isButtonRow(child)
 		end
 		local total = #visibleRows
+		if not IsCollapsible then
+			local isEmpty = (total == 0)
+			CardFrame.Visible = not isEmpty
+			if EmptyDivider then
+				EmptyDivider.Visible = isEmpty
+			end
+			TitleRow.Size = UDim2.new(1, 0, 0, isEmpty and 18 or 22)
+			RootList.Padding = UDim.new(0, isEmpty and 5 or 7)
+			RootPad.PaddingBottom = UDim.new(0, isEmpty and 0 or 2)
+		end
 		for idx, child in ipairs(visibleRows) do
 			local boxed = boxedFlags[idx]
 			local prevBoxed = idx > 1 and boxedFlags[idx - 1] or false
@@ -2059,10 +2083,13 @@ return function(Title, Parent, Justify, Config)
 	Section.Container = CardFrame
 
 	local RootChildren = {
-		Creator.Pad(4, 0, 2, 0),
-		Creator.List("y", IsCollapsible and 0 or 7),
+		RootPad,
+		RootList,
 		TitleRow,
 	}
+	if EmptyDivider then
+		table.insert(RootChildren, EmptyDivider)
+	end
 
 	local Expander = nil
 	if IsCollapsible then
@@ -2148,6 +2175,7 @@ return function(Title, Parent, Justify, Config)
 	}, RootChildren)
 
 	Creator.ApplyOrder(Parent, Section.Root, Config)
+	scheduleSync()
 
 	function Section:SetTitle(NewTitle)
 		Section.TitleLabel.Text = tostring(NewTitle or "")
@@ -7863,7 +7891,7 @@ function Element:New(Config)
 
 	local IsSolid = Config.Solid == true
 	local HasSpecialTone = (CustomColor ~= nil) or (SemanticKey ~= nil)
-	local Depth = IsSolid and 3 or (InRow and 0 or 2)
+	local Depth = IsSolid and 3 or 0
 	-- Preserve bright theme Accent (like Baseplate yellow) with its audited ink,
 	-- while deepening Danger/Success/Warning/custom solid fills to rich jewel tones with crisp WHITE ink!
 	local AllowDarkSolidInk = (SemanticKey == "Accent" and CustomColor == nil)
@@ -7978,7 +8006,7 @@ function Element:New(Config)
 		SideBrick = New("Frame", {
 			Name = "BrickSide",
 			Position = UDim2.fromOffset(0, Depth),
-			Size = UDim2.new(1, 0, 1, -Depth),
+			Size = UDim2.fromScale(1, 1),
 			ZIndex = 1,
 			Parent = Holder,
 		}, { Creator.Corner(Creator.Radius.Control) })
@@ -8121,7 +8149,7 @@ function Element:New(Config)
 			Parent = Face,
 		}, {
 			Creator.List("y", 2),
-			Creator.Pad(9, 0, 9, 0),
+			Creator.Pad(10, 0, 10, 0),
 			TitleLabel,
 			DescLabel,
 		})

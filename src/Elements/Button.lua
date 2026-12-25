@@ -41,7 +41,7 @@ function Element:New(Config)
 
 	local IsSolid = Config.Solid == true
 	local HasSpecialTone = (CustomColor ~= nil) or (SemanticKey ~= nil)
-	local Depth = IsSolid and 3 or (InRow and 0 or 2)
+	local Depth = IsSolid and 3 or 0
 	-- Preserve bright theme Accent (like Baseplate yellow) with its audited ink,
 	-- while deepening Danger/Success/Warning/custom solid fills to rich jewel tones with crisp WHITE ink!
 	local AllowDarkSolidInk = (SemanticKey == "Accent" and CustomColor == nil)
@@ -156,7 +156,7 @@ function Element:New(Config)
 		SideBrick = New("Frame", {
 			Name = "BrickSide",
 			Position = UDim2.fromOffset(0, Depth),
-			Size = UDim2.new(1, 0, 1, -Depth),
+			Size = UDim2.fromScale(1, 1),
 			ZIndex = 1,
 			Parent = Holder,
 		}, { Creator.Corner(Creator.Radius.Control) })
@@ -299,7 +299,7 @@ function Element:New(Config)
 			Parent = Face,
 		}, {
 			Creator.List("y", 2),
-			Creator.Pad(9, 0, 9, 0),
+			Creator.Pad(10, 0, 10, 0),
 			TitleLabel,
 			DescLabel,
 		})
