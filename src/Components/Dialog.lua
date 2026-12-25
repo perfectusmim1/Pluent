@@ -1,12 +1,25 @@
--- Native-sharp modal Dialog opened in Overlay (zero permanent CanvasGroup blur,
--- temporary CanvasGroup fade + lift on open/close, Escape & outside click dismiss).
+-- Native-sharp two-zone pure-matte modal Dialog opened in Overlay (v2):
+-- Solid opaque $Elevated surface, direct crisp header icon (zero frosted badge), close X,
+-- clean 1px $Line divider, solid $Panel footer tray, and uniform 36px matte buttons.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Motion = require(Root.Motion)
 local Overlay = require(Root.Overlay)
+local Icons = require(Root.Icons)
 
 local New = Creator.New
+
+local TONE_MAP = {
+	info = { "info", "Info" },
+	success = { "check-circle-2", "Success" },
+	good = { "check-circle-2", "Success" },
+	warning = { "alert-triangle", "Warning" },
+	warn = { "alert-triangle", "Warning" },
+	danger = { "alert-triangle", "Danger" },
+	bad = { "x-circle", "Danger" },
+	accent = { "sparkles", "AccentText" },
+}
 
 local Dialog = {
 	Window = nil,
@@ -17,7 +30,8 @@ function Dialog:Init(Window)
 	return Dialog
 end
 
-function Dialog:Create()
+function Dialog:Create(Options)
+	Options = Options or {}
 	local Library = require(Root)
 	local NewDialog = {
 		Buttons = 0,
@@ -25,6 +39,11 @@ function Dialog:Create()
 	}
 
 	local parentLayer = Overlay.Root or (Dialog.Window and Dialog.Window.Root) or Library.Stage
+	local toneKey = Options.Tone and string.lower(tostring(Options.Tone)) or nil
+	local toneSpec = toneKey and TONE_MAP[toneKey] or nil
+	local iconName = Options.Icon or (toneSpec and toneSpec[1]) or nil
+	local toneRole = (toneSpec and toneSpec[2]) or "AccentText"
+	local customToneColor = Creator.ResolveColor(Options.Color or Options.Accent)
 
 	NewDialog.TintFrame = New("TextButton", {
 		Name = "DialogShade",
@@ -37,30 +56,79 @@ function Dialog:Create()
 		Parent = parentLayer,
 	})
 
-	NewDialog.Title = New("TextLabel", {
-		Name = "Title",
-		FontFace = Creator.Font(Enum.FontWeight.Bold),
-		Text = "Dialog",
-		RichText = true,
-		TextSize = 18,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
+	local HeaderRow = New("Frame", {
+		Name = "DialogHeader",
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 243,
-		ThemeTag = { TextColor3 = "Text" },
 	})
 
-	NewDialog.ButtonHolder = New("Frame", {
-		Name = "Buttons",
-		Size = UDim2.new(1, 0, 0, 38),
+	local titleOffsetX = 0
+	if iconName then
+		local io = Icons.Image({ Icon = iconName, Size = UDim2.fromOffset(18, 18), Colors = { customToneColor or toneRole } })
+		if io and io.IconFrame and io.IconFrame.Image ~= "" then
+			io.IconFrame.Position = UDim2.fromOffset(0, 2)
+			io.IconFrame.ZIndex = 244
+			io.IconFrame.Parent = HeaderRow
+			titleOffsetX = 26
+		elseif io and io.IconFrame then
+			io.IconFrame:Destroy()
+		end
+	end
+
+	local CloseIcon = Icons.Image({
+		Icon = "x",
+		Size = UDim2.fromOffset(14, 14),
+		Colors = { "SubText" },
+	}).IconFrame
+	CloseIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	CloseIcon.Position = UDim2.fromScale(0.5, 0.5)
+	CloseIcon.ZIndex = 245
+
+	local CloseBtn = New("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 2, 0, -3),
+		Size = UDim2.fromOffset(26, 26),
 		BackgroundTransparency = 1,
-		LayoutOrder = 10,
-		ZIndex = 243,
+		Text = "",
+		ZIndex = 244,
+		Parent = HeaderRow,
+		ThemeTag = { BackgroundColor3 = "Hover" },
 	}, {
-		Creator.List("x", 8, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right),
+		Creator.Corner(6),
+		CloseIcon,
+	})
+	CloseBtn.MouseEnter:Connect(function()
+		if Creator.CanHover() then
+			Motion.spring(CloseBtn, { BackgroundTransparency = 0 }, 8, 1)
+			Creator.Paint(CloseIcon, "ImageColor3", "Text", 8)
+		end
+	end)
+	CloseBtn.MouseLeave:Connect(function()
+		Motion.spring(CloseBtn, { BackgroundTransparency = 1 }, 6, 1)
+		Creator.Paint(CloseIcon, "ImageColor3", "SubText", 6)
+	end)
+
+	NewDialog.Title = New("TextLabel", {
+		Name = "Title",
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		Text = "Dialog",
+		RichText = true,
+		TextSize = 17,
+		LineHeight = 1.15,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		Position = UDim2.fromOffset(titleOffsetX, 0),
+		Size = UDim2.new(1, -(titleOffsetX + 32), 0, 22),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 244,
+		Parent = HeaderRow,
+		ThemeTag = { TextColor3 = "Text" },
 	})
 
 	NewDialog.Body = New("Frame", {
@@ -68,18 +136,63 @@ function Dialog:Create()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		ZIndex = 242,
+		LayoutOrder = 1,
+		ZIndex = 243,
 	}, {
-		Creator.Pad(20, 20, 18, 20),
-		Creator.List("y", 12),
-		NewDialog.Title,
+		Creator.Pad(20, 22, 18, 22),
+		Creator.List("y", 10),
+		HeaderRow,
+	})
+
+	local FooterDivider = New("Frame", {
+		Name = "FooterDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		BorderSizePixel = 0,
+		LayoutOrder = 2,
+		ZIndex = 243,
+		ThemeTag = { BackgroundColor3 = "Line" },
+	})
+
+	NewDialog.ButtonHolder = New("Frame", {
+		Name = "Buttons",
+		Size = UDim2.new(1, 0, 0, 36),
+		BackgroundTransparency = 1,
+		ZIndex = 244,
+	}, {
+		Creator.List("x", 8, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right),
+	})
+
+	local FooterTray = New("Frame", {
+		Name = "FooterTray",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 3,
+		ZIndex = 243,
+		ThemeTag = { BackgroundColor3 = "Panel" },
+	}, {
+		Creator.Pad(13, 18, 13, 18),
 		NewDialog.ButtonHolder,
 	})
 
-	-- Native Frame (never permanently inside CanvasGroup -> razor-sharp glyphs on all graphics levels!)
+	local CardClip = New("Frame", {
+		Name = "CardSurface",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
+		ZIndex = 242,
+		ThemeTag = { BackgroundColor3 = "Elevated" },
+	}, {
+		Creator.Corner(12),
+		Creator.Stroke("Line", 0, 1, "inner"),
+		Creator.List("y", 0),
+		NewDialog.Body,
+		FooterDivider,
+		FooterTray,
+	})
+
 	NewDialog.Root = New("Frame", {
 		Name = "DialogCard",
-		Size = UDim2.fromOffset(390, 0),
+		Size = UDim2.fromOffset(408, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -88,8 +201,8 @@ function Dialog:Create()
 		Parent = NewDialog.TintFrame,
 		ThemeTag = { BackgroundColor3 = "Elevated" },
 	}, {
-		Creator.Corner(14),
-		NewDialog.Body,
+		Creator.Corner(12),
+		CardClip,
 	})
 	Creator.Depth(NewDialog.Root, { useUIShadow = true })
 
@@ -147,13 +260,16 @@ function Dialog:Create()
 	NewDialog.TintFrame.Activated:Connect(function()
 		NewDialog:Close()
 	end)
+	CloseBtn.Activated:Connect(function()
+		NewDialog:Close()
+	end)
 
-	function NewDialog:Button(Title, Callback, Variant)
+	function NewDialog:Button(Title, Callback, Variant, BtnOptions)
 		NewDialog.Buttons += 1
 		Title = Title or "Button"
 		Callback = Callback or function() end
 
-		local Button = require(Root.Components.Button)(NewDialog.ButtonHolder, true, Variant)
+		local Button = require(Root.Components.Button)(NewDialog.ButtonHolder, true, Variant, BtnOptions)
 		Button.Title.Text = Title
 		Button.Frame.LayoutOrder = NewDialog.Buttons
 
@@ -166,7 +282,7 @@ function Dialog:Create()
 		local count = math.max(1, #btnList)
 		local totalGap = (count - 1) * 8
 		for _, btn in ipairs(btnList) do
-			btn.Size = UDim2.new(1 / count, -math.floor(totalGap / count + 0.5), 0, btn.Size.Y.Offset)
+			btn.Size = UDim2.new(1 / count, -math.floor(totalGap / count + 0.5), 0, 36)
 		end
 
 		Button.Frame.Activated:Connect(function()

@@ -268,7 +268,7 @@ function Element:New(Idx, Config)
 			local lbl = New("TextLabel", {
 				Text = labelText,
 				FontFace = Creator.Font(Enum.FontWeight.Medium),
-				TextSize = 12,
+				TextSize = 13,
 				Size = UDim2.new(),
 				AutomaticSize = Enum.AutomaticSize.XY,
 				BackgroundTransparency = 1,

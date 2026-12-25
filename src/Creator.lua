@@ -79,6 +79,23 @@ if not okMono then
 end
 Creator.MonoFont = monoFont
 
+local MonoFontCache = {}
+function Creator.Mono(Weight)
+	Weight = Weight or Enum.FontWeight.Regular
+	if Weight == Enum.FontWeight.Regular then
+		return Creator.MonoFont
+	end
+	local key = tostring(Weight)
+	if not MonoFontCache[key] then
+		local ok, f = pcall(Font.new, "rbxasset://fonts/families/RobotoMono.json", Weight)
+		if not ok then
+			ok, f = pcall(Font.new, "rbxasset://fonts/families/Inconsolata.json", Weight)
+		end
+		MonoFontCache[key] = ok and f or Creator.MonoFont
+	end
+	return MonoFontCache[key]
+end
+
 Creator.Radius = {
 	Window = 16,
 	Sheet = 12,
@@ -322,19 +339,24 @@ function Creator.ContrastInk(Fill)
 	return Themes.Contrast(darkInk, Fill) >= Themes.Contrast(lightInk, Fill) and darkInk or lightInk
 end
 
--- Computes a rich jewel-toned solid fill paired with crisp WHITE ink (>= 4.6:1 contrast).
--- When `preserveBrightYellow` is true, keeps genuinely bright yellow/gold (e.g. Baseplate #F5CD30)
--- or near-white Mono fills with audited dark ink; all other hues (blue, green, red, pink, purple,
--- cyan, orange) deepen into rich jewel tones with pure WHITE (#FFFFFF) ink — zero ugly black text!
+-- Computes a rich jewel-toned solid fill paired with crisp high-contrast ink (>= 4.6:1 contrast).
+-- Preserves luminous yellow/amber/gold hues (h in [0.085, 0.205]) with crisp dark ink instead of
+-- crushing them into muddy brown, while deepening cool/crimson/emerald/violet hues for pure WHITE ink.
 function Creator.SolidTone(color, preserveBrightYellow)
 	local white = Color3.new(1, 1, 1)
 	if typeof(color) ~= "Color3" then
 		return Creator.GetThemeProperty("Accent"), white
 	end
 	local h, s, v = Color3.toHSV(color)
-	local isBrightYellowOrWhite = (s <= 0.12 and v > 0.78) or (h >= 0.09 and h <= 0.20 and s > 0.35 and v > 0.78)
-	if preserveBrightYellow and isBrightYellowOrWhite then
-		return color, Creator.ContrastInk(color)
+	local isNearWhite = (s <= 0.12 and v > 0.78)
+	local isGoldOrAmber = (h >= 0.082 and h <= 0.205 and s > 0.35 and v > 0.68)
+	if (preserveBrightYellow and isNearWhite) or isGoldOrAmber then
+		-- Keep yellow/amber luminous and crisp instead of muddy ochre-brown
+		local cleanFill = color
+		if Themes.Contrast(Color3.fromHex("#111216"), cleanFill) < 4.8 then
+			cleanFill = Color3.fromHSV(h, math.clamp(s, 0.45, 0.92), math.max(v, 0.84))
+		end
+		return cleanFill, Creator.ContrastInk(cleanFill)
 	end
 	if Themes.Contrast(white, color) >= 4.55 then
 		return color, white
@@ -560,15 +582,48 @@ function Creator.ApplyCustomColor(Object, Property, CustomColor, FallbackThemeTa
 	end
 end
 
--- Smoothly animates EVERY registered UI element to the new theme/accent via analytical Color3 springs.
+-- Smoothly animates visible registered UI elements to the new theme/accent via analytical Color3 springs,
+-- while snapping off-screen / hidden-tab descendants instantly (cuts ~75% of theme-switch springs!).
 function Creator.UpdateTheme(Instant)
 	ActiveThemeCache = nil
 	CachedThemeKey = ""
 	local t = GetActiveTheme()
 	local reduced = Instant == true or Creator.IsReducedMotion()
 
+	local visCache = {}
+	local function isVisibleInTree(obj)
+		local cached = visCache[obj]
+		if cached ~= nil then
+			return cached
+		end
+		local cur = obj
+		local chain = {}
+		local vis = true
+		while cur do
+			local c = visCache[cur]
+			if c ~= nil then
+				vis = c
+				break
+			end
+			table.insert(chain, cur)
+			if cur:IsA("GuiObject") and not cur.Visible then
+				vis = false
+				break
+			elseif cur:IsA("LayerCollector") then
+				vis = cur.Enabled
+				break
+			end
+			cur = cur.Parent
+		end
+		for _, node in ipairs(chain) do
+			visCache[node] = vis
+		end
+		return vis
+	end
+
 	for inst, data in next, Creator.Registry do
 		if typeof(inst) == "Instance" and inst.Parent ~= nil then
+			local shouldAnimate = (not reduced) and isVisibleInTree(inst)
 			for prop, token in next, data.Properties do
 				if type(token) == "function" then
 					pcall(token, Creator.GetThemeProperty, t)
@@ -578,7 +633,7 @@ function Creator.UpdateTheme(Instant)
 						val = Themes.Dark[token]
 					end
 					if val ~= nil then
-						if not reduced and typeof(val) == "Color3" then
+						if shouldAnimate and typeof(val) == "Color3" then
 							Motion.spring(inst, { [prop] = val }, Motion.Preset.Theme)
 						else
 							pcall(setObjectProp, inst, prop, val)
@@ -1280,6 +1335,283 @@ function Creator.Roller(options)
 		Set = set,
 		Label = function()
 			return current
+		end,
+	}
+end
+
+-- Per-character vertical rolling / odometer number display (digits slide smoothly upward on increase,
+-- downward on decrease; unchanged characters remain rock-steady with zero flicker & zero CanvasGroup blur).
+local function parseNumericMagnitude(str)
+	if type(str) == "number" then
+		return str
+	end
+	local cleaned = tostring(str or ""):gsub(",", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local numStr, suffix = string.match(cleaned, "([%+%-]?%d+%.?%d*)%s*([kKmMbBtT%%]?)")
+	local n = tonumber(numStr)
+	if not n then
+		return nil
+	end
+	local lo = string.lower(suffix or "")
+	local mult = 1
+	if lo == "k" then
+		mult = 1e3
+	elseif lo == "m" then
+		mult = 1e6
+	elseif lo == "b" then
+		mult = 1e9
+	elseif lo == "t" then
+		mult = 1e12
+	end
+	return n * mult
+end
+
+local function splitChars(str)
+	local chars = {}
+	local s = tostring(str or "")
+	local i = 1
+	local len = #s
+	while i <= len do
+		local ok, nextPos = pcall(utf8.offset, s, 2, i)
+		if ok and nextPos and nextPos > i then
+			table.insert(chars, string.sub(s, i, nextPos - 1))
+			i = nextPos
+		else
+			table.insert(chars, string.sub(s, i, i))
+			i += 1
+		end
+	end
+	return chars
+end
+
+function Creator.NumberRoller(options)
+	options = options or {}
+	local textSize = options.TextSize or 20
+	local lineHeight = options.Height or math.max(textSize + 6, 26)
+	local fontFace = options.FontFace or Creator.Mono(options.Weight or Enum.FontWeight.Bold)
+	local align = options.Align or Enum.TextXAlignment.Left
+	local horizAlign = align == Enum.TextXAlignment.Center and Enum.HorizontalAlignment.Center
+		or (align == Enum.TextXAlignment.Right and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left)
+	local zBase = options.ZIndex or 5
+	local colorRole = options.ColorRole or "Text"
+	local currentColor = options.Color
+	local autoWidth = options.AutoWidth == true
+
+	local holder = Creator.New("Frame", {
+		Name = options.Name or "NumberRoller",
+		Size = autoWidth and UDim2.fromOffset(0, lineHeight) or (options.Size or UDim2.new(1, 0, 0, lineHeight)),
+		AutomaticSize = autoWidth and Enum.AutomaticSize.X or Enum.AutomaticSize.None,
+		Position = options.Position or UDim2.new(),
+		AnchorPoint = options.AnchorPoint or Vector2.zero,
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		LayoutOrder = options.LayoutOrder or 0,
+		ZIndex = zBase,
+		Parent = options.Parent,
+	})
+
+	local activeRow = nil
+	local activeSlots = {}
+	local activeChars = {}
+	local shownText = nil
+	local shownMag = nil
+	local outgoingRows = {}
+
+	local function makeGlyphLabel(ch, parent, color)
+		local lbl = Creator.New("TextLabel", {
+			Text = ch,
+			FontFace = fontFace,
+			TextSize = textSize,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = zBase + 2,
+			Parent = parent,
+			ThemeTag = not color and { TextColor3 = colorRole } or nil,
+		})
+		if color then
+			lbl.TextColor3 = color
+		end
+		return lbl
+	end
+
+	local function buildCharRow(chars, color, enterDir, animateIn)
+		local row = Creator.New("Frame", {
+			Name = "DigitRow",
+			Size = autoWidth and UDim2.fromOffset(0, lineHeight) or UDim2.fromScale(1, 1),
+			AutomaticSize = autoWidth and Enum.AutomaticSize.X or Enum.AutomaticSize.None,
+			BackgroundTransparency = 1,
+			ZIndex = zBase + 1,
+			Parent = holder,
+		}, {
+			Creator.List("x", 0, Enum.VerticalAlignment.Center, horizAlign),
+		})
+
+		local slots = {}
+		for idx, ch in ipairs(chars) do
+			local slot = Creator.New("Frame", {
+				Name = "Char_" .. tostring(idx),
+				Size = UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				LayoutOrder = idx,
+				ZIndex = zBase + 1,
+				Parent = row,
+			})
+			local sizer = Creator.New("TextLabel", {
+				Name = "_Sizer",
+				Text = ch,
+				FontFace = fontFace,
+				TextSize = textSize,
+				TextTransparency = 1,
+				Size = UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				ZIndex = zBase + 1,
+				Parent = slot,
+			})
+			local lbl = makeGlyphLabel(ch, slot, color)
+			if animateIn and not Creator.IsReducedMotion() then
+				lbl.Position = UDim2.fromScale(0, 0.9 * enterDir)
+				lbl.TextTransparency = 1
+				local speed = math.clamp(6.0 - (idx - 1) * 0.35, 4.2, 6.2)
+				Motion.spring(lbl, { Position = UDim2.new(), TextTransparency = 0 }, speed, 0.84)
+			end
+			slots[idx] = { Slot = slot, Sizer = sizer, Label = lbl, Char = ch }
+		end
+		return row, slots
+	end
+
+	local function applyColorToActive(color)
+		currentColor = color
+		for _, slot in ipairs(activeSlots) do
+			if slot.Label and slot.Label.Parent then
+				if color then
+					if Creator.Registry[slot.Label] and Creator.Registry[slot.Label].Properties then
+						Creator.Registry[slot.Label].Properties.TextColor3 = nil
+					end
+					Motion.spring(slot.Label, { TextColor3 = color }, 7.0, 1.0)
+				else
+					Creator.Paint(slot.Label, "TextColor3", colorRole, 7.0)
+				end
+			end
+		end
+	end
+
+	local function set(nextText, customColor, direction, instant)
+		nextText = tostring(nextText ~= nil and nextText or "--")
+		local effectiveColor = customColor ~= nil and customColor or currentColor
+		local textSame = (nextText == shownText)
+		if textSame then
+			if effectiveColor ~= currentColor then
+				applyColorToActive(effectiveColor)
+			end
+			return
+		end
+
+		local nextMag = parseNumericMagnitude(nextText)
+		local dir = direction
+		if dir == nil then
+			if nextMag ~= nil and shownMag ~= nil and nextMag ~= shownMag then
+				dir = nextMag > shownMag and 1 or -1
+			else
+				dir = 1
+			end
+		end
+
+		local nextChars = splitChars(nextText)
+		local snap = instant == true or Creator.IsReducedMotion() or activeRow == nil
+		shownText = nextText
+		shownMag = nextMag
+		currentColor = effectiveColor
+
+		-- Fast path: same character count -> animate ONLY changed digit columns with smooth wave!
+		if not snap and #nextChars == #activeChars and #activeSlots == #nextChars then
+			local changedCount = 0
+			for idx, ch in ipairs(nextChars) do
+				local slotInfo = activeSlots[idx]
+				if slotInfo.Char ~= ch then
+					changedCount += 1
+					local oldLbl = slotInfo.Label
+					slotInfo.Char = ch
+					slotInfo.Sizer.Text = ch
+
+					local fresh = makeGlyphLabel(ch, slotInfo.Slot, effectiveColor)
+					fresh.Position = UDim2.fromScale(0, 0.9 * dir)
+					fresh.TextTransparency = 1
+					slotInfo.Label = fresh
+
+					local speed = math.clamp(6.0 - (changedCount - 1) * 0.42, 4.1, 6.2)
+					if oldLbl and oldLbl.Parent then
+						Motion.spring(oldLbl, {
+							Position = UDim2.fromScale(0, -0.9 * dir),
+							TextTransparency = 1,
+						}, 6.6, 1.0, function()
+							if oldLbl and oldLbl.Parent then
+								oldLbl:Destroy()
+							end
+						end)
+					end
+					Motion.spring(fresh, {
+						Position = UDim2.new(),
+						TextTransparency = 0,
+					}, speed, 0.82)
+				elseif effectiveColor ~= nil and slotInfo.Label and slotInfo.Label.Parent then
+					slotInfo.Label.TextColor3 = effectiveColor
+				end
+			end
+			activeChars = nextChars
+			return
+		end
+
+		-- Length changed (or initial mount): cleanly roll previous row out and roll new row in!
+		if activeRow and activeRow.Parent then
+			if snap then
+				activeRow:Destroy()
+			else
+				local oldRow = activeRow
+				table.insert(outgoingRows, oldRow)
+				if #outgoingRows > 2 then
+					local stale = table.remove(outgoingRows, 1)
+					if stale and stale.Parent then
+						stale:Destroy()
+					end
+				end
+				for _, s in ipairs(activeSlots) do
+					if s.Label and s.Label.Parent then
+						Motion.spring(s.Label, {
+							Position = UDim2.fromScale(0, -0.9 * dir),
+							TextTransparency = 1,
+						}, 6.8, 1.0)
+					end
+				end
+				Motion.spring(oldRow, { Position = UDim2.fromOffset(0, -math.round(lineHeight * 0.35 * dir)) }, 6.8, 1.0, function()
+					local pos = table.find(outgoingRows, oldRow)
+					if pos then
+						table.remove(outgoingRows, pos)
+					end
+					if oldRow and oldRow.Parent then
+						oldRow:Destroy()
+					end
+				end)
+			end
+		end
+
+		activeRow, activeSlots = buildCharRow(nextChars, effectiveColor, dir, not snap)
+		activeChars = nextChars
+	end
+
+	if options.Text ~= nil then
+		set(options.Text, options.Color, 1, true)
+	end
+
+	return {
+		Root = holder,
+		Set = set,
+		SetColor = applyColorToActive,
+		GetText = function()
+			return shownText or ""
 		end,
 	}
 end

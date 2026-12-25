@@ -1,5 +1,6 @@
--- Script Creator style spring-stacking toasts with semantic tone icon, hover-pause countdown bar,
--- optional action button, click-to-dismiss, and native sharp Depth cues.
+-- Simple, cohesive pure-matte Toast Notifications (v2):
+-- Solid opaque $Elevated surface, neutral hairline border, direct semantic icon (zero glass washes
+-- or frosted boxes), clean matte action buttons, and a smooth 4px pill-rounded countdown bar.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -43,7 +44,7 @@ function Notification:_Restack()
 		if item and item.Root and item.Root.Parent then
 			Motion.spring(item.Root, { Position = UDim2.new(1, -18, 1, y) }, 4.8, 0.85)
 			local h = item.Root.AbsoluteSize.Y / math.max(Creator.Scale, 0.25)
-			y -= math.max(54, math.ceil(h)) + 10
+			y -= math.max(58, math.ceil(h)) + 10
 		end
 	end
 end
@@ -72,14 +73,15 @@ function Notification:New(Config)
 	local tone = TONES[toneKey] or TONES.accent
 	local iconName = Config.Icon or tone[1]
 	local toneRole = tone[2]
+	local customToneColor = Config.TitleColor and Creator.ResolveColor(Config.TitleColor) or nil
 
 	local Toast = { Closed = false }
 
 	local RootFrame = New("Frame", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, 350, 1, -18),
-		Size = UDim2.fromOffset(324, 0),
+		Position = UDim2.new(1, 360, 1, -18),
+		Size = UDim2.fromOffset(332, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Active = true,
 		ZIndex = 261,
@@ -91,12 +93,13 @@ function Notification:New(Config)
 	Creator.Depth(RootFrame, { useUIShadow = true })
 	Toast.Root = RootFrame
 
+	-- Crisp direct icon on left (zero frosted square box, zero colored glass smear!)
 	local ToneIcon = Icons.Image({
 		Icon = iconName,
 		Size = UDim2.fromOffset(18, 18),
-		Colors = { Config.TitleColor and Creator.ResolveColor(Config.TitleColor) or toneRole },
+		Colors = { customToneColor or toneRole },
 	}).IconFrame
-	ToneIcon.Position = UDim2.fromOffset(14, 14)
+	ToneIcon.Position = UDim2.fromOffset(15, 14)
 	ToneIcon.ZIndex = 263
 	ToneIcon.Parent = RootFrame
 
@@ -112,7 +115,7 @@ function Notification:New(Config)
 	local CloseBtn = New("TextButton", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 8),
+		Position = UDim2.new(1, -10, 0, 10),
 		Size = UDim2.fromOffset(24, 24),
 		BackgroundTransparency = 1,
 		Text = "",
@@ -154,7 +157,7 @@ function Notification:New(Config)
 		RichText = true,
 		FontFace = Creator.Font(Enum.FontWeight.Regular),
 		TextSize = 14,
-		LineHeight = 1.15,
+		LineHeight = 1.22,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 0),
@@ -169,9 +172,9 @@ function Notification:New(Config)
 	Toast.SubContentLabel = New("TextLabel", {
 		Text = subText,
 		RichText = true,
-		FontFace = Creator.Font(Enum.FontWeight.Regular),
+		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		TextSize = 13,
-		LineHeight = 1.15,
+		LineHeight = 1.18,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 0),
@@ -180,7 +183,7 @@ function Notification:New(Config)
 		Visible = subText ~= "",
 		LayoutOrder = 3,
 		ZIndex = 263,
-		ThemeTag = { TextColor3 = "Faint" },
+		ThemeTag = { TextColor3 = "SubText" },
 	})
 
 	if Config.TitleColor then
@@ -190,8 +193,10 @@ function Notification:New(Config)
 		Creator.ApplyCustomColor(Toast.ContentLabel, "TextColor3", Config.ContentColor, "SubText")
 	end
 	if Config.SubContentColor then
-		Creator.ApplyCustomColor(Toast.SubContentLabel, "TextColor3", Config.SubContentColor, "Faint")
+		Creator.ApplyCustomColor(Toast.SubContentLabel, "TextColor3", Config.SubContentColor, "SubText")
 	end
+
+	local hasDuration = (duration ~= nil and duration > 0)
 
 	local Body = New("Frame", {
 		Name = "Body",
@@ -201,7 +206,7 @@ function Notification:New(Config)
 		ZIndex = 262,
 		Parent = RootFrame,
 	}, {
-		Creator.Pad(12, 34, duration and 16 or 13, 42),
+		Creator.Pad(13, 38, hasDuration and 21 or 14, 44),
 		Creator.List("y", 3),
 		Toast.Title,
 		Toast.ContentLabel,
@@ -225,7 +230,7 @@ function Notification:New(Config)
 		Notification:_Restack()
 	end
 
-	-- Optional action button(s): supports `Action = { Title, Callback, Variant }` or `Actions = { ... }`
+	-- Optional clean matte action buttons
 	local actionList = {}
 	if type(Config.Actions) == "table" and #Config.Actions > 0 then
 		actionList = Config.Actions
@@ -236,14 +241,15 @@ function Notification:New(Config)
 	if #actionList > 0 then
 		local actRow = New("Frame", {
 			Name = "ToastActions",
-			Size = UDim2.new(1, 0, 0, 28),
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			LayoutOrder = 4,
 			ZIndex = 263,
 			Parent = Body,
 		}, {
-			Creator.Pad(4, 0, 0, 0),
-			Creator.List("x", 6, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left),
+			Creator.Pad(7, 0, 0, 0),
+			Creator.List("x", 7, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left),
 		})
 
 		for idx, actCfg in ipairs(actionList) do
@@ -256,65 +262,130 @@ function Notification:New(Config)
 				or (actVariant == "Danger" and "Danger")
 				or (actVariant == "Warning" and "Warning")
 				or nil
-			local isTinted = (customCol ~= nil) or (semRole ~= nil)
+			local isSolid = actCfg.Solid == true or (semRole == "Accent") or (customCol ~= nil)
 
-			local actStroke = (not isTinted) and Creator.Stroke("Line", 0, 1, "inner") or nil
+			local actStroke = (not isSolid) and Creator.Stroke("Line", 0, 1, "inner") or nil
+			local actIcon = nil
+			if actCfg.Icon then
+				local io = Icons.Image({ Icon = actCfg.Icon, Size = UDim2.fromOffset(13, 13), Colors = {} })
+				if io and io.IconFrame and io.IconFrame.Image ~= "" then
+					actIcon = io.IconFrame
+					actIcon.LayoutOrder = 1
+					actIcon.ZIndex = 266
+				elseif io and io.IconFrame then
+					io.IconFrame:Destroy()
+				end
+			end
+
 			local lbl = New("TextLabel", {
 				Text = tostring(actLabel),
-				FontFace = Creator.Font(isTinted and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium),
-				TextSize = 12,
+				FontFace = Creator.Font(isSolid and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium),
+				TextSize = 13,
 				Size = UDim2.new(),
 				AutomaticSize = Enum.AutomaticSize.XY,
 				BackgroundTransparency = 1,
-				ZIndex = 265,
-				ThemeTag = not isTinted and { TextColor3 = "Text" } or nil,
+				LayoutOrder = 2,
+				ZIndex = 266,
 			})
 
-			local children = {
+			local faceChildren = {
 				Creator.Corner(7),
-				Creator.Pad(0, 10, 0, 10),
-				Creator.List("x", 5, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
+				Creator.Pad(0, 13, 0, 13),
+				Creator.List("x", 6, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
 				lbl,
 			}
 			if actStroke then
-				table.insert(children, actStroke)
+				table.insert(faceChildren, actStroke)
 			end
+			if actIcon then
+				table.insert(faceChildren, actIcon)
+			end
+
+			local actFace = New("Frame", {
+				Name = "Face",
+				Size = UDim2.fromScale(1, 1),
+				Position = UDim2.new(),
+				ZIndex = 264,
+			}, faceChildren)
 
 			local actBtn = New("TextButton", {
 				Name = "ToastAct_" .. tostring(idx),
-				Size = UDim2.fromOffset(0, 26),
+				Size = UDim2.fromOffset(0, 30),
 				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				Text = "",
 				LayoutOrder = idx,
 				ZIndex = 264,
 				Parent = actRow,
-				ThemeTag = not isTinted and { BackgroundColor3 = "Raised" } or nil,
-			}, children)
+			}, { actFace })
 
-			local function paintAct(t, hoveringAct)
+			local function resolveActColors(t)
 				t = t or Creator.GetTheme()
-				if isTinted then
+				if isSolid then
 					local base = customCol or (semRole and t[semRole]) or t.Accent
 					local fill, ink = Creator.SolidTone(base, semRole == "Accent" and customCol == nil)
-					actBtn.BackgroundColor3 = hoveringAct and fill:Lerp(Color3.new(1, 1, 1), 0.14) or fill
-					lbl.TextColor3 = ink
+					local high = fill:Lerp(Color3.new(1, 1, 1), 0.14)
+					return fill, high, ink
+				elseif semRole then
+					return t.Raised, t.Hover, t[semRole] or t.Text
 				else
-					actBtn.BackgroundColor3 = hoveringAct and t.Hover or t.Raised
-					if actStroke then
-						actStroke.Color = hoveringAct and t.Strong or t.Line
+					return t.Raised, t.Hover, t.Text
+				end
+			end
+
+			local actSheen = Creator.Sheen(actFace, function(t)
+				local rest = resolveActColors(t)
+				return rest
+			end, function(t)
+				local _, high = resolveActColors(t)
+				return high
+			end)
+
+			local hoveringAct = false
+			local function paintActChrome(t, animate)
+				t = t or Creator.GetTheme()
+				local _, _, ink = resolveActColors(t)
+				lbl.TextColor3 = ink
+				if actIcon then
+					actIcon.ImageColor3 = ink
+				end
+				if actStroke then
+					local targetRim = hoveringAct and t.Strong or t.Line
+					if animate and not Creator.IsReducedMotion() then
+						Motion.spring(actStroke, { Color = targetRim }, 8, 1)
+					else
+						actStroke.Color = targetRim
 					end
 				end
 			end
+
 			Creator.Watch(actBtn, function(t)
-				paintAct(t, false)
+				paintActChrome(t, false)
 			end)
 
 			actBtn.MouseEnter:Connect(function()
 				if Creator.CanHover() then
-					paintAct(nil, true)
+					hoveringAct = true
+					actSheen.hover(true)
+					paintActChrome(nil, true)
 				end
 			end)
 			actBtn.MouseLeave:Connect(function()
-				paintAct(nil, false)
+				hoveringAct = false
+				actSheen.hover(false)
+				Motion.spring(actFace, { Position = UDim2.new() }, 6.5, 0.72)
+				paintActChrome(nil, true)
+			end)
+			actBtn.InputBegan:Connect(function(input)
+				if Overlay.IsPress(input) then
+					actSheen.press(input.Position.X)
+					Motion.spring(actFace, { Position = UDim2.fromOffset(0, 1) }, 14, 1)
+				end
+			end)
+			actBtn.InputEnded:Connect(function(input)
+				if Overlay.IsPress(input) then
+					Motion.spring(actFace, { Position = UDim2.new() }, 6.5, 0.68)
+				end
 			end)
 			actBtn.Activated:Connect(function()
 				if actCfg.KeepOpen ~= true then
@@ -331,27 +402,32 @@ function Notification:New(Config)
 		Toast:Close()
 	end)
 
-	-- Hover-paused bottom countdown bar (Script Creator pattern)
-	if duration and duration > 0 then
-		local barColor = Config.TitleColor and Creator.ResolveColor(Config.TitleColor) or nil
+	-- Clean 4px solid matte pill-rounded countdown bar (zero sharp corners, zero gloss!)
+	if hasDuration then
 		local rail = New("Frame", {
+			Name = "CountdownRail",
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 14, 1, -6),
-			Size = UDim2.new(1, -28, 0, 2),
-			BackgroundTransparency = 0.6,
+			Position = UDim2.new(0, 14, 1, -10),
+			Size = UDim2.new(1, -28, 0, 4),
+			ClipsDescendants = true,
 			ZIndex = 262,
 			Parent = RootFrame,
-			ThemeTag = { BackgroundColor3 = "Hover" },
-		}, { Creator.Round() })
+			ThemeTag = { BackgroundColor3 = "Recessed" },
+		}, {
+			Creator.Round(),
+		})
 
 		local fill = New("Frame", {
+			Name = "CountdownFill",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = barColor or Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.15,
+			BackgroundColor3 = customToneColor or Color3.new(1, 1, 1),
+			BackgroundTransparency = 0,
 			ZIndex = 263,
 			Parent = rail,
-			ThemeTag = not barColor and { BackgroundColor3 = toneRole } or nil,
-		}, { Creator.Round() })
+			ThemeTag = not customToneColor and { BackgroundColor3 = toneRole } or nil,
+		}, {
+			Creator.Round(),
+		})
 
 		local hovering = false
 		local remaining = duration
@@ -398,7 +474,6 @@ function Notification:New(Config)
 		Notification:_Restack()
 	end)
 
-	-- Keep at most 4 stacked toasts
 	if #Notification.Toasts > 4 then
 		local oldest = Notification.Toasts[1]
 		if oldest then

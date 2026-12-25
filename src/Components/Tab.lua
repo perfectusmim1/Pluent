@@ -473,7 +473,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Parent = Tab.PageFrame,
 	}, {
 		ContainerLayout,
-		Creator.Pad(16, 18, 22, 18),
+		Creator.Pad(16, 18, 28, 18),
 	})
 
 	-- Hover micro-interactions (wash + 3px label nudge + Script Creator gear/wrench icon tilt!)
@@ -1063,7 +1063,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local BadgeLabel = New("TextLabel", {
 			Text = BadgeConfig.Title or "",
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = labelColor or Color3.new(1, 1, 1),
 			ThemeTag = labelThemeTag,
 			BackgroundTransparency = 1,

@@ -82,7 +82,7 @@ Overlay.Mount(Stage)
 NotificationModule:Init(Stage)
 
 local Library = {
-	Version = "1.0.0",
+	Version = "2.0.0",
 
 	OpenFrames = {},
 	Options = {},
@@ -271,35 +271,55 @@ function Library:AuditTheme()
 	return Themes.Audit()
 end
 
-function Library:Destroy()
+function Library:Destroy(Instant)
 	if Library.Unloaded then
 		return
 	end
 	Library.Unloaded = true
-	Overlay.DismissAll()
-	NotificationModule:ClearAll()
-	if Library.Window then
-		if Library.UseAcrylic and Library.Window.AcrylicPaint and Library.Window.AcrylicPaint.Model then
-			pcall(function()
-				Library.Window.AcrylicPaint.Model:Destroy()
-			end)
-		end
-		if Library.Window.MinimizeGui then
-			pcall(function()
-				Library.Window.MinimizeGui:Destroy()
-			end)
-		end
-		Library.Window = nil
-	end
-	Creator.Disconnect()
-	if GUI and GUI.Parent then
-		pcall(function()
-			GUI:Destroy()
-		end)
-	end
 	if getgenv and getgenv().Pluent_Cleanup == Library._CleanupHook then
 		getgenv().Pluent_Cleanup = nil
 	end
+
+	local win = Library.Window
+	Library.Window = nil
+
+	local function finalize()
+		Overlay.DismissAll()
+		NotificationModule:ClearAll()
+		if win then
+			if Library.UseAcrylic and win.AcrylicPaint and win.AcrylicPaint.Model then
+				pcall(function()
+					win.AcrylicPaint.Model:Destroy()
+				end)
+			end
+			if win.MinimizeGui then
+				pcall(function()
+					win.MinimizeGui:Destroy()
+				end)
+			end
+		end
+		Creator.Disconnect()
+		if GUI and GUI.Parent then
+			pcall(function()
+				GUI:Destroy()
+			end)
+		end
+	end
+
+	if Instant == true or Creator.IsReducedMotion() or not win or not win.PlayUnload then
+		finalize()
+		return
+	end
+
+	-- Dismiss overlays & glide toasts out cleanly alongside the window's smooth exit animation
+	Overlay.DismissAll()
+	for i = #NotificationModule.Toasts, 1, -1 do
+		local t = NotificationModule.Toasts[i]
+		if t and t.Close then
+			pcall(t.Close, t)
+		end
+	end
+	win:PlayUnload(finalize)
 end
 
 function Library:ToggleAcrylic(Value)
@@ -336,7 +356,7 @@ end
 
 Library._CleanupHook = function()
 	pcall(function()
-		Library:Destroy()
+		Library:Destroy(true)
 	end)
 end
 
@@ -633,108 +653,137 @@ end
 return { viewportPointToWorld, getOffset }
 
 end,[8]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(8)
--- Tactile modal/action button with cursor-following UIGradient sheen and optional 3px physical brick depth.
+-- Clean uniform-height pure-matte modal/dialog button (v2):
+-- Exact 36px height across ALL variants, zero gloss gradients, zero frosted tints,
+-- smooth spring Sheen hover, subtle 1px press settle, and optional Lucide icon.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Motion = require(Root.Motion)
 local Overlay = require(Root.Overlay)
+local Icons = require(Root.Icons)
 
 local New = Creator.New
 
-return function(Parent, DialogCheck, Variant)
+return function(Parent, DialogCheck, Variant, Options)
+	Options = Options or {}
 	local Button = {}
-	local isPrimary = (Variant == "Primary" or Variant == "Accent")
-	local isDanger = (Variant == "Danger")
-	local isRaised = isPrimary or isDanger
-	local depth = isRaised and 3 or 0
 
-	local function resolveSurface(t)
+	local isPrimary = (Variant == "Primary" or Variant == "Accent")
+	local isSolidDanger = (Variant == "Danger" and Options.Soft ~= true)
+	local isSoftDanger = (Variant == "SoftDanger") or (Variant == "Danger" and Options.Soft == true)
+	local isSuccess = (Variant == "Success")
+	local isWarning = (Variant == "Warning")
+	local customColor = Creator.ResolveColor(Options.Color)
+	local isSolid = isPrimary or isSolidDanger or (isSuccess and Options.Solid == true) or (isWarning and Options.Solid == true) or (customColor ~= nil and Options.Soft ~= true)
+	local isTextAccent = isSoftDanger or (isSuccess and not isSolid) or (isWarning and not isSolid) or (customColor ~= nil and Options.Soft == true)
+
+	local function resolvePalette(t)
+		t = t or Creator.GetTheme()
 		if isPrimary then
 			local fill, ink = Creator.SolidTone(t.Accent, true)
-			return fill, ink
-		elseif isDanger then
+			return fill, fill:Lerp(Color3.new(1, 1, 1), 0.14), ink, nil
+		elseif isSolidDanger then
 			local fill, ink = Creator.SolidTone(t.Danger, false)
-			return fill, ink
+			return fill, fill:Lerp(Color3.new(1, 1, 1), 0.14), ink, nil
+		elseif isSolid then
+			local base = customColor or (isSuccess and t.Success) or (isWarning and t.Warning) or t.Accent
+			local fill, ink = Creator.SolidTone(base, isWarning)
+			return fill, fill:Lerp(Color3.new(1, 1, 1), 0.14), ink, nil
+		elseif isTextAccent then
+			local ink = customColor or (isSoftDanger and t.Danger) or (isSuccess and t.Success) or (isWarning and t.Warning) or t.AccentText
+			return t.Raised, t.Hover, ink, ink
+		else
+			return t.Raised, t.Hover, t.Text, nil
 		end
-		return t.Raised, t.Text
 	end
 
-	local restRole = function(t)
-		local fill = resolveSurface(t)
-		return fill
-	end
-	local highRole = isRaised
-		and function(t)
-			local fill = resolveSurface(t)
-			return fill:Lerp(Color3.new(1, 1, 1), 0.28)
+	local iconFrame = nil
+	if Options.Icon then
+		local io = Icons.Image({ Icon = Options.Icon, Size = UDim2.fromOffset(14, 14), Colors = {} })
+		if io and io.IconFrame and io.IconFrame.Image ~= "" then
+			iconFrame = io.IconFrame
+			iconFrame.LayoutOrder = 1
+			iconFrame.ZIndex = 247
+		elseif io and io.IconFrame then
+			io.IconFrame:Destroy()
 		end
-		or "Hover"
-
-	local sideFrame = nil
-	if isRaised then
-		sideFrame = New("Frame", {
-			Name = "Side",
-			Position = UDim2.fromOffset(0, depth),
-			Size = UDim2.new(1, 0, 1, -depth),
-			ZIndex = 2,
-		}, {
-			Creator.Corner(Creator.Radius.Control),
-		})
-		Creator.Watch(sideFrame, function(t)
-			local fill = resolveSurface(t)
-			sideFrame.BackgroundColor3 = fill:Lerp(Color3.new(0, 0, 0), 0.40)
-		end)
 	end
 
 	Button.Title = New("TextLabel", {
-		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+		FontFace = Creator.Font((isSolid or isTextAccent) and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium),
 		RichText = true,
 		TextSize = 14,
 		TextTruncate = Creator.TruncateMode,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 4,
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		LayoutOrder = 2,
+		ZIndex = 247,
 	})
-	Creator.Watch(Button.Title, function(t)
-		local _, ink = resolveSurface(t)
-		Button.Title.TextColor3 = ink
-	end)
 
-	local stroke = (not isRaised) and Creator.Stroke("Strong", 0.35, 1, "inner") or nil
+	local stroke = (not isSolid) and Creator.Stroke("Line", 0, 1, "inner") or nil
 
 	local faceChildren = {
-		Creator.Corner(Creator.Radius.Control),
+		Creator.Corner(8),
+		Creator.Pad(0, 12, 0, 12),
+		Creator.List("x", 6, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
 		Button.Title,
 	}
 	if stroke then
 		table.insert(faceChildren, stroke)
 	end
+	if iconFrame then
+		table.insert(faceChildren, iconFrame)
+	end
 
 	local face = New("Frame", {
 		Name = "Face",
-		Size = UDim2.new(1, 0, 1, -depth),
+		Size = UDim2.fromScale(1, 1),
 		Position = UDim2.new(),
-		ZIndex = 3,
+		ZIndex = 245,
 	}, faceChildren)
 
-	local sheen = Creator.Sheen(face, restRole, highRole)
+	local sheen = Creator.Sheen(face, function(t)
+		local fill = resolvePalette(t)
+		return fill
+	end, function(t)
+		local _, high = resolvePalette(t)
+		return high
+	end)
 
-	local rootChildren = { face }
-	if sideFrame then
-		table.insert(rootChildren, 1, sideFrame)
+	local hovering = false
+	local function paintChrome(t, animate)
+		t = t or Creator.GetTheme()
+		local _, _, ink, hoverAccentRim = resolvePalette(t)
+		Button.Title.TextColor3 = ink
+		if iconFrame then
+			iconFrame.ImageColor3 = ink
+		end
+		if stroke then
+			local targetRim = hovering and (hoverAccentRim or t.Strong) or t.Line
+			if animate and not Creator.IsReducedMotion() then
+				Motion.spring(stroke, { Color = targetRim }, 8, 1)
+			else
+				stroke.Color = targetRim
+			end
+		end
 	end
+
+	Creator.Watch(face, function(t)
+		paintChrome(t, false)
+	end)
 
 	Button.Frame = New("TextButton", {
 		Name = "ModalButton",
-		Size = UDim2.fromOffset(0, 34 + depth),
+		Size = UDim2.fromOffset(0, 36),
 		BackgroundTransparency = 1,
 		Text = "",
-		ZIndex = 2,
+		ZIndex = 244,
 		Parent = Parent,
-	}, rootChildren)
+	}, { face })
 	Button.Face = face
 	Button.Stroke = stroke
 
@@ -742,11 +791,10 @@ return function(Parent, DialogCheck, Variant)
 		if not Creator.CanHover() then
 			return
 		end
+		hovering = true
 		sheen.move(x)
 		sheen.hover(true)
-		if stroke then
-			Motion.spring(stroke, { Transparency = 0 }, 8, 1)
-		end
+		paintChrome(nil, true)
 	end)
 
 	Button.Frame.MouseMoved:Connect(function(x)
@@ -756,23 +804,22 @@ return function(Parent, DialogCheck, Variant)
 	end)
 
 	Button.Frame.MouseLeave:Connect(function()
+		hovering = false
 		sheen.hover(false)
-		Motion.spring(face, { Position = UDim2.new() }, 6.5, 0.65)
-		if stroke then
-			Motion.spring(stroke, { Transparency = 0.35 }, 6.5, 1)
-		end
+		Motion.spring(face, { Position = UDim2.new() }, 6.5, 0.72)
+		paintChrome(nil, true)
 	end)
 
 	Button.Frame.InputBegan:Connect(function(input)
 		if Overlay.IsPress(input) then
 			sheen.press(input.Position.X)
-			Motion.spring(face, { Position = UDim2.fromOffset(0, math.max(depth - 1, 1)) }, 13, 1)
+			Motion.spring(face, { Position = UDim2.fromOffset(0, 1) }, 14, 1)
 		end
 	end)
 
 	Button.Frame.InputEnded:Connect(function(input)
 		if Overlay.IsPress(input) then
-			Motion.spring(face, { Position = UDim2.new() }, 6.5, 0.58)
+			Motion.spring(face, { Position = UDim2.new() }, 6.5, 0.68)
 		end
 	end)
 
@@ -780,15 +827,28 @@ return function(Parent, DialogCheck, Variant)
 end
 
 end,[9]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(9)
--- Native-sharp modal Dialog opened in Overlay (zero permanent CanvasGroup blur,
--- temporary CanvasGroup fade + lift on open/close, Escape & outside click dismiss).
+-- Native-sharp two-zone pure-matte modal Dialog opened in Overlay (v2):
+-- Solid opaque $Elevated surface, direct crisp header icon (zero frosted badge), close X,
+-- clean 1px $Line divider, solid $Panel footer tray, and uniform 36px matte buttons.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Motion = require(Root.Motion)
 local Overlay = require(Root.Overlay)
+local Icons = require(Root.Icons)
 
 local New = Creator.New
+
+local TONE_MAP = {
+	info = { "info", "Info" },
+	success = { "check-circle-2", "Success" },
+	good = { "check-circle-2", "Success" },
+	warning = { "alert-triangle", "Warning" },
+	warn = { "alert-triangle", "Warning" },
+	danger = { "alert-triangle", "Danger" },
+	bad = { "x-circle", "Danger" },
+	accent = { "sparkles", "AccentText" },
+}
 
 local Dialog = {
 	Window = nil,
@@ -799,7 +859,8 @@ function Dialog:Init(Window)
 	return Dialog
 end
 
-function Dialog:Create()
+function Dialog:Create(Options)
+	Options = Options or {}
 	local Library = require(Root)
 	local NewDialog = {
 		Buttons = 0,
@@ -807,6 +868,11 @@ function Dialog:Create()
 	}
 
 	local parentLayer = Overlay.Root or (Dialog.Window and Dialog.Window.Root) or Library.Stage
+	local toneKey = Options.Tone and string.lower(tostring(Options.Tone)) or nil
+	local toneSpec = toneKey and TONE_MAP[toneKey] or nil
+	local iconName = Options.Icon or (toneSpec and toneSpec[1]) or nil
+	local toneRole = (toneSpec and toneSpec[2]) or "AccentText"
+	local customToneColor = Creator.ResolveColor(Options.Color or Options.Accent)
 
 	NewDialog.TintFrame = New("TextButton", {
 		Name = "DialogShade",
@@ -819,30 +885,79 @@ function Dialog:Create()
 		Parent = parentLayer,
 	})
 
-	NewDialog.Title = New("TextLabel", {
-		Name = "Title",
-		FontFace = Creator.Font(Enum.FontWeight.Bold),
-		Text = "Dialog",
-		RichText = true,
-		TextSize = 18,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
+	local HeaderRow = New("Frame", {
+		Name = "DialogHeader",
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 243,
-		ThemeTag = { TextColor3 = "Text" },
 	})
 
-	NewDialog.ButtonHolder = New("Frame", {
-		Name = "Buttons",
-		Size = UDim2.new(1, 0, 0, 38),
+	local titleOffsetX = 0
+	if iconName then
+		local io = Icons.Image({ Icon = iconName, Size = UDim2.fromOffset(18, 18), Colors = { customToneColor or toneRole } })
+		if io and io.IconFrame and io.IconFrame.Image ~= "" then
+			io.IconFrame.Position = UDim2.fromOffset(0, 2)
+			io.IconFrame.ZIndex = 244
+			io.IconFrame.Parent = HeaderRow
+			titleOffsetX = 26
+		elseif io and io.IconFrame then
+			io.IconFrame:Destroy()
+		end
+	end
+
+	local CloseIcon = Icons.Image({
+		Icon = "x",
+		Size = UDim2.fromOffset(14, 14),
+		Colors = { "SubText" },
+	}).IconFrame
+	CloseIcon.AnchorPoint = Vector2.new(0.5, 0.5)
+	CloseIcon.Position = UDim2.fromScale(0.5, 0.5)
+	CloseIcon.ZIndex = 245
+
+	local CloseBtn = New("TextButton", {
+		Name = "Close",
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 2, 0, -3),
+		Size = UDim2.fromOffset(26, 26),
 		BackgroundTransparency = 1,
-		LayoutOrder = 10,
-		ZIndex = 243,
+		Text = "",
+		ZIndex = 244,
+		Parent = HeaderRow,
+		ThemeTag = { BackgroundColor3 = "Hover" },
 	}, {
-		Creator.List("x", 8, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right),
+		Creator.Corner(6),
+		CloseIcon,
+	})
+	CloseBtn.MouseEnter:Connect(function()
+		if Creator.CanHover() then
+			Motion.spring(CloseBtn, { BackgroundTransparency = 0 }, 8, 1)
+			Creator.Paint(CloseIcon, "ImageColor3", "Text", 8)
+		end
+	end)
+	CloseBtn.MouseLeave:Connect(function()
+		Motion.spring(CloseBtn, { BackgroundTransparency = 1 }, 6, 1)
+		Creator.Paint(CloseIcon, "ImageColor3", "SubText", 6)
+	end)
+
+	NewDialog.Title = New("TextLabel", {
+		Name = "Title",
+		FontFace = Creator.Font(Enum.FontWeight.Bold),
+		Text = "Dialog",
+		RichText = true,
+		TextSize = 17,
+		LineHeight = 1.15,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		Position = UDim2.fromOffset(titleOffsetX, 0),
+		Size = UDim2.new(1, -(titleOffsetX + 32), 0, 22),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 244,
+		Parent = HeaderRow,
+		ThemeTag = { TextColor3 = "Text" },
 	})
 
 	NewDialog.Body = New("Frame", {
@@ -850,18 +965,63 @@ function Dialog:Create()
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		BackgroundTransparency = 1,
-		ZIndex = 242,
+		LayoutOrder = 1,
+		ZIndex = 243,
 	}, {
-		Creator.Pad(20, 20, 18, 20),
-		Creator.List("y", 12),
-		NewDialog.Title,
+		Creator.Pad(20, 22, 18, 22),
+		Creator.List("y", 10),
+		HeaderRow,
+	})
+
+	local FooterDivider = New("Frame", {
+		Name = "FooterDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		BorderSizePixel = 0,
+		LayoutOrder = 2,
+		ZIndex = 243,
+		ThemeTag = { BackgroundColor3 = "Line" },
+	})
+
+	NewDialog.ButtonHolder = New("Frame", {
+		Name = "Buttons",
+		Size = UDim2.new(1, 0, 0, 36),
+		BackgroundTransparency = 1,
+		ZIndex = 244,
+	}, {
+		Creator.List("x", 8, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Right),
+	})
+
+	local FooterTray = New("Frame", {
+		Name = "FooterTray",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		LayoutOrder = 3,
+		ZIndex = 243,
+		ThemeTag = { BackgroundColor3 = "Panel" },
+	}, {
+		Creator.Pad(13, 18, 13, 18),
 		NewDialog.ButtonHolder,
 	})
 
-	-- Native Frame (never permanently inside CanvasGroup -> razor-sharp glyphs on all graphics levels!)
+	local CardClip = New("Frame", {
+		Name = "CardSurface",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
+		ZIndex = 242,
+		ThemeTag = { BackgroundColor3 = "Elevated" },
+	}, {
+		Creator.Corner(12),
+		Creator.Stroke("Line", 0, 1, "inner"),
+		Creator.List("y", 0),
+		NewDialog.Body,
+		FooterDivider,
+		FooterTray,
+	})
+
 	NewDialog.Root = New("Frame", {
 		Name = "DialogCard",
-		Size = UDim2.fromOffset(390, 0),
+		Size = UDim2.fromOffset(408, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -870,8 +1030,8 @@ function Dialog:Create()
 		Parent = NewDialog.TintFrame,
 		ThemeTag = { BackgroundColor3 = "Elevated" },
 	}, {
-		Creator.Corner(14),
-		NewDialog.Body,
+		Creator.Corner(12),
+		CardClip,
 	})
 	Creator.Depth(NewDialog.Root, { useUIShadow = true })
 
@@ -929,13 +1089,16 @@ function Dialog:Create()
 	NewDialog.TintFrame.Activated:Connect(function()
 		NewDialog:Close()
 	end)
+	CloseBtn.Activated:Connect(function()
+		NewDialog:Close()
+	end)
 
-	function NewDialog:Button(Title, Callback, Variant)
+	function NewDialog:Button(Title, Callback, Variant, BtnOptions)
 		NewDialog.Buttons += 1
 		Title = Title or "Button"
 		Callback = Callback or function() end
 
-		local Button = require(Root.Components.Button)(NewDialog.ButtonHolder, true, Variant)
+		local Button = require(Root.Components.Button)(NewDialog.ButtonHolder, true, Variant, BtnOptions)
 		Button.Title.Text = Title
 		Button.Frame.LayoutOrder = NewDialog.Buttons
 
@@ -948,7 +1111,7 @@ function Dialog:Create()
 		local count = math.max(1, #btnList)
 		local totalGap = (count - 1) * 8
 		for _, btn in ipairs(btnList) do
-			btn.Size = UDim2.new(1 / count, -math.floor(totalGap / count + 0.5), 0, btn.Size.Y.Offset)
+			btn.Size = UDim2.new(1 / count, -math.floor(totalGap / count + 0.5), 0, 36)
 		end
 
 		Button.Frame.Activated:Connect(function()
@@ -991,13 +1154,13 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 
 	Element.TitleLabel = New("TextLabel", {
 		Name = "_ElementTitle",
-		FontFace = Creator.Font(Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = Title or "",
 		RichText = true,
 		TextSize = 15,
 		TextTruncate = Creator.TruncateMode,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, 0, 0, 19),
+		Size = UDim2.new(1, 0, 0, 20),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 4,
@@ -1009,8 +1172,8 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 		FontFace = Creator.Font(Enum.FontWeight.Regular),
 		Text = Desc or "",
 		RichText = true,
-		TextSize = 13,
-		LineHeight = 1.18,
+		TextSize = 14,
+		LineHeight = 1.2,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		AutomaticSize = Enum.AutomaticSize.Y,
@@ -1178,8 +1341,9 @@ return function(Title, Desc, Parent, Hover, StyleConfig)
 end
 
 end,[11]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(11)
--- Script Creator style spring-stacking toasts with semantic tone icon, hover-pause countdown bar,
--- optional action button, click-to-dismiss, and native sharp Depth cues.
+-- Simple, cohesive pure-matte Toast Notifications (v2):
+-- Solid opaque $Elevated surface, neutral hairline border, direct semantic icon (zero glass washes
+-- or frosted boxes), clean matte action buttons, and a smooth 4px pill-rounded countdown bar.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -1223,7 +1387,7 @@ function Notification:_Restack()
 		if item and item.Root and item.Root.Parent then
 			Motion.spring(item.Root, { Position = UDim2.new(1, -18, 1, y) }, 4.8, 0.85)
 			local h = item.Root.AbsoluteSize.Y / math.max(Creator.Scale, 0.25)
-			y -= math.max(54, math.ceil(h)) + 10
+			y -= math.max(58, math.ceil(h)) + 10
 		end
 	end
 end
@@ -1252,14 +1416,15 @@ function Notification:New(Config)
 	local tone = TONES[toneKey] or TONES.accent
 	local iconName = Config.Icon or tone[1]
 	local toneRole = tone[2]
+	local customToneColor = Config.TitleColor and Creator.ResolveColor(Config.TitleColor) or nil
 
 	local Toast = { Closed = false }
 
 	local RootFrame = New("Frame", {
 		Name = "Toast",
 		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, 350, 1, -18),
-		Size = UDim2.fromOffset(324, 0),
+		Position = UDim2.new(1, 360, 1, -18),
+		Size = UDim2.fromOffset(332, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Active = true,
 		ZIndex = 261,
@@ -1271,12 +1436,13 @@ function Notification:New(Config)
 	Creator.Depth(RootFrame, { useUIShadow = true })
 	Toast.Root = RootFrame
 
+	-- Crisp direct icon on left (zero frosted square box, zero colored glass smear!)
 	local ToneIcon = Icons.Image({
 		Icon = iconName,
 		Size = UDim2.fromOffset(18, 18),
-		Colors = { Config.TitleColor and Creator.ResolveColor(Config.TitleColor) or toneRole },
+		Colors = { customToneColor or toneRole },
 	}).IconFrame
-	ToneIcon.Position = UDim2.fromOffset(14, 14)
+	ToneIcon.Position = UDim2.fromOffset(15, 14)
 	ToneIcon.ZIndex = 263
 	ToneIcon.Parent = RootFrame
 
@@ -1292,7 +1458,7 @@ function Notification:New(Config)
 	local CloseBtn = New("TextButton", {
 		Name = "Close",
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, -8, 0, 8),
+		Position = UDim2.new(1, -10, 0, 10),
 		Size = UDim2.fromOffset(24, 24),
 		BackgroundTransparency = 1,
 		Text = "",
@@ -1334,7 +1500,7 @@ function Notification:New(Config)
 		RichText = true,
 		FontFace = Creator.Font(Enum.FontWeight.Regular),
 		TextSize = 14,
-		LineHeight = 1.15,
+		LineHeight = 1.22,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 0),
@@ -1349,9 +1515,9 @@ function Notification:New(Config)
 	Toast.SubContentLabel = New("TextLabel", {
 		Text = subText,
 		RichText = true,
-		FontFace = Creator.Font(Enum.FontWeight.Regular),
+		FontFace = Creator.Font(Enum.FontWeight.Medium),
 		TextSize = 13,
-		LineHeight = 1.15,
+		LineHeight = 1.18,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 0),
@@ -1360,7 +1526,7 @@ function Notification:New(Config)
 		Visible = subText ~= "",
 		LayoutOrder = 3,
 		ZIndex = 263,
-		ThemeTag = { TextColor3 = "Faint" },
+		ThemeTag = { TextColor3 = "SubText" },
 	})
 
 	if Config.TitleColor then
@@ -1370,8 +1536,10 @@ function Notification:New(Config)
 		Creator.ApplyCustomColor(Toast.ContentLabel, "TextColor3", Config.ContentColor, "SubText")
 	end
 	if Config.SubContentColor then
-		Creator.ApplyCustomColor(Toast.SubContentLabel, "TextColor3", Config.SubContentColor, "Faint")
+		Creator.ApplyCustomColor(Toast.SubContentLabel, "TextColor3", Config.SubContentColor, "SubText")
 	end
+
+	local hasDuration = (duration ~= nil and duration > 0)
 
 	local Body = New("Frame", {
 		Name = "Body",
@@ -1381,7 +1549,7 @@ function Notification:New(Config)
 		ZIndex = 262,
 		Parent = RootFrame,
 	}, {
-		Creator.Pad(12, 34, duration and 16 or 13, 42),
+		Creator.Pad(13, 38, hasDuration and 21 or 14, 44),
 		Creator.List("y", 3),
 		Toast.Title,
 		Toast.ContentLabel,
@@ -1405,7 +1573,7 @@ function Notification:New(Config)
 		Notification:_Restack()
 	end
 
-	-- Optional action button(s): supports `Action = { Title, Callback, Variant }` or `Actions = { ... }`
+	-- Optional clean matte action buttons
 	local actionList = {}
 	if type(Config.Actions) == "table" and #Config.Actions > 0 then
 		actionList = Config.Actions
@@ -1416,14 +1584,15 @@ function Notification:New(Config)
 	if #actionList > 0 then
 		local actRow = New("Frame", {
 			Name = "ToastActions",
-			Size = UDim2.new(1, 0, 0, 28),
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
 			LayoutOrder = 4,
 			ZIndex = 263,
 			Parent = Body,
 		}, {
-			Creator.Pad(4, 0, 0, 0),
-			Creator.List("x", 6, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left),
+			Creator.Pad(7, 0, 0, 0),
+			Creator.List("x", 7, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left),
 		})
 
 		for idx, actCfg in ipairs(actionList) do
@@ -1436,65 +1605,130 @@ function Notification:New(Config)
 				or (actVariant == "Danger" and "Danger")
 				or (actVariant == "Warning" and "Warning")
 				or nil
-			local isTinted = (customCol ~= nil) or (semRole ~= nil)
+			local isSolid = actCfg.Solid == true or (semRole == "Accent") or (customCol ~= nil)
 
-			local actStroke = (not isTinted) and Creator.Stroke("Line", 0, 1, "inner") or nil
+			local actStroke = (not isSolid) and Creator.Stroke("Line", 0, 1, "inner") or nil
+			local actIcon = nil
+			if actCfg.Icon then
+				local io = Icons.Image({ Icon = actCfg.Icon, Size = UDim2.fromOffset(13, 13), Colors = {} })
+				if io and io.IconFrame and io.IconFrame.Image ~= "" then
+					actIcon = io.IconFrame
+					actIcon.LayoutOrder = 1
+					actIcon.ZIndex = 266
+				elseif io and io.IconFrame then
+					io.IconFrame:Destroy()
+				end
+			end
+
 			local lbl = New("TextLabel", {
 				Text = tostring(actLabel),
-				FontFace = Creator.Font(isTinted and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium),
-				TextSize = 12,
+				FontFace = Creator.Font(isSolid and Enum.FontWeight.SemiBold or Enum.FontWeight.Medium),
+				TextSize = 13,
 				Size = UDim2.new(),
 				AutomaticSize = Enum.AutomaticSize.XY,
 				BackgroundTransparency = 1,
-				ZIndex = 265,
-				ThemeTag = not isTinted and { TextColor3 = "Text" } or nil,
+				LayoutOrder = 2,
+				ZIndex = 266,
 			})
 
-			local children = {
+			local faceChildren = {
 				Creator.Corner(7),
-				Creator.Pad(0, 10, 0, 10),
-				Creator.List("x", 5, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
+				Creator.Pad(0, 13, 0, 13),
+				Creator.List("x", 6, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
 				lbl,
 			}
 			if actStroke then
-				table.insert(children, actStroke)
+				table.insert(faceChildren, actStroke)
 			end
+			if actIcon then
+				table.insert(faceChildren, actIcon)
+			end
+
+			local actFace = New("Frame", {
+				Name = "Face",
+				Size = UDim2.fromScale(1, 1),
+				Position = UDim2.new(),
+				ZIndex = 264,
+			}, faceChildren)
 
 			local actBtn = New("TextButton", {
 				Name = "ToastAct_" .. tostring(idx),
-				Size = UDim2.fromOffset(0, 26),
+				Size = UDim2.fromOffset(0, 30),
 				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				Text = "",
 				LayoutOrder = idx,
 				ZIndex = 264,
 				Parent = actRow,
-				ThemeTag = not isTinted and { BackgroundColor3 = "Raised" } or nil,
-			}, children)
+			}, { actFace })
 
-			local function paintAct(t, hoveringAct)
+			local function resolveActColors(t)
 				t = t or Creator.GetTheme()
-				if isTinted then
+				if isSolid then
 					local base = customCol or (semRole and t[semRole]) or t.Accent
 					local fill, ink = Creator.SolidTone(base, semRole == "Accent" and customCol == nil)
-					actBtn.BackgroundColor3 = hoveringAct and fill:Lerp(Color3.new(1, 1, 1), 0.14) or fill
-					lbl.TextColor3 = ink
+					local high = fill:Lerp(Color3.new(1, 1, 1), 0.14)
+					return fill, high, ink
+				elseif semRole then
+					return t.Raised, t.Hover, t[semRole] or t.Text
 				else
-					actBtn.BackgroundColor3 = hoveringAct and t.Hover or t.Raised
-					if actStroke then
-						actStroke.Color = hoveringAct and t.Strong or t.Line
+					return t.Raised, t.Hover, t.Text
+				end
+			end
+
+			local actSheen = Creator.Sheen(actFace, function(t)
+				local rest = resolveActColors(t)
+				return rest
+			end, function(t)
+				local _, high = resolveActColors(t)
+				return high
+			end)
+
+			local hoveringAct = false
+			local function paintActChrome(t, animate)
+				t = t or Creator.GetTheme()
+				local _, _, ink = resolveActColors(t)
+				lbl.TextColor3 = ink
+				if actIcon then
+					actIcon.ImageColor3 = ink
+				end
+				if actStroke then
+					local targetRim = hoveringAct and t.Strong or t.Line
+					if animate and not Creator.IsReducedMotion() then
+						Motion.spring(actStroke, { Color = targetRim }, 8, 1)
+					else
+						actStroke.Color = targetRim
 					end
 				end
 			end
+
 			Creator.Watch(actBtn, function(t)
-				paintAct(t, false)
+				paintActChrome(t, false)
 			end)
 
 			actBtn.MouseEnter:Connect(function()
 				if Creator.CanHover() then
-					paintAct(nil, true)
+					hoveringAct = true
+					actSheen.hover(true)
+					paintActChrome(nil, true)
 				end
 			end)
 			actBtn.MouseLeave:Connect(function()
-				paintAct(nil, false)
+				hoveringAct = false
+				actSheen.hover(false)
+				Motion.spring(actFace, { Position = UDim2.new() }, 6.5, 0.72)
+				paintActChrome(nil, true)
+			end)
+			actBtn.InputBegan:Connect(function(input)
+				if Overlay.IsPress(input) then
+					actSheen.press(input.Position.X)
+					Motion.spring(actFace, { Position = UDim2.fromOffset(0, 1) }, 14, 1)
+				end
+			end)
+			actBtn.InputEnded:Connect(function(input)
+				if Overlay.IsPress(input) then
+					Motion.spring(actFace, { Position = UDim2.new() }, 6.5, 0.68)
+				end
 			end)
 			actBtn.Activated:Connect(function()
 				if actCfg.KeepOpen ~= true then
@@ -1511,27 +1745,32 @@ function Notification:New(Config)
 		Toast:Close()
 	end)
 
-	-- Hover-paused bottom countdown bar (Script Creator pattern)
-	if duration and duration > 0 then
-		local barColor = Config.TitleColor and Creator.ResolveColor(Config.TitleColor) or nil
+	-- Clean 4px solid matte pill-rounded countdown bar (zero sharp corners, zero gloss!)
+	if hasDuration then
 		local rail = New("Frame", {
+			Name = "CountdownRail",
 			AnchorPoint = Vector2.new(0, 1),
-			Position = UDim2.new(0, 14, 1, -6),
-			Size = UDim2.new(1, -28, 0, 2),
-			BackgroundTransparency = 0.6,
+			Position = UDim2.new(0, 14, 1, -10),
+			Size = UDim2.new(1, -28, 0, 4),
+			ClipsDescendants = true,
 			ZIndex = 262,
 			Parent = RootFrame,
-			ThemeTag = { BackgroundColor3 = "Hover" },
-		}, { Creator.Round() })
+			ThemeTag = { BackgroundColor3 = "Recessed" },
+		}, {
+			Creator.Round(),
+		})
 
 		local fill = New("Frame", {
+			Name = "CountdownFill",
 			Size = UDim2.fromScale(1, 1),
-			BackgroundColor3 = barColor or Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.15,
+			BackgroundColor3 = customToneColor or Color3.new(1, 1, 1),
+			BackgroundTransparency = 0,
 			ZIndex = 263,
 			Parent = rail,
-			ThemeTag = not barColor and { BackgroundColor3 = toneRole } or nil,
-		}, { Creator.Round() })
+			ThemeTag = not customToneColor and { BackgroundColor3 = toneRole } or nil,
+		}, {
+			Creator.Round(),
+		})
 
 		local hovering = false
 		local remaining = duration
@@ -1578,7 +1817,6 @@ function Notification:New(Config)
 		Notification:_Restack()
 	end)
 
-	-- Keep at most 4 stacked toasts
 	if #Notification.Toasts > 4 then
 		local oldest = Notification.Toasts[1]
 		if oldest then
@@ -1865,13 +2103,15 @@ return function(Parent, ScrollFrame, Config, InheritedAccent)
 end
 
 end,[13]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(13)
--- Script Creator grouped Section card: crisp muted heading above a single seamless $Panel
--- container (zero double-boxing!) with automatic dynamic 1px $Line inset dividers between rows
--- and optional zero-snap Collapsible expander.
+-- Grouped Section card (pure matte Pluent v2):
+--   - Non-collapsible: crisp SemiBold heading above a solid opaque $Panel container.
+--   - Collapsible: clean single-card matte accordion (no vertical bar), subtle solid-matte accent
+--     tint when collapsed that smoothly relaxes to calm $Panel when expanded, direct icon, and spring chevron.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Motion = require(Root.Motion)
+local Overlay = require(Root.Overlay)
 local Icons = require(Root.Icons)
 
 local New = Creator.New
@@ -1888,90 +2128,35 @@ return function(Title, Parent, Justify, Config)
 	Justify = JustifyMap[Justify] or Enum.TextXAlignment.Left
 
 	local AccentColor = Creator.ResolveColor(Config.Accent or Config.AccentColor or Config.ThemeColor or Config.Color)
-	local CustomTitleColor = Creator.ResolveColor(Config.TitleColor) or AccentColor
+	local ExplicitTitleColor = Creator.ResolveColor(Config.TitleColor)
+	local IconName = Config.Icon
+	local SubtitleText = Config.Description or Config.Subtitle
 	local IsCollapsible = Config.Collapsible == true
 	local StartOpen = Config.DefaultOpen ~= false
 
 	Section.AccentColor = AccentColor
 
-	local TitleRow = New("Frame", {
-		Name = "SectionHeader",
-		Size = UDim2.new(1, 0, 0, 22),
-		BackgroundTransparency = 1,
-		LayoutOrder = 1,
-	})
-
-	local AccentDot = nil
-	if AccentColor then
-		AccentDot = New("Frame", {
-			Name = "AccentDot",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 2, 0.5, 0),
-			Size = UDim2.fromOffset(7, 7),
-			BackgroundColor3 = AccentColor,
-			ZIndex = 3,
-			Parent = TitleRow,
-		}, {
-			Creator.Round(),
-		})
-	end
-
-	local titleInset = AccentColor and 15 or 2
-	Section.TitleLabel = New("TextLabel", {
-		Name = "Title",
-		RichText = true,
-		Text = Title or "",
-		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-		TextSize = 13,
-		TextXAlignment = Justify,
-		TextYAlignment = Enum.TextYAlignment.Center,
-		Position = UDim2.fromOffset(titleInset, 0),
-		Size = UDim2.new(1, -titleInset - (IsCollapsible and 26 or 4), 1, 0),
-		BackgroundTransparency = 1,
-		ZIndex = 3,
-		Parent = TitleRow,
-		ThemeTag = not CustomTitleColor and { TextColor3 = "SubText" } or nil,
-	})
-	if CustomTitleColor then
-		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", CustomTitleColor, "SubText")
-	end
-
-	-- Single seamless $Panel card with zero outer gap; rows separate cleanly with 1px $Line dividers!
+	-- Keep Name = "SectionCard" so every child Element detects InSection!
 	local CardLayout = Creator.List("y", 0)
-	local CardStroke = Creator.Stroke(AccentColor and nil or "Line", AccentColor and 0.45 or 0, 1, "inner")
-	if AccentColor then
-		CardStroke.Color = AccentColor
-	end
+	local CardStroke = Creator.Stroke("Line", 0, 1, "inner")
 
 	local CardFrame = New("Frame", {
 		Name = "SectionCard",
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = IsCollapsible and 1 or 0,
 		ClipsDescendants = false,
-		LayoutOrder = 2,
-		ThemeTag = { BackgroundColor3 = "Panel" },
-	}, {
+		LayoutOrder = IsCollapsible and 1 or 2,
+		ThemeTag = (not IsCollapsible) and { BackgroundColor3 = "Panel" } or nil,
+	}, IsCollapsible and {
+		CardLayout,
+	} or {
 		Creator.Corner(Creator.Radius.Card),
 		CardStroke,
 		CardLayout,
 	})
 
-	local RootPad = Creator.Pad(4, 0, 2, 0)
-	local RootList = Creator.List("y", IsCollapsible and 0 or 7)
-	local EmptyDivider = (not IsCollapsible) and New("Frame", {
-		Name = "_EmptyDivider",
-		Size = UDim2.new(1, 0, 0, 1),
-		BorderSizePixel = 0,
-		Visible = false,
-		LayoutOrder = 2,
-		ZIndex = 3,
-		ThemeTag = { BackgroundColor3 = "Line" },
-	}) or nil
-
-	-- Keep top 1px hairline dividers strictly on non-first flat rows, and collapse redundant
-	-- dividers & excessive padding around consecutive boxed Button rows / button-only Rows.
-	-- When a non-collapsible Section has no children (legacy Fluent header style), hide the
-	-- empty CardFrame and render a clean balanced 1px hairline under the title instead.
+	-- Automatic hairline dividers between flat rows inside SectionCard
 	local syncQueued = false
 	local watchedChildren = setmetatable({}, { __mode = "k" })
 
@@ -2020,16 +2205,6 @@ return function(Title, Parent, Justify, Config)
 			boxedFlags[idx] = isButtonRow(child)
 		end
 		local total = #visibleRows
-		if not IsCollapsible then
-			local isEmpty = (total == 0)
-			CardFrame.Visible = not isEmpty
-			if EmptyDivider then
-				EmptyDivider.Visible = isEmpty
-			end
-			TitleRow.Size = UDim2.new(1, 0, 0, isEmpty and 18 or 22)
-			RootList.Padding = UDim.new(0, isEmpty and 5 or 7)
-			RootPad.PaddingBottom = UDim.new(0, isEmpty and 0 or 2)
-		end
 		for idx, child in ipairs(visibleRows) do
 			local boxed = boxedFlags[idx]
 			local prevBoxed = idx > 1 and boxedFlags[idx - 1] or false
@@ -2082,71 +2257,291 @@ return function(Title, Parent, Justify, Config)
 	Section.Layout = CardLayout
 	Section.Container = CardFrame
 
-	local RootChildren = {
-		RootPad,
-		RootList,
-		TitleRow,
-	}
-	if EmptyDivider then
-		table.insert(RootChildren, EmptyDivider)
+	local AccordionShell = nil
+	local HeaderIconImg = nil
+	local ChevronImg = nil
+	local HeaderHover = nil
+	local hoveringHeader = false
+	local isOpenState = StartOpen
+
+	local function paintSectionChrome(t, animate)
+		t = t or Creator.GetTheme()
+		local strokeTarget
+		if IsCollapsible and AccentColor then
+			if not isOpenState then
+				local mix = hoveringHeader and (t.Dark and 0.44 or 0.36) or (t.Dark and 0.30 or 0.24)
+				strokeTarget = t.Line:Lerp(AccentColor, mix)
+			else
+				local mix = hoveringHeader and (t.Dark and 0.32 or 0.26) or (t.Dark and 0.16 or 0.14)
+				strokeTarget = t.Line:Lerp(AccentColor, mix)
+			end
+		else
+			strokeTarget = hoveringHeader and t.Strong or t.Line
+		end
+
+		if animate and not Creator.IsReducedMotion() then
+			Motion.spring(CardStroke, { Color = strokeTarget, Transparency = 0 }, 7.5, 1)
+		else
+			Motion.set(CardStroke, { Color = strokeTarget, Transparency = 0 })
+		end
+
+		-- Subtle uniform solid-matte accent tint when collapsed; relaxes cleanly to $Panel when open!
+		if AccordionShell then
+			local bgTarget = t.Panel
+			if AccentColor then
+				if not isOpenState then
+					bgTarget = t.Panel:Lerp(AccentColor, hoveringHeader and (t.Dark and 0.17 or 0.13) or (t.Dark and 0.11 or 0.08))
+				else
+					bgTarget = t.Panel
+				end
+			end
+			if animate and not Creator.IsReducedMotion() then
+				Motion.spring(AccordionShell, { BackgroundColor3 = bgTarget }, 6.5, 1)
+			else
+				Motion.set(AccordionShell, { BackgroundColor3 = bgTarget })
+			end
+		end
+
+		if HeaderIconImg then
+			local iconCol = AccentColor or (hoveringHeader and t.Text or t.SubText)
+			if animate and not Creator.IsReducedMotion() then
+				Motion.spring(HeaderIconImg, { ImageColor3 = iconCol }, 8, 1)
+			else
+				HeaderIconImg.ImageColor3 = iconCol
+			end
+		end
+
+		if ChevronImg then
+			local chevCol
+			if hoveringHeader then
+				chevCol = t.Text
+			elseif AccentColor and not isOpenState then
+				chevCol = t.SubText:Lerp(AccentColor, t.Dark and 0.45 or 0.35)
+			else
+				chevCol = t.SubText
+			end
+			if animate and not Creator.IsReducedMotion() then
+				Motion.spring(ChevronImg, { ImageColor3 = chevCol }, 8, 1)
+			else
+				ChevronImg.ImageColor3 = chevCol
+			end
+		end
 	end
 
-	local Expander = nil
 	if IsCollapsible then
-		local chevronImg = Icons.Image({
-			Icon = "chevron-down",
-			Size = UDim2.fromOffset(14, 14),
-			Colors = { "SubText" },
-		}).IconFrame
-		chevronImg.AnchorPoint = Vector2.new(0.5, 0.5)
-		chevronImg.Position = UDim2.fromScale(0.5, 0.5)
+		local hasSub = (SubtitleText ~= nil and SubtitleText ~= "")
+		local headerH = hasSub and 52 or 42
 
-		local socket = New("Frame", {
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.new(1, -2, 0.5, 0),
-			Size = UDim2.fromOffset(18, 18),
+		local HeaderWrap = New("Frame", {
+			Name = "AccordionHeader",
+			Size = UDim2.new(1, 0, 0, headerH),
 			BackgroundTransparency = 1,
-			Parent = TitleRow,
-		}, { chevronImg })
+			LayoutOrder = 1,
+			ZIndex = 3,
+		})
+
+		HeaderHover = New("Frame", {
+			Name = "HeaderHover",
+			Position = UDim2.fromOffset(4, 4),
+			Size = UDim2.new(1, -8, 1, -8),
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = HeaderWrap,
+			ThemeTag = { BackgroundColor3 = "Hover" },
+		}, {
+			Creator.Corner(8),
+		})
+
+		local leftInset = 15
+		if IconName then
+			local io = Icons.Image({
+				Icon = IconName,
+				Size = UDim2.fromOffset(16, 16),
+				Colors = {},
+			})
+			if io and io.IconFrame and io.IconFrame.Image ~= "" then
+				HeaderIconImg = io.IconFrame
+				HeaderIconImg.AnchorPoint = Vector2.new(0, 0.5)
+				HeaderIconImg.Position = UDim2.new(0, 14, 0.5, 0)
+				HeaderIconImg.ZIndex = 5
+				HeaderIconImg.Parent = HeaderWrap
+				leftInset = 38
+			elseif io and io.IconFrame then
+				io.IconFrame:Destroy()
+			end
+		end
+
+		Section.TitleLabel = New("TextLabel", {
+			Name = "Title",
+			RichText = true,
+			Text = Title or "",
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextTruncate = Creator.TruncateMode,
+			TextXAlignment = Justify,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			ZIndex = 5,
+			ThemeTag = not ExplicitTitleColor and { TextColor3 = "Text" } or nil,
+		})
+		if ExplicitTitleColor then
+			Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", ExplicitTitleColor, "Text")
+		end
+
+		local textStackChildren = {
+			Creator.List("y", 1, Enum.HorizontalAlignment.Left, Enum.VerticalAlignment.Center),
+			Section.TitleLabel,
+		}
+		if hasSub then
+			Section.SubLabel = New("TextLabel", {
+				Name = "Subtitle",
+				RichText = true,
+				Text = tostring(SubtitleText),
+				FontFace = Creator.Font(Enum.FontWeight.Regular),
+				TextSize = 13,
+				TextTruncate = Creator.TruncateMode,
+				TextXAlignment = Justify,
+				Size = UDim2.new(1, 0, 0, 16),
+				BackgroundTransparency = 1,
+				LayoutOrder = 2,
+				ZIndex = 5,
+				ThemeTag = { TextColor3 = "SubText" },
+			})
+			table.insert(textStackChildren, Section.SubLabel)
+		end
+
+		New("Frame", {
+			Name = "TitleStack",
+			AnchorPoint = Vector2.new(0, 0.5),
+			Position = UDim2.new(0, leftInset, 0.5, 0),
+			Size = UDim2.new(1, -(leftInset + 40), 1, -8),
+			BackgroundTransparency = 1,
+			ZIndex = 5,
+			Parent = HeaderWrap,
+		}, textStackChildren)
+
+		ChevronImg = Icons.Image({
+			Icon = "chevron-down",
+			Size = UDim2.fromOffset(15, 15),
+			Colors = {},
+		}).IconFrame
+		ChevronImg.AnchorPoint = Vector2.new(0.5, 0.5)
+		ChevronImg.Position = UDim2.fromScale(0.5, 0.5)
+		ChevronImg.ZIndex = 6
+
+		-- Plain rotation socket (never rotate directly inside a UIListLayout)
+		New("Frame", {
+			Name = "ChevronSocket",
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, -14, 0.5, 0),
+			Size = UDim2.fromOffset(20, 20),
+			BackgroundTransparency = 1,
+			ZIndex = 5,
+			Parent = HeaderWrap,
+		}, { ChevronImg })
 
 		local hitBtn = New("TextButton", {
+			Name = "HeaderHit",
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
 			Text = "",
-			ZIndex = 4,
-			Parent = TitleRow,
+			ZIndex = 7,
+			Parent = HeaderWrap,
 		})
 
-		Expander = Creator.Expander({
+		local HeaderDividerLine = New("Frame", {
+			Name = "Line",
+			Position = UDim2.fromOffset(16, 0),
+			Size = UDim2.new(1, -32, 0, 1),
+			BorderSizePixel = 0,
+			BackgroundTransparency = StartOpen and 0 or 1,
+			ZIndex = 3,
+			ThemeTag = { BackgroundColor3 = "Line" },
+		})
+
+		local HeaderDividerSlot = New("Frame", {
+			Name = "_HeaderDivider",
+			Size = UDim2.new(1, 0, 0, StartOpen and 1 or 0),
+			BackgroundTransparency = 1,
+			Visible = StartOpen,
 			LayoutOrder = 2,
+			ZIndex = 3,
+		}, { HeaderDividerLine })
+
+		local Expander = Creator.Expander({
+			LayoutOrder = 3,
 			Gap = 0,
-			Pad = { 7, 0, 2, 0 },
+			Pad = { 0, 0, 2, 0 },
 		})
 		CardFrame.Parent = Expander.Body
-		table.insert(RootChildren, Expander.Root)
+
+		AccordionShell = New("Frame", {
+			Name = "AccordionCard",
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			ClipsDescendants = false,
+			LayoutOrder = 1,
+		}, {
+			Creator.Corner(Creator.Radius.Card),
+			CardStroke,
+			Creator.List("y", 0),
+			HeaderWrap,
+			HeaderDividerSlot,
+			Expander.Root,
+		})
 
 		local function syncOpen(open, instant)
-			Expander:SetOpen(open, instant)
-			if instant or Creator.IsReducedMotion() then
-				chevronImg.Rotation = open and 0 or -90
-			else
-				Motion.spring(chevronImg, { Rotation = open and 0 or -90 }, 6.5, 0.78)
+			isOpenState = not not open
+			Expander:SetOpen(isOpenState, instant)
+			if isOpenState then
+				HeaderDividerSlot.Visible = true
+				HeaderDividerSlot.Size = UDim2.new(1, 0, 0, 1)
 			end
+			if instant or Creator.IsReducedMotion() then
+				ChevronImg.Rotation = isOpenState and 0 or -90
+				HeaderDividerLine.BackgroundTransparency = isOpenState and 0 or 1
+				if not isOpenState then
+					HeaderDividerSlot.Size = UDim2.new(1, 0, 0, 0)
+					HeaderDividerSlot.Visible = false
+				end
+			else
+				Motion.spring(ChevronImg, { Rotation = isOpenState and 0 or -90 }, 6.5, 0.78)
+				Motion.spring(HeaderDividerLine, { BackgroundTransparency = isOpenState and 0 or 1 }, 8, 1, function()
+					if not isOpenState and HeaderDividerSlot and HeaderDividerSlot.Parent then
+						HeaderDividerSlot.Size = UDim2.new(1, 0, 0, 0)
+						HeaderDividerSlot.Visible = false
+					end
+				end)
+			end
+			paintSectionChrome(nil, not instant)
 		end
 
 		hitBtn.MouseEnter:Connect(function()
 			if Creator.CanHover() then
-				if not CustomTitleColor then
-					Creator.Paint(Section.TitleLabel, "TextColor3", "Text", 8)
+				hoveringHeader = true
+				if isOpenState or not AccentColor then
+					Motion.spring(HeaderHover, { BackgroundTransparency = 0.52 }, 8.5, 1)
 				end
-				Creator.Paint(chevronImg, "ImageColor3", "Text", 8)
+				paintSectionChrome(nil, true)
 			end
 		end)
 		hitBtn.MouseLeave:Connect(function()
-			if not CustomTitleColor then
-				Creator.Paint(Section.TitleLabel, "TextColor3", "SubText", 6)
+			hoveringHeader = false
+			Motion.spring(HeaderHover, { BackgroundTransparency = 1 }, 6.5, 1)
+			paintSectionChrome(nil, true)
+		end)
+		hitBtn.InputBegan:Connect(function(input)
+			if Overlay.IsPress(input) then
+				Motion.spring(HeaderHover, { BackgroundTransparency = 0.30 }, 12, 1)
 			end
-			Creator.Paint(chevronImg, "ImageColor3", "SubText", 6)
+		end)
+		hitBtn.InputEnded:Connect(function(input)
+			if Overlay.IsPress(input) then
+				local hoverAlpha = (hoveringHeader and (isOpenState or not AccentColor)) and 0.52 or 1
+				Motion.spring(HeaderHover, { BackgroundTransparency = hoverAlpha }, 7, 1)
+			end
 		end)
 		hitBtn.Activated:Connect(function()
 			syncOpen(not Expander.Open, false)
@@ -2156,50 +2551,110 @@ return function(Title, Parent, Justify, Config)
 			syncOpen(open, instant)
 		end
 
+		Section.Root = New("Frame", {
+			Name = "Section_" .. tostring(Title or "Group"),
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 0,
+			Parent = Parent,
+		}, {
+			Creator.Pad(3, 0, 2, 0),
+			Creator.List("y", 0),
+			AccordionShell,
+		})
+
+		Creator.Watch(AccordionShell, function(t)
+			paintSectionChrome(t, false)
+		end)
+
 		task.defer(function()
 			syncOpen(StartOpen, true)
 		end)
 	else
-		table.insert(RootChildren, CardFrame)
+		local TitleRow = New("Frame", {
+			Name = "SectionHeader",
+			Size = UDim2.new(1, 0, 0, 22),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+		})
+
+		local titleInset = 3
+		if IconName then
+			local io = Icons.Image({
+				Icon = IconName,
+				Size = UDim2.fromOffset(14, 14),
+				Colors = {},
+			})
+			if io and io.IconFrame and io.IconFrame.Image ~= "" then
+				HeaderIconImg = io.IconFrame
+				HeaderIconImg.AnchorPoint = Vector2.new(0, 0.5)
+				HeaderIconImg.Position = UDim2.new(0, 3, 0.5, 0)
+				HeaderIconImg.ZIndex = 3
+				HeaderIconImg.Parent = TitleRow
+				titleInset = 22
+			elseif io and io.IconFrame then
+				io.IconFrame:Destroy()
+			end
+		end
+
+		Section.TitleLabel = New("TextLabel", {
+			Name = "Title",
+			RichText = true,
+			Text = Title or "",
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextTruncate = Creator.TruncateMode,
+			TextXAlignment = Justify,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Position = UDim2.fromOffset(titleInset, 0),
+			Size = UDim2.new(1, -titleInset - 4, 1, 0),
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+			Parent = TitleRow,
+			ThemeTag = not ExplicitTitleColor and { TextColor3 = "SubText" } or nil,
+		})
+		if ExplicitTitleColor then
+			Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", ExplicitTitleColor, "SubText")
+		end
+
+		Section.Root = New("Frame", {
+			Name = "Section_" .. tostring(Title or "Group"),
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			LayoutOrder = 0,
+			Parent = Parent,
+		}, {
+			Creator.Pad(4, 0, 2, 0),
+			Creator.List("y", 8),
+			TitleRow,
+			CardFrame,
+		})
+
+		Creator.Watch(CardFrame, function(t)
+			paintSectionChrome(t, false)
+		end)
+
 		function Section:SetOpen()
 		end
 	end
 
-	Section.Root = New("Frame", {
-		Name = "Section_" .. tostring(Title or "Group"),
-		BackgroundTransparency = 1,
-		Size = UDim2.fromScale(1, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		LayoutOrder = 0,
-		Parent = Parent,
-	}, RootChildren)
-
 	Creator.ApplyOrder(Parent, Section.Root, Config)
-	scheduleSync()
 
 	function Section:SetTitle(NewTitle)
 		Section.TitleLabel.Text = tostring(NewTitle or "")
 	end
 
 	function Section:SetTitleColor(Color)
-		CustomTitleColor = Creator.ResolveColor(Color)
-		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", CustomTitleColor, "SubText")
+		ExplicitTitleColor = Creator.ResolveColor(Color)
+		Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", ExplicitTitleColor, IsCollapsible and "Text" or "SubText")
 	end
 
 	function Section:SetAccent(Color)
-		local resolved = Creator.ResolveColor(Color)
-		Section.AccentColor = resolved
-		if resolved then
-			Creator.ApplyCustomColor(Section.TitleLabel, "TextColor3", resolved, "SubText")
-			CardStroke.Color = resolved
-			CardStroke.Transparency = 0.45
-			if AccentDot then
-				AccentDot.BackgroundColor3 = resolved
-			end
-		else
-			Creator.OverrideTag(CardStroke, { Color = "Line" })
-			CardStroke.Transparency = 0
-		end
+		AccentColor = Creator.ResolveColor(Color)
+		Section.AccentColor = AccentColor
+		paintSectionChrome(nil, true)
 	end
 
 	function Section:Destroy()
@@ -2688,7 +3143,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		Parent = Tab.PageFrame,
 	}, {
 		ContainerLayout,
-		Creator.Pad(16, 18, 22, 18),
+		Creator.Pad(16, 18, 28, 18),
 	})
 
 	-- Hover micro-interactions (wash + 3px label nudge + Script Creator gear/wrench icon tilt!)
@@ -3278,7 +3733,7 @@ function TabModule:New(Title, Icon, Parent, TabConfig)
 		local BadgeLabel = New("TextLabel", {
 			Text = BadgeConfig.Title or "",
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-			TextSize = 11,
+			TextSize = 12,
 			TextColor3 = labelColor or Color3.new(1, 1, 1),
 			ThemeTag = labelThemeTag,
 			BackgroundTransparency = 1,
@@ -3761,7 +4216,7 @@ return function(Config)
 		RichText = true,
 		Text = Config.SubTitle or "",
 		FontFace = Creator.Font(Enum.FontWeight.Medium),
-		TextSize = 12,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Size = UDim2.new(),
@@ -3770,10 +4225,10 @@ return function(Config)
 		Visible = (Config.SubTitle ~= nil and Config.SubTitle ~= ""),
 		LayoutOrder = 2,
 		ZIndex = 4,
-		ThemeTag = { TextColor3 = "Faint" },
+		ThemeTag = { TextColor3 = "SubText" },
 	})
 	if Config.SubTitleColor then
-		Creator.ApplyCustomColor(TitleBar.SubTitleLabel, "TextColor3", Config.SubTitleColor, "Faint")
+		Creator.ApplyCustomColor(TitleBar.SubTitleLabel, "TextColor3", Config.SubTitleColor, "SubText")
 	end
 
 	TitleBar.TagsFrame = New("Frame", {
@@ -4205,8 +4660,8 @@ return function(Config)
 
 		local TagText = New("TextLabel", {
 			Text = TagConfig.Title or "",
-			FontFace = Creator.Font(Enum.FontWeight.Medium),
-			TextSize = 12,
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 13,
 			TextColor3 = LabelColor or Color3.new(1, 1, 1),
 			ThemeTag = LabelThemeTag,
 			BackgroundTransparency = 1,
@@ -4597,19 +5052,19 @@ return function(Config)
 
 			local kbdBadge = New("TextLabel", {
 				Text = "Ctrl K",
-				FontFace = Creator.MonoFont,
-				TextSize = 10,
+				FontFace = Creator.Mono(Enum.FontWeight.Medium),
+				TextSize = 11,
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -7, 0.5, 0),
-				Size = UDim2.fromOffset(0, 18),
+				Size = UDim2.fromOffset(0, 19),
 				AutomaticSize = Enum.AutomaticSize.X,
 				Visible = showKbd,
 				ZIndex = 6,
-				ThemeTag = { TextColor3 = "Faint", BackgroundColor3 = "Panel" },
+				ThemeTag = { TextColor3 = "SubText", BackgroundColor3 = "Panel" },
 			}, {
 				Creator.Corner(5),
 				Creator.Stroke("Line", 0, 1, "inner"),
-				Creator.Pad(0, 5, 0, 5),
+				Creator.Pad(0, 6, 0, 6),
 			})
 
 			SidebarSearchWrap = New("TextButton", {
@@ -5223,33 +5678,71 @@ return function(Config)
 	local DialogModule = require(Components.Dialog):Init(Window)
 	function Window:Dialog(DialogConfig)
 		DialogConfig = DialogConfig or {}
-		local Dialog = DialogModule:Create()
+		local buttonsCfg = DialogConfig.Buttons or {}
+
+		-- Detect whether this dialog has a Primary CTA so secondary Danger buttons stay soft & balanced
+		local hasPrimary = false
+		local hasDanger = false
+		for idx, cfg in ipairs(buttonsCfg) do
+			local v = cfg.Variant
+			if not v and idx == 1 and #buttonsCfg > 1 then
+				v = "Primary"
+			end
+			if v == "Primary" or v == "Accent" then
+				hasPrimary = true
+			elseif v == "Danger" then
+				hasDanger = true
+			end
+		end
+
+		local inferredTone = DialogConfig.Tone
+		if not inferredTone and not DialogConfig.Icon then
+			if hasDanger and not hasPrimary then
+				inferredTone = "danger"
+			end
+		end
+
+		local Dialog = DialogModule:Create({
+			Icon = DialogConfig.Icon,
+			Tone = inferredTone,
+			Color = DialogConfig.Color,
+			Accent = DialogConfig.Accent,
+		})
 		Dialog.Title.Text = DialogConfig.Title or "Dialog"
 
-		local ContentLabel = New("TextLabel", {
-			FontFace = Creator.Font(Enum.FontWeight.Regular),
-			Text = DialogConfig.Content or "",
-			RichText = true,
-			TextSize = 14,
-			LineHeight = 1.2,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			LayoutOrder = 2,
-			Parent = Dialog.Body,
-			ThemeTag = { TextColor3 = "SubText" },
-		})
-		Dialog.ContentLabel = ContentLabel
+		if DialogConfig.Content and DialogConfig.Content ~= "" then
+			local ContentLabel = New("TextLabel", {
+				FontFace = Creator.Font(Enum.FontWeight.Regular),
+				Text = DialogConfig.Content or "",
+				RichText = true,
+				TextSize = 14,
+				LineHeight = 1.28,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				LayoutOrder = 2,
+				ZIndex = 243,
+				Parent = Dialog.Body,
+				ThemeTag = { TextColor3 = "SubText" },
+			})
+			Dialog.ContentLabel = ContentLabel
+		end
 
-		for idx, ButtonCfg in ipairs(DialogConfig.Buttons or {}) do
+		for idx, ButtonCfg in ipairs(buttonsCfg) do
 			local variant = ButtonCfg.Variant
-			if not variant and idx == 1 and #(DialogConfig.Buttons or {}) > 1 then
+			if not variant and idx == 1 and #buttonsCfg > 1 then
 				variant = "Primary"
 			end
-			Dialog:Button(ButtonCfg.Title, ButtonCfg.Callback, variant)
+			local softDanger = (variant == "Danger" and hasPrimary and ButtonCfg.Solid ~= true)
+			Dialog:Button(ButtonCfg.Title, ButtonCfg.Callback, variant, {
+				Icon = ButtonCfg.Icon,
+				Color = ButtonCfg.Color,
+				Solid = ButtonCfg.Solid,
+				Soft = ButtonCfg.Soft == true or softDanger,
+			})
 		end
 
 		Dialog:Open()
@@ -5776,17 +6269,17 @@ return function(Config)
 
 						New("TextLabel", {
 							Text = isPinned and ("★ " .. item.Sub) or item.Sub,
-							FontFace = Creator.Font(Enum.FontWeight.Regular),
-							TextSize = 11,
+							FontFace = Creator.Font(Enum.FontWeight.Medium),
+							TextSize = 12,
 							TextXAlignment = Enum.TextXAlignment.Right,
 							TextTruncate = Creator.TruncateMode,
 							AnchorPoint = Vector2.new(1, 0.5),
 							Position = UDim2.new(1, -(rightUsed + 4), 0.5, 0),
-							Size = UDim2.fromOffset(subW, 16),
+							Size = UDim2.fromOffset(subW, 17),
 							BackgroundTransparency = 1,
 							ZIndex = 236,
 							Parent = rBtn,
-							ThemeTag = { TextColor3 = isPinned and "Warning" or "Faint" },
+							ThemeTag = { TextColor3 = isPinned and "Warning" or "SubText" },
 						})
 
 						rBtn.MouseEnter:Connect(function()
@@ -5856,8 +6349,90 @@ return function(Config)
 		})
 	end
 
-	function Window:Destroy()
-		Library:Destroy()
+	function Window:PlayUnload(onDone)
+		if finishEntrance then
+			finishEntrance(true)
+			finishEntrance = nil
+		end
+		local doneCalled = false
+		local function finish()
+			if doneCalled then
+				return
+			end
+			doneCalled = true
+			if type(onDone) == "function" then
+				pcall(onDone)
+			end
+		end
+
+		if Creator.IsReducedMotion() or not Holder or not Holder.Parent or not Holder.Visible then
+			finish()
+			return
+		end
+
+		-- Stop any active drag/resize/content springs and lock input immediately
+		ModalUnlock.Modal = false
+		local focused = UserInputService:GetFocusedTextBox()
+		if focused then
+			focused:ReleaseFocus()
+		end
+
+		local isDocked = (Window.State == "docked")
+		local activeFace = isDocked and Dock or Content
+		local hiddenFace = isDocked and Content or Dock
+		Motion.unwrap(hiddenFace)
+		hiddenFace.Visible = false
+
+		-- Phase 1 (0–110ms): Fade text & controls cleanly INSIDE the opaque matte Body
+		-- so zero bright text ever lingers as a ghost over the game world!
+		Motion.leave(activeFace, {
+			shift = Vector2.new(0, 10),
+			speed = 11.5,
+			done = function()
+				if activeFace and activeFace.Parent then
+					activeFace.Visible = false
+				end
+			end,
+		})
+
+		-- Phase 2 (55ms+): Smoothly fold the solid matte shell inward (inverse of opening morph)
+		-- while rim & shadow melt away, then fade the empty rounded capsule cleanly to 0.
+		local depthFade = Motion.value(1, function(v)
+			fadeDepth(v)
+		end):tie(Holder)
+
+		task.delay(0.055, function()
+			if doneCalled or not Holder or not Holder.Parent then
+				return
+			end
+			local curPos = Holder.Position
+			local shrinkSize = isDocked and UDim2.fromOffset(36, 36) or UDim2.fromOffset(56, 56)
+			local shrinkRadius = isDocked and 18 or 20
+			depthFade:to(0, 7.5, 1)
+			Motion.spring(Holder, {
+				Size = shrinkSize,
+				Position = UDim2.new(curPos.X.Scale, curPos.X.Offset, curPos.Y.Scale, curPos.Y.Offset + 12),
+			}, 4.8, 1)
+			Motion.spring(BodyCorner, { CornerRadius = UDim.new(0, shrinkRadius) }, 5.5, 1)
+		end)
+
+		task.delay(0.13, function()
+			if doneCalled or not Body or not Body.Parent then
+				return
+			end
+			if activeFace and activeFace.Parent then
+				Motion.unwrap(activeFace)
+				activeFace.Visible = false
+			end
+			Motion.spring(Body, { BackgroundTransparency = 1 }, 7.8, 1, finish)
+		end)
+
+		-- Failsafe guarantee so teardown always completes cleanly
+		task.delay(0.45, finish)
+	end
+
+	function Window:Destroy(Instant)
+		Library:Destroy(Instant)
 	end
 
 	-- Signature Script Creator Logo Brick -> Window morph entrance!
@@ -6031,6 +6606,23 @@ if not okMono then
 	monoFont = okInc and incFont or Font.fromEnum(Enum.Font.Code)
 end
 Creator.MonoFont = monoFont
+
+local MonoFontCache = {}
+function Creator.Mono(Weight)
+	Weight = Weight or Enum.FontWeight.Regular
+	if Weight == Enum.FontWeight.Regular then
+		return Creator.MonoFont
+	end
+	local key = tostring(Weight)
+	if not MonoFontCache[key] then
+		local ok, f = pcall(Font.new, "rbxasset://fonts/families/RobotoMono.json", Weight)
+		if not ok then
+			ok, f = pcall(Font.new, "rbxasset://fonts/families/Inconsolata.json", Weight)
+		end
+		MonoFontCache[key] = ok and f or Creator.MonoFont
+	end
+	return MonoFontCache[key]
+end
 
 Creator.Radius = {
 	Window = 16,
@@ -6275,19 +6867,24 @@ function Creator.ContrastInk(Fill)
 	return Themes.Contrast(darkInk, Fill) >= Themes.Contrast(lightInk, Fill) and darkInk or lightInk
 end
 
--- Computes a rich jewel-toned solid fill paired with crisp WHITE ink (>= 4.6:1 contrast).
--- When `preserveBrightYellow` is true, keeps genuinely bright yellow/gold (e.g. Baseplate #F5CD30)
--- or near-white Mono fills with audited dark ink; all other hues (blue, green, red, pink, purple,
--- cyan, orange) deepen into rich jewel tones with pure WHITE (#FFFFFF) ink — zero ugly black text!
+-- Computes a rich jewel-toned solid fill paired with crisp high-contrast ink (>= 4.6:1 contrast).
+-- Preserves luminous yellow/amber/gold hues (h in [0.085, 0.205]) with crisp dark ink instead of
+-- crushing them into muddy brown, while deepening cool/crimson/emerald/violet hues for pure WHITE ink.
 function Creator.SolidTone(color, preserveBrightYellow)
 	local white = Color3.new(1, 1, 1)
 	if typeof(color) ~= "Color3" then
 		return Creator.GetThemeProperty("Accent"), white
 	end
 	local h, s, v = Color3.toHSV(color)
-	local isBrightYellowOrWhite = (s <= 0.12 and v > 0.78) or (h >= 0.09 and h <= 0.20 and s > 0.35 and v > 0.78)
-	if preserveBrightYellow and isBrightYellowOrWhite then
-		return color, Creator.ContrastInk(color)
+	local isNearWhite = (s <= 0.12 and v > 0.78)
+	local isGoldOrAmber = (h >= 0.082 and h <= 0.205 and s > 0.35 and v > 0.68)
+	if (preserveBrightYellow and isNearWhite) or isGoldOrAmber then
+		-- Keep yellow/amber luminous and crisp instead of muddy ochre-brown
+		local cleanFill = color
+		if Themes.Contrast(Color3.fromHex("#111216"), cleanFill) < 4.8 then
+			cleanFill = Color3.fromHSV(h, math.clamp(s, 0.45, 0.92), math.max(v, 0.84))
+		end
+		return cleanFill, Creator.ContrastInk(cleanFill)
 	end
 	if Themes.Contrast(white, color) >= 4.55 then
 		return color, white
@@ -6513,15 +7110,48 @@ function Creator.ApplyCustomColor(Object, Property, CustomColor, FallbackThemeTa
 	end
 end
 
--- Smoothly animates EVERY registered UI element to the new theme/accent via analytical Color3 springs.
+-- Smoothly animates visible registered UI elements to the new theme/accent via analytical Color3 springs,
+-- while snapping off-screen / hidden-tab descendants instantly (cuts ~75% of theme-switch springs!).
 function Creator.UpdateTheme(Instant)
 	ActiveThemeCache = nil
 	CachedThemeKey = ""
 	local t = GetActiveTheme()
 	local reduced = Instant == true or Creator.IsReducedMotion()
 
+	local visCache = {}
+	local function isVisibleInTree(obj)
+		local cached = visCache[obj]
+		if cached ~= nil then
+			return cached
+		end
+		local cur = obj
+		local chain = {}
+		local vis = true
+		while cur do
+			local c = visCache[cur]
+			if c ~= nil then
+				vis = c
+				break
+			end
+			table.insert(chain, cur)
+			if cur:IsA("GuiObject") and not cur.Visible then
+				vis = false
+				break
+			elseif cur:IsA("LayerCollector") then
+				vis = cur.Enabled
+				break
+			end
+			cur = cur.Parent
+		end
+		for _, node in ipairs(chain) do
+			visCache[node] = vis
+		end
+		return vis
+	end
+
 	for inst, data in next, Creator.Registry do
 		if typeof(inst) == "Instance" and inst.Parent ~= nil then
+			local shouldAnimate = (not reduced) and isVisibleInTree(inst)
 			for prop, token in next, data.Properties do
 				if type(token) == "function" then
 					pcall(token, Creator.GetThemeProperty, t)
@@ -6531,7 +7161,7 @@ function Creator.UpdateTheme(Instant)
 						val = Themes.Dark[token]
 					end
 					if val ~= nil then
-						if not reduced and typeof(val) == "Color3" then
+						if shouldAnimate and typeof(val) == "Color3" then
 							Motion.spring(inst, { [prop] = val }, Motion.Preset.Theme)
 						else
 							pcall(setObjectProp, inst, prop, val)
@@ -7233,6 +7863,283 @@ function Creator.Roller(options)
 		Set = set,
 		Label = function()
 			return current
+		end,
+	}
+end
+
+-- Per-character vertical rolling / odometer number display (digits slide smoothly upward on increase,
+-- downward on decrease; unchanged characters remain rock-steady with zero flicker & zero CanvasGroup blur).
+local function parseNumericMagnitude(str)
+	if type(str) == "number" then
+		return str
+	end
+	local cleaned = tostring(str or ""):gsub(",", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local numStr, suffix = string.match(cleaned, "([%+%-]?%d+%.?%d*)%s*([kKmMbBtT%%]?)")
+	local n = tonumber(numStr)
+	if not n then
+		return nil
+	end
+	local lo = string.lower(suffix or "")
+	local mult = 1
+	if lo == "k" then
+		mult = 1e3
+	elseif lo == "m" then
+		mult = 1e6
+	elseif lo == "b" then
+		mult = 1e9
+	elseif lo == "t" then
+		mult = 1e12
+	end
+	return n * mult
+end
+
+local function splitChars(str)
+	local chars = {}
+	local s = tostring(str or "")
+	local i = 1
+	local len = #s
+	while i <= len do
+		local ok, nextPos = pcall(utf8.offset, s, 2, i)
+		if ok and nextPos and nextPos > i then
+			table.insert(chars, string.sub(s, i, nextPos - 1))
+			i = nextPos
+		else
+			table.insert(chars, string.sub(s, i, i))
+			i += 1
+		end
+	end
+	return chars
+end
+
+function Creator.NumberRoller(options)
+	options = options or {}
+	local textSize = options.TextSize or 20
+	local lineHeight = options.Height or math.max(textSize + 6, 26)
+	local fontFace = options.FontFace or Creator.Mono(options.Weight or Enum.FontWeight.Bold)
+	local align = options.Align or Enum.TextXAlignment.Left
+	local horizAlign = align == Enum.TextXAlignment.Center and Enum.HorizontalAlignment.Center
+		or (align == Enum.TextXAlignment.Right and Enum.HorizontalAlignment.Right or Enum.HorizontalAlignment.Left)
+	local zBase = options.ZIndex or 5
+	local colorRole = options.ColorRole or "Text"
+	local currentColor = options.Color
+	local autoWidth = options.AutoWidth == true
+
+	local holder = Creator.New("Frame", {
+		Name = options.Name or "NumberRoller",
+		Size = autoWidth and UDim2.fromOffset(0, lineHeight) or (options.Size or UDim2.new(1, 0, 0, lineHeight)),
+		AutomaticSize = autoWidth and Enum.AutomaticSize.X or Enum.AutomaticSize.None,
+		Position = options.Position or UDim2.new(),
+		AnchorPoint = options.AnchorPoint or Vector2.zero,
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		LayoutOrder = options.LayoutOrder or 0,
+		ZIndex = zBase,
+		Parent = options.Parent,
+	})
+
+	local activeRow = nil
+	local activeSlots = {}
+	local activeChars = {}
+	local shownText = nil
+	local shownMag = nil
+	local outgoingRows = {}
+
+	local function makeGlyphLabel(ch, parent, color)
+		local lbl = Creator.New("TextLabel", {
+			Text = ch,
+			FontFace = fontFace,
+			TextSize = textSize,
+			TextXAlignment = Enum.TextXAlignment.Center,
+			TextYAlignment = Enum.TextYAlignment.Center,
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = zBase + 2,
+			Parent = parent,
+			ThemeTag = not color and { TextColor3 = colorRole } or nil,
+		})
+		if color then
+			lbl.TextColor3 = color
+		end
+		return lbl
+	end
+
+	local function buildCharRow(chars, color, enterDir, animateIn)
+		local row = Creator.New("Frame", {
+			Name = "DigitRow",
+			Size = autoWidth and UDim2.fromOffset(0, lineHeight) or UDim2.fromScale(1, 1),
+			AutomaticSize = autoWidth and Enum.AutomaticSize.X or Enum.AutomaticSize.None,
+			BackgroundTransparency = 1,
+			ZIndex = zBase + 1,
+			Parent = holder,
+		}, {
+			Creator.List("x", 0, Enum.VerticalAlignment.Center, horizAlign),
+		})
+
+		local slots = {}
+		for idx, ch in ipairs(chars) do
+			local slot = Creator.New("Frame", {
+				Name = "Char_" .. tostring(idx),
+				Size = UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				ClipsDescendants = true,
+				LayoutOrder = idx,
+				ZIndex = zBase + 1,
+				Parent = row,
+			})
+			local sizer = Creator.New("TextLabel", {
+				Name = "_Sizer",
+				Text = ch,
+				FontFace = fontFace,
+				TextSize = textSize,
+				TextTransparency = 1,
+				Size = UDim2.new(0, 0, 1, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				BackgroundTransparency = 1,
+				ZIndex = zBase + 1,
+				Parent = slot,
+			})
+			local lbl = makeGlyphLabel(ch, slot, color)
+			if animateIn and not Creator.IsReducedMotion() then
+				lbl.Position = UDim2.fromScale(0, 0.9 * enterDir)
+				lbl.TextTransparency = 1
+				local speed = math.clamp(6.0 - (idx - 1) * 0.35, 4.2, 6.2)
+				Motion.spring(lbl, { Position = UDim2.new(), TextTransparency = 0 }, speed, 0.84)
+			end
+			slots[idx] = { Slot = slot, Sizer = sizer, Label = lbl, Char = ch }
+		end
+		return row, slots
+	end
+
+	local function applyColorToActive(color)
+		currentColor = color
+		for _, slot in ipairs(activeSlots) do
+			if slot.Label and slot.Label.Parent then
+				if color then
+					if Creator.Registry[slot.Label] and Creator.Registry[slot.Label].Properties then
+						Creator.Registry[slot.Label].Properties.TextColor3 = nil
+					end
+					Motion.spring(slot.Label, { TextColor3 = color }, 7.0, 1.0)
+				else
+					Creator.Paint(slot.Label, "TextColor3", colorRole, 7.0)
+				end
+			end
+		end
+	end
+
+	local function set(nextText, customColor, direction, instant)
+		nextText = tostring(nextText ~= nil and nextText or "--")
+		local effectiveColor = customColor ~= nil and customColor or currentColor
+		local textSame = (nextText == shownText)
+		if textSame then
+			if effectiveColor ~= currentColor then
+				applyColorToActive(effectiveColor)
+			end
+			return
+		end
+
+		local nextMag = parseNumericMagnitude(nextText)
+		local dir = direction
+		if dir == nil then
+			if nextMag ~= nil and shownMag ~= nil and nextMag ~= shownMag then
+				dir = nextMag > shownMag and 1 or -1
+			else
+				dir = 1
+			end
+		end
+
+		local nextChars = splitChars(nextText)
+		local snap = instant == true or Creator.IsReducedMotion() or activeRow == nil
+		shownText = nextText
+		shownMag = nextMag
+		currentColor = effectiveColor
+
+		-- Fast path: same character count -> animate ONLY changed digit columns with smooth wave!
+		if not snap and #nextChars == #activeChars and #activeSlots == #nextChars then
+			local changedCount = 0
+			for idx, ch in ipairs(nextChars) do
+				local slotInfo = activeSlots[idx]
+				if slotInfo.Char ~= ch then
+					changedCount += 1
+					local oldLbl = slotInfo.Label
+					slotInfo.Char = ch
+					slotInfo.Sizer.Text = ch
+
+					local fresh = makeGlyphLabel(ch, slotInfo.Slot, effectiveColor)
+					fresh.Position = UDim2.fromScale(0, 0.9 * dir)
+					fresh.TextTransparency = 1
+					slotInfo.Label = fresh
+
+					local speed = math.clamp(6.0 - (changedCount - 1) * 0.42, 4.1, 6.2)
+					if oldLbl and oldLbl.Parent then
+						Motion.spring(oldLbl, {
+							Position = UDim2.fromScale(0, -0.9 * dir),
+							TextTransparency = 1,
+						}, 6.6, 1.0, function()
+							if oldLbl and oldLbl.Parent then
+								oldLbl:Destroy()
+							end
+						end)
+					end
+					Motion.spring(fresh, {
+						Position = UDim2.new(),
+						TextTransparency = 0,
+					}, speed, 0.82)
+				elseif effectiveColor ~= nil and slotInfo.Label and slotInfo.Label.Parent then
+					slotInfo.Label.TextColor3 = effectiveColor
+				end
+			end
+			activeChars = nextChars
+			return
+		end
+
+		-- Length changed (or initial mount): cleanly roll previous row out and roll new row in!
+		if activeRow and activeRow.Parent then
+			if snap then
+				activeRow:Destroy()
+			else
+				local oldRow = activeRow
+				table.insert(outgoingRows, oldRow)
+				if #outgoingRows > 2 then
+					local stale = table.remove(outgoingRows, 1)
+					if stale and stale.Parent then
+						stale:Destroy()
+					end
+				end
+				for _, s in ipairs(activeSlots) do
+					if s.Label and s.Label.Parent then
+						Motion.spring(s.Label, {
+							Position = UDim2.fromScale(0, -0.9 * dir),
+							TextTransparency = 1,
+						}, 6.8, 1.0)
+					end
+				end
+				Motion.spring(oldRow, { Position = UDim2.fromOffset(0, -math.round(lineHeight * 0.35 * dir)) }, 6.8, 1.0, function()
+					local pos = table.find(outgoingRows, oldRow)
+					if pos then
+						table.remove(outgoingRows, pos)
+					end
+					if oldRow and oldRow.Parent then
+						oldRow:Destroy()
+					end
+				end)
+			end
+		end
+
+		activeRow, activeSlots = buildCharRow(nextChars, effectiveColor, dir, not snap)
+		activeChars = nextChars
+	end
+
+	if options.Text ~= nil then
+		set(options.Text, options.Color, 1, true)
+	end
+
+	return {
+		Root = holder,
+		Set = set,
+		SetColor = applyColorToActive,
+		GetText = function()
+			return shownText or ""
 		end,
 	}
 end
@@ -8805,6 +9712,7 @@ function Element:New(Idx, Config)
 		OnAction = Config.OnAction,
 		MatchFilter = Config.MatchFilter,
 		ShowMediaWell = Config.ShowMediaWell,
+		ShowSelectedCheck = Config.ShowSelectedCheck,
 	}
 
 	local GridConns = {}
@@ -9120,7 +10028,7 @@ function Element:New(Idx, Config)
 			local PillLabel = New("TextLabel", {
 				Text = fLabel,
 				FontFace = Creator.Font(Enum.FontWeight.Medium),
-				TextSize = 12,
+				TextSize = 13,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromScale(0, 1),
 				AutomaticSize = Enum.AutomaticSize.X,
@@ -9483,8 +10391,12 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		-- Deepened jewel checkmark badge with PURE WHITE checkmark (never ugly black ink!) + bouncy spring pop!
+		-- Deepened jewel checkmark badge (hidden by default on compact text-only cards to avoid clutter;
+		-- controllable via Grid config `ShowSelectedCheck = true | false`).
 		if card._SelectedBadge then
+			local hasMediaNow = (card._HasMedia ~= nil) and card._HasMedia or (Grid.ShowMediaWell ~= false)
+			local allowCheck = (Grid.ShowSelectedCheck == true) or (Grid.ShowSelectedCheck == nil and hasMediaNow)
+			local shouldShowCheck = allowCheck and card.Selected
 			local accent = card.Color or SectionAccent or Creator.GetThemeProperty("Accent")
 			local jewelFill = Creator.SolidTone(accent, false)
 			card._SelectedBadge.BackgroundColor3 = jewelFill
@@ -9494,7 +10406,7 @@ function Element:New(Idx, Config)
 			if card._SelectedCheckIcon then
 				ApplyIconSmall(card._SelectedCheckIcon, "check", Color3.new(1, 1, 1))
 			end
-			if card.Selected then
+			if shouldShowCheck then
 				if animate and not card._SelectedBadge.Visible and not Creator.IsReducedMotion() then
 					card._SelectedBadge.Size = UDim2.fromOffset(0, 0)
 					card._SelectedBadge.Visible = true
@@ -9506,7 +10418,7 @@ function Element:New(Idx, Config)
 			else
 				if animate and card._SelectedBadge.Visible and not Creator.IsReducedMotion() then
 					Motion.spring(card._SelectedBadge, { Size = UDim2.fromOffset(0, 0) }, 10, 1, function()
-						if not card.Selected and card._SelectedBadge and card._SelectedBadge.Parent then
+						if (not card.Selected or not allowCheck) and card._SelectedBadge and card._SelectedBadge.Parent then
 							card._SelectedBadge.Visible = false
 						end
 					end)
@@ -9522,6 +10434,7 @@ function Element:New(Idx, Config)
 		if card._Destroyed or not card.Frame then
 			return
 		end
+		card._HasMedia = hasMedia == true
 		if hasMedia and isCompactIconGrid then
 			-- Clean structured icon card: 40x40 framed medallion top-left, chips top-right, crisp text below
 			card._MediaWell.Visible = true
@@ -9593,6 +10506,9 @@ function Element:New(Idx, Config)
 			if card._SelectedBadge then
 				card._SelectedBadge.AnchorPoint = Vector2.new(0.5, 0.5)
 				card._SelectedBadge.Position = UDim2.new(1, -14, 1, -14)
+				if Grid.ShowSelectedCheck ~= true then
+					card._SelectedBadge.Visible = false
+				end
 			end
 			card._TextHolder.Position = UDim2.fromOffset(12, 10)
 			card._TextHolder.Size = UDim2.new(1, -24, 1, -20)
@@ -10027,11 +10943,10 @@ function Element:New(Idx, Config)
 		Library.DialogOpen = true
 
 		local function ApplySheetShellTheme()
-			local isLight = Creator.IsLightTheme()
 			local dialogBg = Creator.GetThemeProperty("Elevated") or Creator.GetThemeProperty("Dialog") or Color3.fromRGB(32, 32, 36)
-			local borderCol = Creator.GetThemeProperty("Line") or Color3.fromRGB(66, 66, 80)
+			local baseLine = Creator.GetThemeProperty("Line") or Color3.fromRGB(66, 66, 80)
 			SheetRoot.BackgroundColor3 = dialogBg
-			SheetStroke.Color = card.Color and Creator.MixColor(borderCol, card.Color, isLight and 0.35 or 0.42) or borderCol
+			SheetStroke.Color = baseLine
 			SheetStroke.Transparency = 0
 		end
 		table.insert(ThemeUpdaters, ApplySheetShellTheme)
@@ -10180,7 +11095,7 @@ function Element:New(Idx, Config)
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 1,
 					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-					TextSize = 10,
+					TextSize = 11,
 					TextYAlignment = Enum.TextYAlignment.Center,
 					TextTruncate = Creator.TruncateMode,
 					Text = card.Badge.Text,
@@ -10190,7 +11105,7 @@ function Element:New(Idx, Config)
 				badgeFrameRef = New("Frame", {
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(0, 0, 0.5, 0),
-					Size = UDim2.fromOffset(0, 19),
+					Size = UDim2.fromOffset(0, 21),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 0,
 					ZIndex = 54,
@@ -10199,8 +11114,8 @@ function Element:New(Idx, Config)
 					New("UICorner", { CornerRadius = UDim.new(0, 6) }),
 					bStroke,
 					New("UIPadding", {
-						PaddingLeft = UDim.new(0, 6),
-						PaddingRight = UDim.new(0, 7),
+						PaddingLeft = UDim.new(0, 7),
+						PaddingRight = UDim.new(0, 8),
 					}),
 					New("UIListLayout", {
 						FillDirection = Enum.FillDirection.Horizontal,
@@ -10208,7 +11123,7 @@ function Element:New(Idx, Config)
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						Padding = UDim.new(0, 4),
 					}),
-					New("UISizeConstraint", { MaxSize = Vector2.new(124, 19) }),
+					New("UISizeConstraint", { MaxSize = Vector2.new(130, 21) }),
 					bDot,
 					bLbl,
 				})
@@ -10227,7 +11142,7 @@ function Element:New(Idx, Config)
 					Position = UDim2.fromOffset(0, 0),
 					BackgroundTransparency = 1,
 					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-					TextSize = 12,
+					TextSize = 13,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextYAlignment = Enum.TextYAlignment.Center,
 					TextTruncate = Creator.TruncateMode,
@@ -10279,12 +11194,12 @@ function Element:New(Idx, Config)
 			end)
 		end
 
-		-- Optional Meta tiles
+		-- Optional Meta tiles (refined elevated look with crisp 12px/15px hierarchy)
 		if type(card.Meta) == "table" and #card.Meta > 0 then
 			local metaCols = (#card.Meta == 1) and 1 or (#card.Meta == 3 and 3 or 2)
-			local metaGap = 6
+			local metaGap = 7
 			local tileW = math.floor((innerW - (metaCols - 1) * metaGap) / metaCols)
-			local tileH = 42
+			local tileH = 48
 			local rows = math.ceil(#card.Meta / metaCols)
 
 			local MetaGrid = New("Frame", {
@@ -10316,25 +11231,25 @@ function Element:New(Idx, Config)
 					New("UICorner", { CornerRadius = UDim.new(0, 9) }),
 					tileStroke,
 					New("UIPadding", {
-						PaddingLeft = UDim.new(0, 10),
-						PaddingRight = UDim.new(0, 10),
-						PaddingTop = UDim.new(0, 5),
-						PaddingBottom = UDim.new(0, 5),
+						PaddingLeft = UDim.new(0, 11),
+						PaddingRight = UDim.new(0, 11),
+						PaddingTop = UDim.new(0, 6),
+						PaddingBottom = UDim.new(0, 6),
 					}),
 					New("UIListLayout", {
 						FillDirection = Enum.FillDirection.Vertical,
 						VerticalAlignment = Enum.VerticalAlignment.Center,
-						Padding = UDim.new(0, 1),
+						Padding = UDim.new(0, 2),
 					}),
 				})
 
 				local mLabelObj = nil
 				if mLabel ~= "" then
 					mLabelObj = New("TextLabel", {
-						Size = UDim2.new(1, 0, 0, 12),
+						Size = UDim2.new(1, 0, 0, 14),
 						BackgroundTransparency = 1,
 						FontFace = Creator.Font(Enum.FontWeight.Medium),
-						TextSize = 11,
+						TextSize = 12,
 						TextXAlignment = Enum.TextXAlignment.Left,
 						TextTruncate = Creator.TruncateMode,
 						Text = mLabel,
@@ -10343,10 +11258,10 @@ function Element:New(Idx, Config)
 					})
 				end
 				local mValObj = New("TextLabel", {
-					Size = UDim2.new(1, 0, 0, 16),
+					Size = UDim2.new(1, 0, 0, 18),
 					BackgroundTransparency = 1,
 					FontFace = Creator.Font(Enum.FontWeight.Bold),
-					TextSize = 13,
+					TextSize = 15,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Creator.TruncateMode,
 					Text = mVal,
@@ -10354,7 +11269,7 @@ function Element:New(Idx, Config)
 					Parent = tile,
 				})
 				table.insert(ThemeUpdaters, function()
-					tile.BackgroundColor3 = Creator.GetThemeProperty("Recessed")
+					tile.BackgroundColor3 = Creator.GetThemeProperty("Panel")
 					tile.BackgroundTransparency = 0
 					tileStroke.Color = Creator.GetThemeProperty("Line")
 					if mLabelObj then
@@ -10365,13 +11280,12 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		-- Action buttons stack (tactile Sheen + 3px physical brick depth on solid CTAs + pure WHITE text!)
+		-- Action buttons stack (cohesive sculpted rows, clean tinted icon cues, zero muddy tints!)
 		local actionGap = 7
 		local rawActionsH = 0
 		for i, act in ipairs(actions) do
 			local hasDesc = act.Description ~= nil and act.Description ~= ""
-			local isSolidRow = act.Solid == true and (Creator.ResolveColor(act.Color) ~= nil or act.Variant ~= nil)
-			rawActionsH = rawActionsH + (hasDesc and 50 or 40) + (isSolidRow and 3 or 0)
+			rawActionsH = rawActionsH + (hasDesc and 52 or 42)
 			if i > 1 then
 				rawActionsH = rawActionsH + actionGap
 			end
@@ -10438,7 +11352,6 @@ function Element:New(Idx, Config)
 			local actType = act.Type == "Toggle" and "Toggle" or "Button"
 			local actDisabled = act.Disabled == true
 			local hasDesc = act.Description ~= nil and act.Description ~= ""
-			local rowH = hasDesc and 48 or 38
 			local variant = act.Variant
 			local semanticKey = nil
 			if variant == "Primary" or variant == "Accent" then
@@ -10452,9 +11365,9 @@ function Element:New(Idx, Config)
 			end
 			local customCol = Creator.ResolveColor(act.Color)
 			local isSolid = act.Solid == true and (customCol ~= nil or semanticKey ~= nil)
-			local depth = isSolid and 3 or 0
-			local rowH = (hasDesc and 50 or 40) + depth
-			local emphasisTinted = (semanticKey == "Danger" or semanticKey == "Warning" or semanticKey == "Accent") or (customCol ~= nil and actType == "Button")
+			local rowH = hasDesc and 52 or 42
+			-- Only apply subtle danger tint on destructive button rows; keep Toggle & Accent rows clean on $Raised!
+			local emphasisTinted = (actType == "Button" and semanticKey == "Danger")
 
 			local ActBtn = New("TextButton", {
 				Size = UDim2.new(1, 0, 0, rowH),
@@ -10467,28 +11380,16 @@ function Element:New(Idx, Config)
 			})
 
 			local ActLedge = nil
-			if isSolid then
-				ActLedge = New("Frame", {
-					Name = "BrickSide",
-					Position = UDim2.fromOffset(0, depth),
-					Size = UDim2.new(1, 0, 1, -depth),
-					ZIndex = 53,
-					Parent = ActBtn,
-				}, {
-					New("UICorner", { CornerRadius = UDim.new(0, 10) }),
-				})
-			end
-
 			local ActStroke = (not isSolid) and Creator.Stroke("Line", 0, 1, "inner") or nil
 			local ActFace = New("Frame", {
 				Name = "Face",
 				Position = UDim2.new(),
-				Size = UDim2.new(1, 0, 1, -depth),
+				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = actDisabled and 0.45 or 0,
 				ZIndex = 54,
 				Parent = ActBtn,
 			}, {
-				New("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				New("UICorner", { CornerRadius = UDim.new(0, 9) }),
 			})
 			if ActStroke then
 				ActStroke.Parent = ActFace
@@ -10500,15 +11401,13 @@ function Element:New(Idx, Config)
 				local hover = t.Hover
 				local surfCol = customCol or (semanticKey and t[semanticKey]) or nil
 				if isSolid and surfCol then
-					local fill, ink = Creator.SolidTone(surfCol, false)
-					local high = fill:Lerp(Color3.new(1, 1, 1), 0.28)
-					local deep = fill:Lerp(Color3.new(0, 0, 0), 0.42)
-					local subInk = Color3.new(1, 1, 1):Lerp(fill, 0.20)
-					return fill, high, deep, ink, subInk, ink, fill
+					local fill, ink = Creator.SolidTone(surfCol, semanticKey == "Accent" and customCol == nil)
+					local high = fill:Lerp(Color3.new(1, 1, 1), 0.14)
+					local subInk = ink:Lerp(fill, 0.22)
+					return fill, high, nil, ink, subInk, ink, fill
 				elseif surfCol and emphasisTinted then
-					local rest = Creator.MixColor(raised, surfCol, t.Dark and 0.14 or 0.12)
-					local high = Creator.MixColor(hover, surfCol, t.Dark and 0.24 or 0.20)
-					return rest, high, nil, t.Text, t.SubText, GetReadableTextColor(surfCol), surfCol
+					local dangerInk = GetReadableTextColor(surfCol)
+					return raised, hover, nil, dangerInk, t.SubText, dangerInk, surfCol
 				else
 					local iconTint = surfCol and GetReadableTextColor(surfCol) or t.SubText
 					return raised, hover, nil, t.Text, t.SubText, iconTint, surfCol
@@ -10574,10 +11473,10 @@ function Element:New(Idx, Config)
 			local actDescLbl = nil
 			if hasDesc then
 				actDescLbl = New("TextLabel", {
-					Size = UDim2.new(1, 0, 0, 14),
+					Size = UDim2.new(1, 0, 0, 16),
 					BackgroundTransparency = 1,
-					FontFace = Creator.Font(Enum.FontWeight.Medium),
-					TextSize = 12,
+					FontFace = Creator.Font(Enum.FontWeight.Regular),
+					TextSize = 13,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Creator.TruncateMode,
 					Text = tostring(act.Description),
@@ -10730,7 +11629,8 @@ function Element:New(Idx, Config)
 						ActLedge.BackgroundColor3 = deep
 					end
 					if ActStroke then
-						ActStroke.Color = hovering and Creator.GetThemeProperty("Strong") or Creator.GetThemeProperty("Line")
+						ActStroke.Color = hovering and ((emphasisTinted and surfCol) or Creator.GetThemeProperty("Strong")) or Creator.GetThemeProperty("Line")
+						ActStroke.Transparency = 0
 					end
 					actTitleLbl.TextColor3 = Creator.ResolveColor(act.TitleColor) or tCol
 					if actDescLbl then actDescLbl.TextColor3 = dCol end
@@ -11002,7 +11902,7 @@ function Element:New(Idx, Config)
 			TextTruncate = Creator.TruncateMode,
 			BackgroundTransparency = 1,
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-			TextSize = 10,
+			TextSize = 11,
 			Text = "",
 			LayoutOrder = 2,
 			ZIndex = 7,
@@ -11111,10 +12011,10 @@ function Element:New(Idx, Config)
 
 		local SubLabel = New("TextLabel", {
 			Name = "CardSubtitle",
-			Size = UDim2.new(1, 0, 0, 15),
+			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
 			FontFace = Creator.Font(Enum.FontWeight.Medium),
-			TextSize = 12,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Creator.TruncateMode,
 			LayoutOrder = 2,
@@ -11709,7 +12609,7 @@ function Element:New(Config)
 	local CopyLbl = New("TextLabel", {
 		Text = "Copy",
 		FontFace = Creator.Font(Enum.FontWeight.Medium),
-		TextSize = 12,
+		TextSize = 13,
 		Size = UDim2.new(),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
@@ -11800,16 +12700,16 @@ function Element:New(Config)
 	}, {
 		New("TextLabel", {
 			Text = title,
-			FontFace = Creator.MonoFont,
-			TextSize = 12,
+			FontFace = Creator.Mono(Enum.FontWeight.Medium),
+			TextSize = 13,
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 12, 0.5, 0),
-			Size = UDim2.new(1, -90, 0, 16),
+			Size = UDim2.new(1, -90, 0, 17),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Creator.TruncateMode,
 			BackgroundTransparency = 1,
 			ZIndex = 5,
-			ThemeTag = { TextColor3 = "Faint" },
+			ThemeTag = { TextColor3 = "SubText" },
 		}),
 		CopyBtn,
 	})
@@ -12670,7 +13570,7 @@ function Element:New(Idx, Config)
 			local lbl = New("TextLabel", {
 				Text = labelText,
 				FontFace = Creator.Font(Enum.FontWeight.Medium),
-				TextSize = 12,
+				TextSize = 13,
 				Size = UDim2.new(),
 				AutomaticSize = Enum.AutomaticSize.XY,
 				BackgroundTransparency = 1,
@@ -14188,8 +15088,8 @@ end
 return Paragraph
 
 end,[29]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(29)
--- Tactile spring-animated ProgressBar element (`AddProgressBar`) with tabular RobotoMono
--- readout pill, smooth analytical spring fill, semantic/section tint, and live `:SetValue`/`:SetProgress`.
+-- Tactile spring-animated ProgressBar element (`AddProgressBar`, v2) with smoothly width-animated
+-- readout pill, rolling tabular RobotoMono digits, semantic/section tint, and live updates.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -14226,66 +15126,112 @@ function Element:New(Idx, Config)
 
 	local TitleLabel = New("TextLabel", {
 		Name = "_ElementTitle",
-		FontFace = Creator.Font(Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = tostring(Config.Title or ""),
 		RichText = true,
 		TextSize = 15,
 		TextTruncate = Creator.TruncateMode,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, -96, 0, 19),
+		TextYAlignment = Enum.TextYAlignment.Center,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.new(1, -76, 0, 20),
 		BackgroundTransparency = 1,
 		ZIndex = 4,
 		ThemeTag = { TextColor3 = "Text" },
 	})
 
-	local ReadoutLabel = New("TextLabel", {
-		Name = "ReadoutText",
-		FontFace = Creator.MonoFont,
+	local readoutFont = Creator.Font(Enum.FontWeight.SemiBold)
+
+	-- Invisible fixed-width measure label reads exact TextBounds.X reliably (no AutomaticSize lag!)
+	-- so ReadoutPill glides smoothly wider/narrower to the left via analytical spring.
+	local MeasureLabel = New("TextLabel", {
+		Name = "_ReadoutMeasure",
+		FontFace = readoutFont,
 		Text = "0%",
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(),
-		AutomaticSize = Enum.AutomaticSize.XY,
+		TextSize = 14,
+		TextWrapped = false,
+		TextTransparency = 1,
+		Size = UDim2.fromOffset(300, 22),
 		BackgroundTransparency = 1,
+		ZIndex = 1,
+	})
+
+	local ReadoutRoller = Creator.NumberRoller({
+		Name = "ReadoutRoller",
+		Text = "0%",
+		TextSize = 14,
+		Height = 22,
+		FontFace = readoutFont,
+		Align = Enum.TextXAlignment.Center,
+		ColorRole = "Text",
+		AutoWidth = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -6, 0, 22),
 		ZIndex = 5,
-		ThemeTag = { TextColor3 = "Text" },
 	})
 
 	local ReadoutPill = New("Frame", {
 		Name = "ReadoutPill",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(0, 22),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(46, 26),
+		ClipsDescendants = true,
 		ZIndex = 4,
 		ThemeTag = { BackgroundColor3 = "Recessed" },
 	}, {
-		Creator.Corner(6),
+		Creator.Corner(7),
 		Creator.Stroke("Line", 0, 1, "inner"),
-		Creator.Pad(0, 8, 0, 8),
-		Creator.List("x", 0, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
-		ReadoutLabel,
+		ReadoutRoller.Root,
 	})
 
 	local HeaderRow = New("Frame", {
 		Name = "Header",
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 26),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 4,
 	}, {
+		MeasureLabel,
 		TitleLabel,
 		ReadoutPill,
 	})
 
-	local function fitHeader()
-		local rw = math.ceil(ReadoutPill.AbsoluteSize.X / math.max(Creator.Scale, 0.25))
-		if rw > 0 then
-			TitleLabel.Size = UDim2.new(1, -(rw + 12), 0, 19)
+	local pillWidthReady = false
+	local pendingInstantWidth = true
+	local lastTargetPillW = 46
+
+	local function syncPillWidth(instant)
+		local tb = MeasureLabel.TextBounds.X
+		local scale = math.max(Creator.Scale, 0.25)
+		local rawW = tb > 0 and (tb / scale) or (#tostring(MeasureLabel.Text or "") * 8.2)
+		if rawW <= 0 then
+			return
+		end
+		local targetW = math.max(44, math.ceil(rawW) + 20)
+		local snap = instant == true or (not pillWidthReady) or Creator.IsReducedMotion()
+		pillWidthReady = true
+		if targetW == lastTargetPillW and not snap then
+			return
+		end
+		lastTargetPillW = targetW
+		TitleLabel.Size = UDim2.new(1, -(targetW + 14), 0, 20)
+		if snap then
+			Motion.set(ReadoutPill, { Size = UDim2.fromOffset(targetW, 26) })
+		else
+			Motion.spring(ReadoutPill, { Size = UDim2.fromOffset(targetW, 26) }, 4.2, 1.0)
 		end
 	end
-	ReadoutPill:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHeader)
-	task.defer(fitHeader)
+
+	MeasureLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
+		syncPillWidth(pendingInstantWidth)
+		pendingInstantWidth = false
+	end)
+	task.defer(function()
+		syncPillWidth(true)
+		pendingInstantWidth = false
+	end)
 	Creator.OverflowHint(HeaderRow, TitleLabel)
 
 	local HasDesc = (Config.Description ~= nil and Config.Description ~= "")
@@ -14294,8 +15240,8 @@ function Element:New(Idx, Config)
 		FontFace = Creator.Font(Enum.FontWeight.Regular),
 		Text = HasDesc and tostring(Config.Description) or "",
 		RichText = true,
-		TextSize = 13,
-		LineHeight = 1.15,
+		TextSize = 14,
+		LineHeight = 1.18,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 0),
@@ -14319,14 +15265,14 @@ function Element:New(Idx, Config)
 
 	local Track = New("Frame", {
 		Name = "Track",
-		Size = UDim2.new(1, 0, 0, 7),
+		Size = UDim2.new(1, 0, 0, 8),
 		ClipsDescendants = true,
 		LayoutOrder = 3,
 		ZIndex = 4,
 		ThemeTag = { BackgroundColor3 = "Recessed" },
 	}, {
 		Creator.Round(),
-		Creator.Stroke("Line", 0.2, 1, "inner"),
+		Creator.Stroke("Line", 0.15, 1, "inner"),
 		Fill,
 	})
 
@@ -14379,12 +15325,6 @@ function Element:New(Idx, Config)
 		Creator.ApplyCustomColor(DescLabel, "TextColor3", Config.DescriptionColor, "SubText")
 	end
 
-	local function syncHeaderWidth()
-		local rw = math.ceil(ReadoutPill.AbsoluteSize.X / math.max(Creator.Scale, 0.25))
-		TitleLabel.Size = UDim2.new(1, -(math.max(rw, 44) + 14), 0, 19)
-	end
-	ReadoutPill:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncHeaderWidth)
-
 	local function formatReadout(val, maxVal, pct)
 		if FormatFn then
 			local ok, str = pcall(FormatFn, val, maxVal, pct)
@@ -14408,7 +15348,17 @@ function Element:New(Idx, Config)
 		end
 		Bar.Value = math.clamp(tonumber(value) or 0, 0, Bar.Max)
 		local pct = math.clamp(Bar.Value / Bar.Max, 0, 1)
-		ReadoutLabel.Text = formatReadout(Bar.Value, Bar.Max, pct)
+		local nextStr = formatReadout(Bar.Value, Bar.Max, pct)
+		pendingInstantWidth = (instant == true)
+		MeasureLabel.Text = nextStr
+		-- Defer 1 tick if TextBounds hasn't refreshed yet so we measure the NEW text, not the old one
+		task.defer(function()
+			if MeasureLabel and MeasureLabel.Parent then
+				syncPillWidth(pendingInstantWidth)
+				pendingInstantWidth = false
+			end
+		end)
+		ReadoutRoller.Set(nextStr, nil, nil, instant)
 		if instant or Creator.IsReducedMotion() then
 			Motion.set(Fill, { Size = UDim2.fromScale(pct, 1) })
 		else
@@ -14453,7 +15403,6 @@ function Element:New(Idx, Config)
 	Bar.Frame = RootFrame
 	Creator.AttachOrderMethods(Bar, RootFrame)
 	Bar:SetValue(Bar.Value, Bar.Max, true)
-	task.defer(syncHeaderWidth)
 
 	if Idx and self.Library and self.Library.Options then
 		self.Library.Options[Idx] = Bar
@@ -14910,11 +15859,11 @@ function Element:New(Idx, Config)
 		ZIndex = 9,
 	})
 
-	-- Floating grab readout bubble (Script Creator signature detail!)
+	-- Floating grab readout bubble (BuilderSans SemiBold matching the UI language!)
 	local BubbleLabel = New("TextLabel", {
-		FontFace = Creator.MonoFont,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = "",
-		TextSize = 12,
+		TextSize = 14,
 		TextTransparency = 1,
 		Size = UDim2.new(),
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -15026,21 +15975,21 @@ function Element:New(Idx, Config)
 		ThemeTag = not SectionAccent and { BackgroundColor3 = "Accent" } or nil,
 	}, { Creator.Round() })
 
-	-- Monospace editable readout pill (tabular digits never jitter horizontally while dragging!)
+	-- Editable readout pill (crisp BuilderSans SemiBold 14px matching the rest of Pluent)
 	local SliderDisplay = New("TextBox", {
 		Name = "ValueDisplay",
-		FontFace = Creator.MonoFont,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = "0",
-		TextSize = 12,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromOffset(52, 22),
+		Size = UDim2.fromOffset(58, 26),
 		Position = UDim2.new(0, -10, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		ClearTextOnFocus = false,
 		ZIndex = 6,
 		ThemeTag = { TextColor3 = "Text", BackgroundColor3 = "Recessed" },
 	}, {
-		Creator.Corner(6),
+		Creator.Corner(7),
 		Creator.Stroke("Line", 0, 1, "inner"),
 	})
 
@@ -15129,7 +16078,7 @@ function Element:New(Idx, Config)
 		if on then
 			Creator.Paint(SliderDisplay, "TextColor3", "Text", 8)
 		else
-			Creator.Paint(SliderDisplay, "TextColor3", "SubText", 6)
+			Creator.Paint(SliderDisplay, "TextColor3", "Text", 6)
 		end
 	end
 
@@ -15241,18 +16190,39 @@ end
 return Element
 
 end,[32]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(32)
--- Live metric summary card row (`AddStatRow`): 2-4 crisp equal-width KPI tiles with tabular
--- RobotoMono readouts, optional Lucide icons, semantic tints, and zero-flicker live `:Set` updates.
+-- Live KPI metric summary row (`AddStatRow`, pure matte Pluent v2):
+-- Solid opaque matte $Raised tiles with calm neutral $Line hairlines (zero glassmorphism,
+-- zero gradient gloss, zero neon wireframes), crisp direct icons, and per-character vertical
+-- rolling digit animation (`Creator.NumberRoller`).
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
+local Motion = require(Root.Motion)
 local Icons = require(Root.Icons)
+local Themes = require(Root.Themes)
 
 local New = Creator.New
 
 local Element = {}
 Element.__index = Element
 Element.__type = "StatRow"
+
+local function readableTint(color, ground, isDark)
+	if not color then
+		return nil
+	end
+	if Themes.Contrast(color, ground) >= 4.5 then
+		return color
+	end
+	local target = isDark and Color3.new(1, 1, 1) or Color3.fromHex("#111216")
+	for step = 1, 10 do
+		local cand = color:Lerp(target, step / 12)
+		if Themes.Contrast(cand, ground) >= 4.6 then
+			return cand
+		end
+	end
+	return color:Lerp(target, 0.5)
+end
 
 function Element:New(Idx, Config)
 	if type(Idx) == "table" and Config == nil then
@@ -15326,26 +16296,26 @@ function Element:New(Idx, Config)
 
 	local count = math.max(1, #Items)
 	local totalGap = (count - 1) * Gap
-	local tileBgRole = InSection and "Recessed" or "Raised"
 
 	for i, itemCfg in ipairs(Items) do
 		local id = itemCfg.Id or itemCfg.Key or itemCfg.Label or i
 		local customColor = Creator.ResolveColor(itemCfg.Color or itemCfg.Accent) or SectionAccent
 		local hasSub = (itemCfg.Sub ~= nil and itemCfg.Sub ~= "")
 
-		local tileStroke = Creator.Stroke(nil, 0, 1, "inner")
+		local tileStroke = Creator.Stroke("Line", 0, 1, "inner")
 
+		-- Direct crisp icon inline with label (no frosted box!)
 		local icoFrame = nil
 		if itemCfg.Icon then
 			local io = Icons.Image({
 				Icon = itemCfg.Icon,
-				Size = UDim2.fromOffset(13, 13),
+				Size = UDim2.fromOffset(14, 14),
 				Colors = {},
 			})
 			if io and io.IconFrame and io.IconFrame.Image ~= "" then
 				icoFrame = io.IconFrame
 				icoFrame.LayoutOrder = 1
-				icoFrame.ZIndex = 5
+				icoFrame.ZIndex = 6
 			elseif io and io.IconFrame then
 				io.IconFrame:Destroy()
 			end
@@ -15356,18 +16326,19 @@ function Element:New(Idx, Config)
 			Text = tostring(itemCfg.Label or itemCfg.Title or ""),
 			RichText = true,
 			FontFace = Creator.Font(Enum.FontWeight.Medium),
-			TextSize = 11,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Center,
 			TextTruncate = Creator.TruncateMode,
-			Size = UDim2.new(1, icoFrame and -18 or 0, 0, 14),
+			Size = UDim2.new(1, icoFrame and -20 or 0, 1, 0),
 			BackgroundTransparency = 1,
 			LayoutOrder = 2,
-			ZIndex = 5,
+			ZIndex = 6,
 			ThemeTag = { TextColor3 = "SubText" },
 		})
 
 		local headerChildren = {
-			Creator.List("x", 5, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left),
+			Creator.List("x", 6, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Left),
 			labelLbl,
 		}
 		if icoFrame then
@@ -15376,42 +16347,37 @@ function Element:New(Idx, Config)
 
 		local headerRow = New("Frame", {
 			Name = "Header",
-			Size = UDim2.new(1, 0, 0, 15),
+			Size = UDim2.new(1, 0, 0, 18),
 			BackgroundTransparency = 1,
 			LayoutOrder = 1,
-			ZIndex = 5,
+			ZIndex = 6,
 		}, headerChildren)
 
-		local valueLbl = New("TextLabel", {
-			Name = "StatValue",
+		-- Per-character vertical rolling number display (digits roll up on increase, down on decrease!)
+		local valueRoller = Creator.NumberRoller({
+			Name = "StatValueRoller",
 			Text = tostring(itemCfg.Value ~= nil and itemCfg.Value or "--"),
-			RichText = true,
-			FontFace = Creator.MonoFont,
-			TextSize = 16,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Creator.TruncateMode,
-			Size = UDim2.new(1, 0, 0, 20),
-			BackgroundTransparency = 1,
+			TextSize = 21,
+			Height = 26,
+			Weight = Enum.FontWeight.Bold,
+			Align = Enum.TextXAlignment.Left,
+			ColorRole = "Text",
 			LayoutOrder = 2,
-			ZIndex = 5,
-			ThemeTag = { TextColor3 = "Text" },
+			ZIndex = 6,
 		})
 
-		local subLbl = New("TextLabel", {
-			Name = "StatSub",
+		local subRoller = Creator.Roller({
+			Name = "StatSubRoller",
 			Text = hasSub and tostring(itemCfg.Sub) or "",
-			RichText = true,
-			FontFace = Creator.Font(Enum.FontWeight.Regular),
-			TextSize = 11,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextTruncate = Creator.TruncateMode,
-			Size = UDim2.new(1, 0, 0, 14),
-			BackgroundTransparency = 1,
-			Visible = hasSub,
+			TextSize = 13,
+			Weight = Enum.FontWeight.Regular,
+			Align = Enum.TextXAlignment.Left,
+			ColorRole = "SubText",
+			Size = UDim2.new(1, 0, 0, 17),
 			LayoutOrder = 3,
-			ZIndex = 5,
-			ThemeTag = { TextColor3 = "Faint" },
+			ZIndex = 6,
 		})
+		subRoller.Root.Visible = hasSub
 
 		local ratio = 1 / count
 		local offsetAdjust = -math.floor(totalGap * ratio + 0.5)
@@ -15423,74 +16389,133 @@ function Element:New(Idx, Config)
 			LayoutOrder = i,
 			ZIndex = 4,
 			Parent = Inner,
-			ThemeTag = { BackgroundColor3 = tileBgRole },
 		}, {
 			Creator.Corner(9),
 			tileStroke,
-			Creator.Pad(9, 11, 9, 11),
-			Creator.List("y", 3),
+			Creator.Pad(11, 13, 11, 13),
+			Creator.List("y", 4),
 			headerRow,
-			valueLbl,
-			subLbl,
+			valueRoller.Root,
+			subRoller.Root,
 		})
 
 		local entry = {
 			Id = id,
 			Tile = tile,
 			Label = labelLbl,
-			ValueLabel = valueLbl,
-			SubLabel = subLbl,
+			ValueRoller = valueRoller,
+			SubRoller = subRoller,
 			IconFrame = icoFrame,
 			Stroke = tileStroke,
 			Color = customColor,
 			Value = itemCfg.Value,
 			Sub = itemCfg.Sub,
+			_Hovering = false,
 		}
 
-		local function paintTile(t)
-			t = t or Creator.GetTheme()
-			if entry.Color then
-				tileStroke.Color = t.Line:Lerp(entry.Color, t.Dark and 0.34 or 0.28)
-				tileStroke.Transparency = 0
-				if icoFrame then
-					icoFrame.ImageColor3 = entry.Color
-				end
-				if itemCfg.ColorValue == true then
-					valueLbl.TextColor3 = entry.Color
-				end
-			else
-				tileStroke.Color = t.Line
-				tileStroke.Transparency = 0
-				if icoFrame then
-					icoFrame.ImageColor3 = t.SubText
+		local function resolveSubTone(subStr, t)
+			if type(subStr) == "string" then
+				if string.sub(subStr, 1, 1) == "+" then
+					return t.Success
+				elseif string.sub(subStr, 1, 1) == "-" and string.match(subStr, "^%-%d") then
+					return t.Danger
 				end
 			end
+			return nil
 		end
+
+		local function paintTile(t, animate)
+			t = t or Creator.GetTheme()
+			local targetBg = entry._Hovering and t.Hover or t.Raised
+			local targetRim = entry._Hovering and t.Strong or t.Line
+
+			if animate and not Creator.IsReducedMotion() then
+				Motion.spring(tile, { BackgroundColor3 = targetBg }, 8, 1)
+				Motion.spring(tileStroke, { Color = targetRim, Transparency = 0 }, 8, 1)
+			else
+				Motion.set(tile, { BackgroundColor3 = targetBg })
+				Motion.set(tileStroke, { Color = targetRim, Transparency = 0 })
+			end
+
+			if icoFrame then
+				local icoCol = entry.Color and readableTint(entry.Color, targetBg, t.Dark) or t.SubText
+				if animate and not Creator.IsReducedMotion() then
+					Motion.spring(icoFrame, { ImageColor3 = icoCol }, 7.5, 1)
+				else
+					icoFrame.ImageColor3 = icoCol
+				end
+			end
+
+			local subTone = resolveSubTone(entry.Sub, t)
+			local subLbl = subRoller.Label and subRoller.Label()
+			if subLbl and subLbl.Parent then
+				subLbl.TextColor3 = subTone or t.SubText
+			end
+
+			if itemCfg.ColorValue == true and entry.Color then
+				valueRoller.SetColor(readableTint(entry.Color, targetBg, t.Dark))
+			end
+		end
+
 		entry._Paint = paintTile
-		Creator.Watch(tile, paintTile)
+		Creator.Watch(tile, function(t)
+			paintTile(t, false)
+		end)
+
+		tile.MouseEnter:Connect(function()
+			if Creator.CanHover() then
+				entry._Hovering = true
+				paintTile(nil, true)
+			end
+		end)
+		tile.MouseLeave:Connect(function()
+			if entry._Hovering then
+				entry._Hovering = false
+				paintTile(nil, true)
+			end
+		end)
+
+		if hasSub then
+			local t = Creator.GetTheme()
+			local subTone = resolveSubTone(itemCfg.Sub, t)
+			if subTone then
+				subRoller.Set(tostring(itemCfg.Sub), subTone, 1, true)
+			end
+		end
 
 		StatRow.Items[i] = entry
 		StatRow.ById[id] = entry
 	end
 
-	function StatRow:Set(idOrIndex, value, sub, color)
+	function StatRow:Set(idOrIndex, value, sub, color, direction, instant)
 		local entry = StatRow.ById[idOrIndex] or StatRow.Items[idOrIndex]
 		if not entry then
 			return
 		end
 		if value ~= nil then
 			entry.Value = value
-			entry.ValueLabel.Text = tostring(value)
+			entry.ValueRoller.Set(tostring(value), nil, direction, instant)
 		end
 		if sub ~= nil then
 			entry.Sub = sub
 			local str = tostring(sub)
-			entry.SubLabel.Text = str
-			entry.SubLabel.Visible = str ~= ""
+			entry.SubRoller.Root.Visible = str ~= ""
+			if str ~= "" then
+				local t = Creator.GetTheme()
+				local subTone = nil
+				if string.sub(str, 1, 1) == "+" then
+					subTone = t.Success
+				elseif string.sub(str, 1, 1) == "-" and string.match(str, "^%-%d") then
+					subTone = t.Danger
+				end
+				entry.SubRoller.Set(str, subTone, direction or 1, instant)
+			end
 		end
 		if color ~= nil then
 			entry.Color = Creator.ResolveColor(color)
-			entry._Paint()
+			entry._Paint(nil, true)
+		elseif sub ~= nil then
+			entry._Paint(nil, true)
 		end
 	end
 
@@ -15500,7 +16525,7 @@ function Element:New(Idx, Config)
 		end
 		for k, v in next, map do
 			if type(v) == "table" then
-				StatRow:Set(k, v.Value, v.Sub, v.Color)
+				StatRow:Set(k, v.Value, v.Sub, v.Color, v.Direction, v.Instant)
 			else
 				StatRow:Set(k, v)
 			end
@@ -17361,7 +18386,7 @@ local function makeTheme(spec)
 	local strong = spec.strong
 	local text = spec.text
 	local muted = spec.muted
-	local faint = spec.faint or muted:Lerp(canvas, 0.22)
+	local faint = spec.faint or muted:Lerp(canvas, 0.16)
 	local accent = spec.accent
 
 	local accentInk = contrastInk(accent)
@@ -17473,8 +18498,8 @@ local RAW_THEMES = {
 		line = hex("#3A3840"),
 		strong = hex("#524F5A"),
 		text = hex("#F3F1EE"),
-		muted = hex("#B2AFB8"),
-		faint = hex("#96939D"),
+		muted = hex("#B9B6BF"),
+		faint = hex("#A29FA9"),
 		accent = hex("#F5CD30"),
 	},
 	{
@@ -17489,8 +18514,8 @@ local RAW_THEMES = {
 		line = hex("#31353D"),
 		strong = hex("#4A505C"),
 		text = hex("#F0F1F4"),
-		muted = hex("#A9AEB8"),
-		faint = hex("#8A909B"),
+		muted = hex("#B1B6C0"),
+		faint = hex("#969CA8"),
 		accent = hex("#68B0FA"),
 	},
 	{

@@ -75,11 +75,11 @@ function Element:New(Idx, Config)
 		ZIndex = 9,
 	})
 
-	-- Floating grab readout bubble (Script Creator signature detail!)
+	-- Floating grab readout bubble (BuilderSans SemiBold matching the UI language!)
 	local BubbleLabel = New("TextLabel", {
-		FontFace = Creator.MonoFont,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = "",
-		TextSize = 12,
+		TextSize = 14,
 		TextTransparency = 1,
 		Size = UDim2.new(),
 		AutomaticSize = Enum.AutomaticSize.XY,
@@ -191,21 +191,21 @@ function Element:New(Idx, Config)
 		ThemeTag = not SectionAccent and { BackgroundColor3 = "Accent" } or nil,
 	}, { Creator.Round() })
 
-	-- Monospace editable readout pill (tabular digits never jitter horizontally while dragging!)
+	-- Editable readout pill (crisp BuilderSans SemiBold 14px matching the rest of Pluent)
 	local SliderDisplay = New("TextBox", {
 		Name = "ValueDisplay",
-		FontFace = Creator.MonoFont,
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = "0",
-		TextSize = 12,
+		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromOffset(52, 22),
+		Size = UDim2.fromOffset(58, 26),
 		Position = UDim2.new(0, -10, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		ClearTextOnFocus = false,
 		ZIndex = 6,
 		ThemeTag = { TextColor3 = "Text", BackgroundColor3 = "Recessed" },
 	}, {
-		Creator.Corner(6),
+		Creator.Corner(7),
 		Creator.Stroke("Line", 0, 1, "inner"),
 	})
 
@@ -294,7 +294,7 @@ function Element:New(Idx, Config)
 		if on then
 			Creator.Paint(SliderDisplay, "TextColor3", "Text", 8)
 		else
-			Creator.Paint(SliderDisplay, "TextColor3", "SubText", 6)
+			Creator.Paint(SliderDisplay, "TextColor3", "Text", 6)
 		end
 	end
 

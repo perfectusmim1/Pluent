@@ -1,5 +1,5 @@
--- Tactile spring-animated ProgressBar element (`AddProgressBar`) with tabular RobotoMono
--- readout pill, smooth analytical spring fill, semantic/section tint, and live `:SetValue`/`:SetProgress`.
+-- Tactile spring-animated ProgressBar element (`AddProgressBar`, v2) with smoothly width-animated
+-- readout pill, rolling tabular RobotoMono digits, semantic/section tint, and live updates.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -36,66 +36,112 @@ function Element:New(Idx, Config)
 
 	local TitleLabel = New("TextLabel", {
 		Name = "_ElementTitle",
-		FontFace = Creator.Font(Enum.FontWeight.Medium),
+		FontFace = Creator.Font(Enum.FontWeight.SemiBold),
 		Text = tostring(Config.Title or ""),
 		RichText = true,
 		TextSize = 15,
 		TextTruncate = Creator.TruncateMode,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Size = UDim2.new(1, -96, 0, 19),
+		TextYAlignment = Enum.TextYAlignment.Center,
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		Size = UDim2.new(1, -76, 0, 20),
 		BackgroundTransparency = 1,
 		ZIndex = 4,
 		ThemeTag = { TextColor3 = "Text" },
 	})
 
-	local ReadoutLabel = New("TextLabel", {
-		Name = "ReadoutText",
-		FontFace = Creator.MonoFont,
+	local readoutFont = Creator.Font(Enum.FontWeight.SemiBold)
+
+	-- Invisible fixed-width measure label reads exact TextBounds.X reliably (no AutomaticSize lag!)
+	-- so ReadoutPill glides smoothly wider/narrower to the left via analytical spring.
+	local MeasureLabel = New("TextLabel", {
+		Name = "_ReadoutMeasure",
+		FontFace = readoutFont,
 		Text = "0%",
-		TextSize = 12,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.new(),
-		AutomaticSize = Enum.AutomaticSize.XY,
+		TextSize = 14,
+		TextWrapped = false,
+		TextTransparency = 1,
+		Size = UDim2.fromOffset(300, 22),
 		BackgroundTransparency = 1,
+		ZIndex = 1,
+	})
+
+	local ReadoutRoller = Creator.NumberRoller({
+		Name = "ReadoutRoller",
+		Text = "0%",
+		TextSize = 14,
+		Height = 22,
+		FontFace = readoutFont,
+		Align = Enum.TextXAlignment.Center,
+		ColorRole = "Text",
+		AutoWidth = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, -6, 0, 22),
 		ZIndex = 5,
-		ThemeTag = { TextColor3 = "Text" },
 	})
 
 	local ReadoutPill = New("Frame", {
 		Name = "ReadoutPill",
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.new(1, 0, 0.5, 0),
-		Size = UDim2.fromOffset(0, 22),
-		AutomaticSize = Enum.AutomaticSize.X,
+		Size = UDim2.fromOffset(46, 26),
+		ClipsDescendants = true,
 		ZIndex = 4,
 		ThemeTag = { BackgroundColor3 = "Recessed" },
 	}, {
-		Creator.Corner(6),
+		Creator.Corner(7),
 		Creator.Stroke("Line", 0, 1, "inner"),
-		Creator.Pad(0, 8, 0, 8),
-		Creator.List("x", 0, Enum.VerticalAlignment.Center, Enum.HorizontalAlignment.Center),
-		ReadoutLabel,
+		ReadoutRoller.Root,
 	})
 
 	local HeaderRow = New("Frame", {
 		Name = "Header",
-		Size = UDim2.new(1, 0, 0, 22),
+		Size = UDim2.new(1, 0, 0, 26),
 		BackgroundTransparency = 1,
 		LayoutOrder = 1,
 		ZIndex = 4,
 	}, {
+		MeasureLabel,
 		TitleLabel,
 		ReadoutPill,
 	})
 
-	local function fitHeader()
-		local rw = math.ceil(ReadoutPill.AbsoluteSize.X / math.max(Creator.Scale, 0.25))
-		if rw > 0 then
-			TitleLabel.Size = UDim2.new(1, -(rw + 12), 0, 19)
+	local pillWidthReady = false
+	local pendingInstantWidth = true
+	local lastTargetPillW = 46
+
+	local function syncPillWidth(instant)
+		local tb = MeasureLabel.TextBounds.X
+		local scale = math.max(Creator.Scale, 0.25)
+		local rawW = tb > 0 and (tb / scale) or (#tostring(MeasureLabel.Text or "") * 8.2)
+		if rawW <= 0 then
+			return
+		end
+		local targetW = math.max(44, math.ceil(rawW) + 20)
+		local snap = instant == true or (not pillWidthReady) or Creator.IsReducedMotion()
+		pillWidthReady = true
+		if targetW == lastTargetPillW and not snap then
+			return
+		end
+		lastTargetPillW = targetW
+		TitleLabel.Size = UDim2.new(1, -(targetW + 14), 0, 20)
+		if snap then
+			Motion.set(ReadoutPill, { Size = UDim2.fromOffset(targetW, 26) })
+		else
+			Motion.spring(ReadoutPill, { Size = UDim2.fromOffset(targetW, 26) }, 4.2, 1.0)
 		end
 	end
-	ReadoutPill:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitHeader)
-	task.defer(fitHeader)
+
+	MeasureLabel:GetPropertyChangedSignal("TextBounds"):Connect(function()
+		syncPillWidth(pendingInstantWidth)
+		pendingInstantWidth = false
+	end)
+	task.defer(function()
+		syncPillWidth(true)
+		pendingInstantWidth = false
+	end)
 	Creator.OverflowHint(HeaderRow, TitleLabel)
 
 	local HasDesc = (Config.Description ~= nil and Config.Description ~= "")
@@ -104,8 +150,8 @@ function Element:New(Idx, Config)
 		FontFace = Creator.Font(Enum.FontWeight.Regular),
 		Text = HasDesc and tostring(Config.Description) or "",
 		RichText = true,
-		TextSize = 13,
-		LineHeight = 1.15,
+		TextSize = 14,
+		LineHeight = 1.18,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 0),
@@ -129,14 +175,14 @@ function Element:New(Idx, Config)
 
 	local Track = New("Frame", {
 		Name = "Track",
-		Size = UDim2.new(1, 0, 0, 7),
+		Size = UDim2.new(1, 0, 0, 8),
 		ClipsDescendants = true,
 		LayoutOrder = 3,
 		ZIndex = 4,
 		ThemeTag = { BackgroundColor3 = "Recessed" },
 	}, {
 		Creator.Round(),
-		Creator.Stroke("Line", 0.2, 1, "inner"),
+		Creator.Stroke("Line", 0.15, 1, "inner"),
 		Fill,
 	})
 
@@ -189,12 +235,6 @@ function Element:New(Idx, Config)
 		Creator.ApplyCustomColor(DescLabel, "TextColor3", Config.DescriptionColor, "SubText")
 	end
 
-	local function syncHeaderWidth()
-		local rw = math.ceil(ReadoutPill.AbsoluteSize.X / math.max(Creator.Scale, 0.25))
-		TitleLabel.Size = UDim2.new(1, -(math.max(rw, 44) + 14), 0, 19)
-	end
-	ReadoutPill:GetPropertyChangedSignal("AbsoluteSize"):Connect(syncHeaderWidth)
-
 	local function formatReadout(val, maxVal, pct)
 		if FormatFn then
 			local ok, str = pcall(FormatFn, val, maxVal, pct)
@@ -218,7 +258,17 @@ function Element:New(Idx, Config)
 		end
 		Bar.Value = math.clamp(tonumber(value) or 0, 0, Bar.Max)
 		local pct = math.clamp(Bar.Value / Bar.Max, 0, 1)
-		ReadoutLabel.Text = formatReadout(Bar.Value, Bar.Max, pct)
+		local nextStr = formatReadout(Bar.Value, Bar.Max, pct)
+		pendingInstantWidth = (instant == true)
+		MeasureLabel.Text = nextStr
+		-- Defer 1 tick if TextBounds hasn't refreshed yet so we measure the NEW text, not the old one
+		task.defer(function()
+			if MeasureLabel and MeasureLabel.Parent then
+				syncPillWidth(pendingInstantWidth)
+				pendingInstantWidth = false
+			end
+		end)
+		ReadoutRoller.Set(nextStr, nil, nil, instant)
 		if instant or Creator.IsReducedMotion() then
 			Motion.set(Fill, { Size = UDim2.fromScale(pct, 1) })
 		else
@@ -263,7 +313,6 @@ function Element:New(Idx, Config)
 	Bar.Frame = RootFrame
 	Creator.AttachOrderMethods(Bar, RootFrame)
 	Bar:SetValue(Bar.Value, Bar.Max, true)
-	task.defer(syncHeaderWidth)
 
 	if Idx and self.Library and self.Library.Options then
 		self.Library.Options[Idx] = Bar

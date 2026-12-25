@@ -374,6 +374,7 @@ function Element:New(Idx, Config)
 		OnAction = Config.OnAction,
 		MatchFilter = Config.MatchFilter,
 		ShowMediaWell = Config.ShowMediaWell,
+		ShowSelectedCheck = Config.ShowSelectedCheck,
 	}
 
 	local GridConns = {}
@@ -689,7 +690,7 @@ function Element:New(Idx, Config)
 			local PillLabel = New("TextLabel", {
 				Text = fLabel,
 				FontFace = Creator.Font(Enum.FontWeight.Medium),
-				TextSize = 12,
+				TextSize = 13,
 				BackgroundTransparency = 1,
 				Size = UDim2.fromScale(0, 1),
 				AutomaticSize = Enum.AutomaticSize.X,
@@ -1052,8 +1053,12 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		-- Deepened jewel checkmark badge with PURE WHITE checkmark (never ugly black ink!) + bouncy spring pop!
+		-- Deepened jewel checkmark badge (hidden by default on compact text-only cards to avoid clutter;
+		-- controllable via Grid config `ShowSelectedCheck = true | false`).
 		if card._SelectedBadge then
+			local hasMediaNow = (card._HasMedia ~= nil) and card._HasMedia or (Grid.ShowMediaWell ~= false)
+			local allowCheck = (Grid.ShowSelectedCheck == true) or (Grid.ShowSelectedCheck == nil and hasMediaNow)
+			local shouldShowCheck = allowCheck and card.Selected
 			local accent = card.Color or SectionAccent or Creator.GetThemeProperty("Accent")
 			local jewelFill = Creator.SolidTone(accent, false)
 			card._SelectedBadge.BackgroundColor3 = jewelFill
@@ -1063,7 +1068,7 @@ function Element:New(Idx, Config)
 			if card._SelectedCheckIcon then
 				ApplyIconSmall(card._SelectedCheckIcon, "check", Color3.new(1, 1, 1))
 			end
-			if card.Selected then
+			if shouldShowCheck then
 				if animate and not card._SelectedBadge.Visible and not Creator.IsReducedMotion() then
 					card._SelectedBadge.Size = UDim2.fromOffset(0, 0)
 					card._SelectedBadge.Visible = true
@@ -1075,7 +1080,7 @@ function Element:New(Idx, Config)
 			else
 				if animate and card._SelectedBadge.Visible and not Creator.IsReducedMotion() then
 					Motion.spring(card._SelectedBadge, { Size = UDim2.fromOffset(0, 0) }, 10, 1, function()
-						if not card.Selected and card._SelectedBadge and card._SelectedBadge.Parent then
+						if (not card.Selected or not allowCheck) and card._SelectedBadge and card._SelectedBadge.Parent then
 							card._SelectedBadge.Visible = false
 						end
 					end)
@@ -1091,6 +1096,7 @@ function Element:New(Idx, Config)
 		if card._Destroyed or not card.Frame then
 			return
 		end
+		card._HasMedia = hasMedia == true
 		if hasMedia and isCompactIconGrid then
 			-- Clean structured icon card: 40x40 framed medallion top-left, chips top-right, crisp text below
 			card._MediaWell.Visible = true
@@ -1162,6 +1168,9 @@ function Element:New(Idx, Config)
 			if card._SelectedBadge then
 				card._SelectedBadge.AnchorPoint = Vector2.new(0.5, 0.5)
 				card._SelectedBadge.Position = UDim2.new(1, -14, 1, -14)
+				if Grid.ShowSelectedCheck ~= true then
+					card._SelectedBadge.Visible = false
+				end
 			end
 			card._TextHolder.Position = UDim2.fromOffset(12, 10)
 			card._TextHolder.Size = UDim2.new(1, -24, 1, -20)
@@ -1596,11 +1605,10 @@ function Element:New(Idx, Config)
 		Library.DialogOpen = true
 
 		local function ApplySheetShellTheme()
-			local isLight = Creator.IsLightTheme()
 			local dialogBg = Creator.GetThemeProperty("Elevated") or Creator.GetThemeProperty("Dialog") or Color3.fromRGB(32, 32, 36)
-			local borderCol = Creator.GetThemeProperty("Line") or Color3.fromRGB(66, 66, 80)
+			local baseLine = Creator.GetThemeProperty("Line") or Color3.fromRGB(66, 66, 80)
 			SheetRoot.BackgroundColor3 = dialogBg
-			SheetStroke.Color = card.Color and Creator.MixColor(borderCol, card.Color, isLight and 0.35 or 0.42) or borderCol
+			SheetStroke.Color = baseLine
 			SheetStroke.Transparency = 0
 		end
 		table.insert(ThemeUpdaters, ApplySheetShellTheme)
@@ -1749,7 +1757,7 @@ function Element:New(Idx, Config)
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 1,
 					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-					TextSize = 10,
+					TextSize = 11,
 					TextYAlignment = Enum.TextYAlignment.Center,
 					TextTruncate = Creator.TruncateMode,
 					Text = card.Badge.Text,
@@ -1759,7 +1767,7 @@ function Element:New(Idx, Config)
 				badgeFrameRef = New("Frame", {
 					AnchorPoint = Vector2.new(0, 0.5),
 					Position = UDim2.new(0, 0, 0.5, 0),
-					Size = UDim2.fromOffset(0, 19),
+					Size = UDim2.fromOffset(0, 21),
 					AutomaticSize = Enum.AutomaticSize.X,
 					BackgroundTransparency = 0,
 					ZIndex = 54,
@@ -1768,8 +1776,8 @@ function Element:New(Idx, Config)
 					New("UICorner", { CornerRadius = UDim.new(0, 6) }),
 					bStroke,
 					New("UIPadding", {
-						PaddingLeft = UDim.new(0, 6),
-						PaddingRight = UDim.new(0, 7),
+						PaddingLeft = UDim.new(0, 7),
+						PaddingRight = UDim.new(0, 8),
 					}),
 					New("UIListLayout", {
 						FillDirection = Enum.FillDirection.Horizontal,
@@ -1777,7 +1785,7 @@ function Element:New(Idx, Config)
 						SortOrder = Enum.SortOrder.LayoutOrder,
 						Padding = UDim.new(0, 4),
 					}),
-					New("UISizeConstraint", { MaxSize = Vector2.new(124, 19) }),
+					New("UISizeConstraint", { MaxSize = Vector2.new(130, 21) }),
 					bDot,
 					bLbl,
 				})
@@ -1796,7 +1804,7 @@ function Element:New(Idx, Config)
 					Position = UDim2.fromOffset(0, 0),
 					BackgroundTransparency = 1,
 					FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-					TextSize = 12,
+					TextSize = 13,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextYAlignment = Enum.TextYAlignment.Center,
 					TextTruncate = Creator.TruncateMode,
@@ -1848,12 +1856,12 @@ function Element:New(Idx, Config)
 			end)
 		end
 
-		-- Optional Meta tiles
+		-- Optional Meta tiles (refined elevated look with crisp 12px/15px hierarchy)
 		if type(card.Meta) == "table" and #card.Meta > 0 then
 			local metaCols = (#card.Meta == 1) and 1 or (#card.Meta == 3 and 3 or 2)
-			local metaGap = 6
+			local metaGap = 7
 			local tileW = math.floor((innerW - (metaCols - 1) * metaGap) / metaCols)
-			local tileH = 42
+			local tileH = 48
 			local rows = math.ceil(#card.Meta / metaCols)
 
 			local MetaGrid = New("Frame", {
@@ -1885,25 +1893,25 @@ function Element:New(Idx, Config)
 					New("UICorner", { CornerRadius = UDim.new(0, 9) }),
 					tileStroke,
 					New("UIPadding", {
-						PaddingLeft = UDim.new(0, 10),
-						PaddingRight = UDim.new(0, 10),
-						PaddingTop = UDim.new(0, 5),
-						PaddingBottom = UDim.new(0, 5),
+						PaddingLeft = UDim.new(0, 11),
+						PaddingRight = UDim.new(0, 11),
+						PaddingTop = UDim.new(0, 6),
+						PaddingBottom = UDim.new(0, 6),
 					}),
 					New("UIListLayout", {
 						FillDirection = Enum.FillDirection.Vertical,
 						VerticalAlignment = Enum.VerticalAlignment.Center,
-						Padding = UDim.new(0, 1),
+						Padding = UDim.new(0, 2),
 					}),
 				})
 
 				local mLabelObj = nil
 				if mLabel ~= "" then
 					mLabelObj = New("TextLabel", {
-						Size = UDim2.new(1, 0, 0, 12),
+						Size = UDim2.new(1, 0, 0, 14),
 						BackgroundTransparency = 1,
 						FontFace = Creator.Font(Enum.FontWeight.Medium),
-						TextSize = 11,
+						TextSize = 12,
 						TextXAlignment = Enum.TextXAlignment.Left,
 						TextTruncate = Creator.TruncateMode,
 						Text = mLabel,
@@ -1912,10 +1920,10 @@ function Element:New(Idx, Config)
 					})
 				end
 				local mValObj = New("TextLabel", {
-					Size = UDim2.new(1, 0, 0, 16),
+					Size = UDim2.new(1, 0, 0, 18),
 					BackgroundTransparency = 1,
 					FontFace = Creator.Font(Enum.FontWeight.Bold),
-					TextSize = 13,
+					TextSize = 15,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Creator.TruncateMode,
 					Text = mVal,
@@ -1923,7 +1931,7 @@ function Element:New(Idx, Config)
 					Parent = tile,
 				})
 				table.insert(ThemeUpdaters, function()
-					tile.BackgroundColor3 = Creator.GetThemeProperty("Recessed")
+					tile.BackgroundColor3 = Creator.GetThemeProperty("Panel")
 					tile.BackgroundTransparency = 0
 					tileStroke.Color = Creator.GetThemeProperty("Line")
 					if mLabelObj then
@@ -1934,13 +1942,12 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		-- Action buttons stack (tactile Sheen + 3px physical brick depth on solid CTAs + pure WHITE text!)
+		-- Action buttons stack (cohesive sculpted rows, clean tinted icon cues, zero muddy tints!)
 		local actionGap = 7
 		local rawActionsH = 0
 		for i, act in ipairs(actions) do
 			local hasDesc = act.Description ~= nil and act.Description ~= ""
-			local isSolidRow = act.Solid == true and (Creator.ResolveColor(act.Color) ~= nil or act.Variant ~= nil)
-			rawActionsH = rawActionsH + (hasDesc and 50 or 40) + (isSolidRow and 3 or 0)
+			rawActionsH = rawActionsH + (hasDesc and 52 or 42)
 			if i > 1 then
 				rawActionsH = rawActionsH + actionGap
 			end
@@ -2007,7 +2014,6 @@ function Element:New(Idx, Config)
 			local actType = act.Type == "Toggle" and "Toggle" or "Button"
 			local actDisabled = act.Disabled == true
 			local hasDesc = act.Description ~= nil and act.Description ~= ""
-			local rowH = hasDesc and 48 or 38
 			local variant = act.Variant
 			local semanticKey = nil
 			if variant == "Primary" or variant == "Accent" then
@@ -2021,9 +2027,9 @@ function Element:New(Idx, Config)
 			end
 			local customCol = Creator.ResolveColor(act.Color)
 			local isSolid = act.Solid == true and (customCol ~= nil or semanticKey ~= nil)
-			local depth = isSolid and 3 or 0
-			local rowH = (hasDesc and 50 or 40) + depth
-			local emphasisTinted = (semanticKey == "Danger" or semanticKey == "Warning" or semanticKey == "Accent") or (customCol ~= nil and actType == "Button")
+			local rowH = hasDesc and 52 or 42
+			-- Only apply subtle danger tint on destructive button rows; keep Toggle & Accent rows clean on $Raised!
+			local emphasisTinted = (actType == "Button" and semanticKey == "Danger")
 
 			local ActBtn = New("TextButton", {
 				Size = UDim2.new(1, 0, 0, rowH),
@@ -2036,28 +2042,16 @@ function Element:New(Idx, Config)
 			})
 
 			local ActLedge = nil
-			if isSolid then
-				ActLedge = New("Frame", {
-					Name = "BrickSide",
-					Position = UDim2.fromOffset(0, depth),
-					Size = UDim2.new(1, 0, 1, -depth),
-					ZIndex = 53,
-					Parent = ActBtn,
-				}, {
-					New("UICorner", { CornerRadius = UDim.new(0, 10) }),
-				})
-			end
-
 			local ActStroke = (not isSolid) and Creator.Stroke("Line", 0, 1, "inner") or nil
 			local ActFace = New("Frame", {
 				Name = "Face",
 				Position = UDim2.new(),
-				Size = UDim2.new(1, 0, 1, -depth),
+				Size = UDim2.fromScale(1, 1),
 				BackgroundTransparency = actDisabled and 0.45 or 0,
 				ZIndex = 54,
 				Parent = ActBtn,
 			}, {
-				New("UICorner", { CornerRadius = UDim.new(0, 10) }),
+				New("UICorner", { CornerRadius = UDim.new(0, 9) }),
 			})
 			if ActStroke then
 				ActStroke.Parent = ActFace
@@ -2069,15 +2063,13 @@ function Element:New(Idx, Config)
 				local hover = t.Hover
 				local surfCol = customCol or (semanticKey and t[semanticKey]) or nil
 				if isSolid and surfCol then
-					local fill, ink = Creator.SolidTone(surfCol, false)
-					local high = fill:Lerp(Color3.new(1, 1, 1), 0.28)
-					local deep = fill:Lerp(Color3.new(0, 0, 0), 0.42)
-					local subInk = Color3.new(1, 1, 1):Lerp(fill, 0.20)
-					return fill, high, deep, ink, subInk, ink, fill
+					local fill, ink = Creator.SolidTone(surfCol, semanticKey == "Accent" and customCol == nil)
+					local high = fill:Lerp(Color3.new(1, 1, 1), 0.14)
+					local subInk = ink:Lerp(fill, 0.22)
+					return fill, high, nil, ink, subInk, ink, fill
 				elseif surfCol and emphasisTinted then
-					local rest = Creator.MixColor(raised, surfCol, t.Dark and 0.14 or 0.12)
-					local high = Creator.MixColor(hover, surfCol, t.Dark and 0.24 or 0.20)
-					return rest, high, nil, t.Text, t.SubText, GetReadableTextColor(surfCol), surfCol
+					local dangerInk = GetReadableTextColor(surfCol)
+					return raised, hover, nil, dangerInk, t.SubText, dangerInk, surfCol
 				else
 					local iconTint = surfCol and GetReadableTextColor(surfCol) or t.SubText
 					return raised, hover, nil, t.Text, t.SubText, iconTint, surfCol
@@ -2143,10 +2135,10 @@ function Element:New(Idx, Config)
 			local actDescLbl = nil
 			if hasDesc then
 				actDescLbl = New("TextLabel", {
-					Size = UDim2.new(1, 0, 0, 14),
+					Size = UDim2.new(1, 0, 0, 16),
 					BackgroundTransparency = 1,
-					FontFace = Creator.Font(Enum.FontWeight.Medium),
-					TextSize = 12,
+					FontFace = Creator.Font(Enum.FontWeight.Regular),
+					TextSize = 13,
 					TextXAlignment = Enum.TextXAlignment.Left,
 					TextTruncate = Creator.TruncateMode,
 					Text = tostring(act.Description),
@@ -2299,7 +2291,8 @@ function Element:New(Idx, Config)
 						ActLedge.BackgroundColor3 = deep
 					end
 					if ActStroke then
-						ActStroke.Color = hovering and Creator.GetThemeProperty("Strong") or Creator.GetThemeProperty("Line")
+						ActStroke.Color = hovering and ((emphasisTinted and surfCol) or Creator.GetThemeProperty("Strong")) or Creator.GetThemeProperty("Line")
+						ActStroke.Transparency = 0
 					end
 					actTitleLbl.TextColor3 = Creator.ResolveColor(act.TitleColor) or tCol
 					if actDescLbl then actDescLbl.TextColor3 = dCol end
@@ -2571,7 +2564,7 @@ function Element:New(Idx, Config)
 			TextTruncate = Creator.TruncateMode,
 			BackgroundTransparency = 1,
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-			TextSize = 10,
+			TextSize = 11,
 			Text = "",
 			LayoutOrder = 2,
 			ZIndex = 7,
@@ -2680,10 +2673,10 @@ function Element:New(Idx, Config)
 
 		local SubLabel = New("TextLabel", {
 			Name = "CardSubtitle",
-			Size = UDim2.new(1, 0, 0, 15),
+			Size = UDim2.new(1, 0, 0, 16),
 			BackgroundTransparency = 1,
 			FontFace = Creator.Font(Enum.FontWeight.Medium),
-			TextSize = 12,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Creator.TruncateMode,
 			LayoutOrder = 2,

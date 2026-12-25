@@ -176,7 +176,7 @@ return function(Config)
 		RichText = true,
 		Text = Config.SubTitle or "",
 		FontFace = Creator.Font(Enum.FontWeight.Medium),
-		TextSize = 12,
+		TextSize = 13,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Center,
 		Size = UDim2.new(),
@@ -185,10 +185,10 @@ return function(Config)
 		Visible = (Config.SubTitle ~= nil and Config.SubTitle ~= ""),
 		LayoutOrder = 2,
 		ZIndex = 4,
-		ThemeTag = { TextColor3 = "Faint" },
+		ThemeTag = { TextColor3 = "SubText" },
 	})
 	if Config.SubTitleColor then
-		Creator.ApplyCustomColor(TitleBar.SubTitleLabel, "TextColor3", Config.SubTitleColor, "Faint")
+		Creator.ApplyCustomColor(TitleBar.SubTitleLabel, "TextColor3", Config.SubTitleColor, "SubText")
 	end
 
 	TitleBar.TagsFrame = New("Frame", {
@@ -620,8 +620,8 @@ return function(Config)
 
 		local TagText = New("TextLabel", {
 			Text = TagConfig.Title or "",
-			FontFace = Creator.Font(Enum.FontWeight.Medium),
-			TextSize = 12,
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 13,
 			TextColor3 = LabelColor or Color3.new(1, 1, 1),
 			ThemeTag = LabelThemeTag,
 			BackgroundTransparency = 1,

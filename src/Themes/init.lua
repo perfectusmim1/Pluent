@@ -95,7 +95,7 @@ local function makeTheme(spec)
 	local strong = spec.strong
 	local text = spec.text
 	local muted = spec.muted
-	local faint = spec.faint or muted:Lerp(canvas, 0.22)
+	local faint = spec.faint or muted:Lerp(canvas, 0.16)
 	local accent = spec.accent
 
 	local accentInk = contrastInk(accent)
@@ -207,8 +207,8 @@ local RAW_THEMES = {
 		line = hex("#3A3840"),
 		strong = hex("#524F5A"),
 		text = hex("#F3F1EE"),
-		muted = hex("#B2AFB8"),
-		faint = hex("#96939D"),
+		muted = hex("#B9B6BF"),
+		faint = hex("#A29FA9"),
 		accent = hex("#F5CD30"),
 	},
 	{
@@ -223,8 +223,8 @@ local RAW_THEMES = {
 		line = hex("#31353D"),
 		strong = hex("#4A505C"),
 		text = hex("#F0F1F4"),
-		muted = hex("#A9AEB8"),
-		faint = hex("#8A909B"),
+		muted = hex("#B1B6C0"),
+		faint = hex("#969CA8"),
 		accent = hex("#68B0FA"),
 	},
 	{

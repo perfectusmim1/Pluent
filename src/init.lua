@@ -69,7 +69,7 @@ Overlay.Mount(Stage)
 NotificationModule:Init(Stage)
 
 local Library = {
-	Version = "1.0.0",
+	Version = "2.0.0",
 
 	OpenFrames = {},
 	Options = {},
@@ -258,35 +258,55 @@ function Library:AuditTheme()
 	return Themes.Audit()
 end
 
-function Library:Destroy()
+function Library:Destroy(Instant)
 	if Library.Unloaded then
 		return
 	end
 	Library.Unloaded = true
-	Overlay.DismissAll()
-	NotificationModule:ClearAll()
-	if Library.Window then
-		if Library.UseAcrylic and Library.Window.AcrylicPaint and Library.Window.AcrylicPaint.Model then
-			pcall(function()
-				Library.Window.AcrylicPaint.Model:Destroy()
-			end)
-		end
-		if Library.Window.MinimizeGui then
-			pcall(function()
-				Library.Window.MinimizeGui:Destroy()
-			end)
-		end
-		Library.Window = nil
-	end
-	Creator.Disconnect()
-	if GUI and GUI.Parent then
-		pcall(function()
-			GUI:Destroy()
-		end)
-	end
 	if getgenv and getgenv().Pluent_Cleanup == Library._CleanupHook then
 		getgenv().Pluent_Cleanup = nil
 	end
+
+	local win = Library.Window
+	Library.Window = nil
+
+	local function finalize()
+		Overlay.DismissAll()
+		NotificationModule:ClearAll()
+		if win then
+			if Library.UseAcrylic and win.AcrylicPaint and win.AcrylicPaint.Model then
+				pcall(function()
+					win.AcrylicPaint.Model:Destroy()
+				end)
+			end
+			if win.MinimizeGui then
+				pcall(function()
+					win.MinimizeGui:Destroy()
+				end)
+			end
+		end
+		Creator.Disconnect()
+		if GUI and GUI.Parent then
+			pcall(function()
+				GUI:Destroy()
+			end)
+		end
+	end
+
+	if Instant == true or Creator.IsReducedMotion() or not win or not win.PlayUnload then
+		finalize()
+		return
+	end
+
+	-- Dismiss overlays & glide toasts out cleanly alongside the window's smooth exit animation
+	Overlay.DismissAll()
+	for i = #NotificationModule.Toasts, 1, -1 do
+		local t = NotificationModule.Toasts[i]
+		if t and t.Close then
+			pcall(t.Close, t)
+		end
+	end
+	win:PlayUnload(finalize)
 end
 
 function Library:ToggleAcrylic(Value)
@@ -323,7 +343,7 @@ end
 
 Library._CleanupHook = function()
 	pcall(function()
-		Library:Destroy()
+		Library:Destroy(true)
 	end)
 end
 

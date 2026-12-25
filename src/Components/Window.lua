@@ -291,19 +291,19 @@ return function(Config)
 
 			local kbdBadge = New("TextLabel", {
 				Text = "Ctrl K",
-				FontFace = Creator.MonoFont,
-				TextSize = 10,
+				FontFace = Creator.Mono(Enum.FontWeight.Medium),
+				TextSize = 11,
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.new(1, -7, 0.5, 0),
-				Size = UDim2.fromOffset(0, 18),
+				Size = UDim2.fromOffset(0, 19),
 				AutomaticSize = Enum.AutomaticSize.X,
 				Visible = showKbd,
 				ZIndex = 6,
-				ThemeTag = { TextColor3 = "Faint", BackgroundColor3 = "Panel" },
+				ThemeTag = { TextColor3 = "SubText", BackgroundColor3 = "Panel" },
 			}, {
 				Creator.Corner(5),
 				Creator.Stroke("Line", 0, 1, "inner"),
-				Creator.Pad(0, 5, 0, 5),
+				Creator.Pad(0, 6, 0, 6),
 			})
 
 			SidebarSearchWrap = New("TextButton", {
@@ -917,33 +917,71 @@ return function(Config)
 	local DialogModule = require(Components.Dialog):Init(Window)
 	function Window:Dialog(DialogConfig)
 		DialogConfig = DialogConfig or {}
-		local Dialog = DialogModule:Create()
+		local buttonsCfg = DialogConfig.Buttons or {}
+
+		-- Detect whether this dialog has a Primary CTA so secondary Danger buttons stay soft & balanced
+		local hasPrimary = false
+		local hasDanger = false
+		for idx, cfg in ipairs(buttonsCfg) do
+			local v = cfg.Variant
+			if not v and idx == 1 and #buttonsCfg > 1 then
+				v = "Primary"
+			end
+			if v == "Primary" or v == "Accent" then
+				hasPrimary = true
+			elseif v == "Danger" then
+				hasDanger = true
+			end
+		end
+
+		local inferredTone = DialogConfig.Tone
+		if not inferredTone and not DialogConfig.Icon then
+			if hasDanger and not hasPrimary then
+				inferredTone = "danger"
+			end
+		end
+
+		local Dialog = DialogModule:Create({
+			Icon = DialogConfig.Icon,
+			Tone = inferredTone,
+			Color = DialogConfig.Color,
+			Accent = DialogConfig.Accent,
+		})
 		Dialog.Title.Text = DialogConfig.Title or "Dialog"
 
-		local ContentLabel = New("TextLabel", {
-			FontFace = Creator.Font(Enum.FontWeight.Regular),
-			Text = DialogConfig.Content or "",
-			RichText = true,
-			TextSize = 14,
-			LineHeight = 1.2,
-			TextWrapped = true,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextYAlignment = Enum.TextYAlignment.Top,
-			Size = UDim2.fromScale(1, 0),
-			AutomaticSize = Enum.AutomaticSize.Y,
-			BackgroundTransparency = 1,
-			LayoutOrder = 2,
-			Parent = Dialog.Body,
-			ThemeTag = { TextColor3 = "SubText" },
-		})
-		Dialog.ContentLabel = ContentLabel
+		if DialogConfig.Content and DialogConfig.Content ~= "" then
+			local ContentLabel = New("TextLabel", {
+				FontFace = Creator.Font(Enum.FontWeight.Regular),
+				Text = DialogConfig.Content or "",
+				RichText = true,
+				TextSize = 14,
+				LineHeight = 1.28,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Top,
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				LayoutOrder = 2,
+				ZIndex = 243,
+				Parent = Dialog.Body,
+				ThemeTag = { TextColor3 = "SubText" },
+			})
+			Dialog.ContentLabel = ContentLabel
+		end
 
-		for idx, ButtonCfg in ipairs(DialogConfig.Buttons or {}) do
+		for idx, ButtonCfg in ipairs(buttonsCfg) do
 			local variant = ButtonCfg.Variant
-			if not variant and idx == 1 and #(DialogConfig.Buttons or {}) > 1 then
+			if not variant and idx == 1 and #buttonsCfg > 1 then
 				variant = "Primary"
 			end
-			Dialog:Button(ButtonCfg.Title, ButtonCfg.Callback, variant)
+			local softDanger = (variant == "Danger" and hasPrimary and ButtonCfg.Solid ~= true)
+			Dialog:Button(ButtonCfg.Title, ButtonCfg.Callback, variant, {
+				Icon = ButtonCfg.Icon,
+				Color = ButtonCfg.Color,
+				Solid = ButtonCfg.Solid,
+				Soft = ButtonCfg.Soft == true or softDanger,
+			})
 		end
 
 		Dialog:Open()
@@ -1470,17 +1508,17 @@ return function(Config)
 
 						New("TextLabel", {
 							Text = isPinned and ("★ " .. item.Sub) or item.Sub,
-							FontFace = Creator.Font(Enum.FontWeight.Regular),
-							TextSize = 11,
+							FontFace = Creator.Font(Enum.FontWeight.Medium),
+							TextSize = 12,
 							TextXAlignment = Enum.TextXAlignment.Right,
 							TextTruncate = Creator.TruncateMode,
 							AnchorPoint = Vector2.new(1, 0.5),
 							Position = UDim2.new(1, -(rightUsed + 4), 0.5, 0),
-							Size = UDim2.fromOffset(subW, 16),
+							Size = UDim2.fromOffset(subW, 17),
 							BackgroundTransparency = 1,
 							ZIndex = 236,
 							Parent = rBtn,
-							ThemeTag = { TextColor3 = isPinned and "Warning" or "Faint" },
+							ThemeTag = { TextColor3 = isPinned and "Warning" or "SubText" },
 						})
 
 						rBtn.MouseEnter:Connect(function()
@@ -1550,8 +1588,90 @@ return function(Config)
 		})
 	end
 
-	function Window:Destroy()
-		Library:Destroy()
+	function Window:PlayUnload(onDone)
+		if finishEntrance then
+			finishEntrance(true)
+			finishEntrance = nil
+		end
+		local doneCalled = false
+		local function finish()
+			if doneCalled then
+				return
+			end
+			doneCalled = true
+			if type(onDone) == "function" then
+				pcall(onDone)
+			end
+		end
+
+		if Creator.IsReducedMotion() or not Holder or not Holder.Parent or not Holder.Visible then
+			finish()
+			return
+		end
+
+		-- Stop any active drag/resize/content springs and lock input immediately
+		ModalUnlock.Modal = false
+		local focused = UserInputService:GetFocusedTextBox()
+		if focused then
+			focused:ReleaseFocus()
+		end
+
+		local isDocked = (Window.State == "docked")
+		local activeFace = isDocked and Dock or Content
+		local hiddenFace = isDocked and Content or Dock
+		Motion.unwrap(hiddenFace)
+		hiddenFace.Visible = false
+
+		-- Phase 1 (0–110ms): Fade text & controls cleanly INSIDE the opaque matte Body
+		-- so zero bright text ever lingers as a ghost over the game world!
+		Motion.leave(activeFace, {
+			shift = Vector2.new(0, 10),
+			speed = 11.5,
+			done = function()
+				if activeFace and activeFace.Parent then
+					activeFace.Visible = false
+				end
+			end,
+		})
+
+		-- Phase 2 (55ms+): Smoothly fold the solid matte shell inward (inverse of opening morph)
+		-- while rim & shadow melt away, then fade the empty rounded capsule cleanly to 0.
+		local depthFade = Motion.value(1, function(v)
+			fadeDepth(v)
+		end):tie(Holder)
+
+		task.delay(0.055, function()
+			if doneCalled or not Holder or not Holder.Parent then
+				return
+			end
+			local curPos = Holder.Position
+			local shrinkSize = isDocked and UDim2.fromOffset(36, 36) or UDim2.fromOffset(56, 56)
+			local shrinkRadius = isDocked and 18 or 20
+			depthFade:to(0, 7.5, 1)
+			Motion.spring(Holder, {
+				Size = shrinkSize,
+				Position = UDim2.new(curPos.X.Scale, curPos.X.Offset, curPos.Y.Scale, curPos.Y.Offset + 12),
+			}, 4.8, 1)
+			Motion.spring(BodyCorner, { CornerRadius = UDim.new(0, shrinkRadius) }, 5.5, 1)
+		end)
+
+		task.delay(0.13, function()
+			if doneCalled or not Body or not Body.Parent then
+				return
+			end
+			if activeFace and activeFace.Parent then
+				Motion.unwrap(activeFace)
+				activeFace.Visible = false
+			end
+			Motion.spring(Body, { BackgroundTransparency = 1 }, 7.8, 1, finish)
+		end)
+
+		-- Failsafe guarantee so teardown always completes cleanly
+		task.delay(0.45, finish)
+	end
+
+	function Window:Destroy(Instant)
+		Library:Destroy(Instant)
 	end
 
 	-- Signature Script Creator Logo Brick -> Window morph entrance!

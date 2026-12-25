@@ -20,7 +20,7 @@ local InterfaceManager = loadstring(game:HttpGet("https://raw.githubusercontent.
 
 local Window = Pluent:CreateWindow({
 	Title = "Pluent",
-	SubTitle = "v1.0",
+	SubTitle = "v2.0",
 	TabPosition = "Left", -- Switch to "Top" for horizontal top tab bar
 	SidebarCollapsible = true,
 	SidebarCollapsed = false,
@@ -35,7 +35,7 @@ local Window = Pluent:CreateWindow({
 })
 
 local VersionTag = Window:Tag({
-	Title = "v1.0",
+	Title = "v2.0",
 	Icon = "sparkles",
 })
 
@@ -54,10 +54,12 @@ local Tabs = {
 local StatusSec = Tabs.Overview:AddSection("Workspace Overview")
 
 local LiveStatusPara = StatusSec:AddParagraph({
-	Title = "Pluent v1.0 Engine",
+	Title = "Pluent v2.0 Engine",
 	Content = 'Status: <font color="#5CCB8F"><b>Ready</b></font>  •  Motion: <font color="#74B4F0"><b>Analytical Springs</b></font>  •  Press <b>Ctrl+K</b> to jump anywhere.',
 })
 
+local currentStage = 1307
+local currentShards = 4200
 local LiveStats = StatusSec:AddStatRow("LiveStats", {
 	Items = {
 		{ Id = "stage", Label = "Stage", Value = "1,307", Sub = "Normal", Icon = "flag", Color = "#38bdf8" },
@@ -65,6 +67,18 @@ local LiveStats = StatusSec:AddStatRow("LiveStats", {
 		{ Id = "shards", Label = "Shards", Value = "4.2k", Sub = "Session", Icon = "sparkles", Color = "#c084fc" },
 	},
 })
+
+local function formatComma(n)
+	local s = tostring(math.floor(n))
+	while true do
+		local nextS, k = string.gsub(s, "^(-?%d+)(%d%d%d)", "%1,%2")
+		s = nextS
+		if k == 0 then
+			break
+		end
+	end
+	return s
+end
 
 local GoalBar = StatusSec:AddProgressBar("SoulGoal", {
 	Title = "Soul Goal Progress",
@@ -76,19 +90,24 @@ local GoalBar = StatusSec:AddProgressBar("SoulGoal", {
 
 local HeroRow = StatusSec:AddRow({ Gap = 8 })
 HeroRow:AddButton({
-	Title = "Quick Search",
+	Title = "Next Wave",
 	Variant = "Primary",
 	Solid = true,
-	Icon = "search",
+	Icon = "arrow-up",
 	Callback = function()
-		Window:OpenSearch()
+		currentStage += 1
+		currentShards += 300
+		LiveStats:Set("stage", formatComma(currentStage), "+1 cleared")
+		LiveStats:Set("shards", string.format("%.1fk", currentShards / 1000), "+300 gained")
+		local nextGoal = math.min(1000, GoalBar.Value + 45)
+		GoalBar:SetValue(nextGoal, 1000)
 	end,
 })
 HeroRow:AddButton({
-	Title = "Dock to Pill",
-	Icon = "minimize-2",
+	Title = "Quick Search",
+	Icon = "search",
 	Callback = function()
-		Window:Dock()
+		Window:OpenSearch()
 	end,
 })
 HeroRow:AddButton({
@@ -98,7 +117,11 @@ HeroRow:AddButton({
 	Icon = "trash-2",
 	Confirm = { Text = "Click to confirm", Duration = 3 },
 	Callback = function()
+		local prevStage, prevShards = currentStage, currentShards
+		currentStage = 1300
+		currentShards = 0
 		GoalBar:SetValue(0, 1000)
+		LiveStats:Set("stage", "1,300", "Reset")
 		LiveStats:Set("shards", "0", "Reset")
 		Pluent:Notify({
 			Title = "Session Reset",
@@ -108,10 +131,14 @@ HeroRow:AddButton({
 			Actions = {
 				{
 					Title = "Undo",
+					Icon = "undo-2",
 					Variant = "Primary",
 					Callback = function()
+						currentStage = prevStage
+						currentShards = prevShards
 						GoalBar:SetValue(765, 1000)
-						LiveStats:Set("shards", "4.2k", "Restored")
+						LiveStats:Set("stage", formatComma(currentStage), "Restored")
+						LiveStats:Set("shards", string.format("%.1fk", currentShards / 1000), "Restored")
 					end,
 				},
 				{ Title = "Dismiss" },
@@ -188,7 +215,8 @@ MainSec:AddDropdown("TargetMode", {
 })
 
 local CodeSec = Tabs.Overview:AddSection({
-	Title = "Quick Start Code (Collapsible)",
+	Title = "Quick Start Code",
+	Icon = "code-2",
 	Collapsible = true,
 	DefaultOpen = true,
 })
@@ -207,7 +235,8 @@ local Window = Pluent:CreateWindow({
 })
 
 local AdvCollapsible = Tabs.Overview:AddSection({
-	Title = "Advanced Safety Tuning (Starts Collapsed)",
+	Title = "Advanced Safety Tuning",
+	Icon = "shield-check",
 	Collapsible = true,
 	DefaultOpen = false,
 })
@@ -248,7 +277,6 @@ local function BuildPetActions(card)
 			Variant = card.Selected and "Warning" or "Success",
 			Callback = function(c)
 				c:SetSelected(not c.Selected)
-				c:SetBadge(c.Selected and "EQUIPPED" or c.Data.Qty, c.Selected and "#34d399" or nil)
 				Pluent:Notify({
 					Title = c.Selected and "Pet Equipped" or "Pet Unequipped",
 					Tone = c.Selected and "Success" or "Warning",
@@ -344,8 +372,7 @@ local PetGrid = InvSec:AddCardGrid("PetInventory", {
 			Description = "Top DPS boss companion with bonus raid luck and molten aura.",
 			Icon = "flame",
 			Color = "#ff7eb6",
-			Badge = "EQUIPPED",
-			BadgeColor = "#34d399",
+			Badge = "x2",
 			Selected = true,
 			Rarity = "Mythic",
 			Meta = {
@@ -755,11 +782,16 @@ ToastRow:AddButton({
 			Tone = "Accent",
 			Content = "Hover this toast to pause its countdown bar.",
 			Duration = 6,
-			Action = {
-				Title = "Reload",
-				Callback = function()
-					Pluent:Notify({ Title = "Reloaded", Tone = "Success", Content = "Action button triggered cleanly!", Duration = 2.5 })
-				end,
+			Actions = {
+				{
+					Title = "Reload",
+					Icon = "refresh-cw",
+					Variant = "Primary",
+					Callback = function()
+						Pluent:Notify({ Title = "Reloaded", Tone = "Success", Content = "Action button triggered cleanly!", Duration = 2.5 })
+					end,
+				},
+				{ Title = "Later" },
 			},
 		})
 	end,
@@ -772,10 +804,13 @@ DialogRow:AddButton({
 	Callback = function()
 		Window:Dialog({
 			Title = "Apply Recommended Preset?",
+			Icon = "sliders",
+			Tone = "accent",
 			Content = "This tunes Farm Range to 32m, Attack Multiplier to 1.5x, and enables Anti-AFK.",
 			Buttons = {
 				{
 					Title = "Apply Preset",
+					Icon = "check",
 					Variant = "Primary",
 					Callback = function()
 						if Pluent.Options.FarmRange then Pluent.Options.FarmRange:SetValue(32) end
@@ -794,10 +829,12 @@ DialogRow:AddButton({
 	Callback = function()
 		Window:Dialog({
 			Title = "Unsaved Changes",
+			Icon = "alert-triangle",
+			Tone = "warning",
 			Content = "Choose whether to save your edits before switching workspace profiles.",
 			Buttons = {
-				{ Title = "Save", Variant = "Primary", Callback = function() end },
-				{ Title = "Discard", Variant = "Danger", Callback = function() end },
+				{ Title = "Save", Icon = "save", Variant = "Primary", Callback = function() end },
+				{ Title = "Discard", Icon = "trash-2", Variant = "Danger", Callback = function() end },
 				{ Title = "Cancel" },
 			},
 		})
@@ -926,6 +963,7 @@ CodeShowcase:AddCode({
 ----------------------------------------------------------------
 local EasySec = Tabs.Dungeons:AddSection({
 	Title = "Easy Dungeon",
+	Icon = "shield",
 	Accent = "#22c55e",
 	Collapsible = true,
 	DefaultOpen = true,
@@ -940,15 +978,17 @@ EasySec:AddDropdown("EasyBoss", {
 
 local MediumSec = Tabs.Dungeons:AddSection({
 	Title = "Medium Dungeon",
+	Icon = "swords",
 	Accent = "#f59e0b",
 	Collapsible = true,
 	DefaultOpen = true,
 })
-MediumSec:AddToggle("MedAuto", { Title = "Auto Medium Dungeon", Description = "Inherits amber section accent", Default = true })
+MediumSec:AddToggle("MedAuto", { Title = "Auto Medium Dungeon", Description = "Inherits vibrant amber section accent", Default = true })
 MediumSec:AddSlider("MedSpeed", { Title = "Medium Clear Pace", Default = 30, Min = 0, Max = 50, Rounding = 0, Suffix = "s" })
 
 local HardSec = Tabs.Dungeons:AddSection({
 	Title = "Hard Dungeon",
+	Icon = "flame",
 	Accent = "#ef4444",
 	Collapsible = true,
 	DefaultOpen = true,
@@ -958,7 +998,8 @@ HardSec:AddSlider("HardSpeed", { Title = "Hard Clear Pace", Default = 45, Min = 
 HardSec:AddButton({ Title = "Force Leave Hard Dungeon", Variant = "Danger", Icon = "log-out", Callback = function() end })
 
 local VoidSec = Tabs.Dungeons:AddSection({
-	Title = "Void Raid (Starts Collapsed)",
+	Title = "Void Raid",
+	Icon = "sparkles",
 	Accent = "#a855f7",
 	Collapsible = true,
 	DefaultOpen = false,
@@ -1092,8 +1133,8 @@ Window:SelectTab(1)
 SaveManager:AutoLoad()
 
 Pluent:Notify({
-	Title = "Pluent v1.0 Showcase Ready",
+	Title = "Pluent v2.0 Showcase Ready",
 	Tone = "Accent",
-	Content = "Press Ctrl+K to search, try the gliding 3D filters in Inventory, or test all 20 themes in Settings.",
+	Content = "Press Ctrl+K to search, click Next Wave for rolling KPI digits, or test accordions & modals.",
 	Duration = 5,
 })

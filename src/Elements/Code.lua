@@ -98,7 +98,7 @@ function Element:New(Config)
 	local CopyLbl = New("TextLabel", {
 		Text = "Copy",
 		FontFace = Creator.Font(Enum.FontWeight.Medium),
-		TextSize = 12,
+		TextSize = 13,
 		Size = UDim2.new(),
 		AutomaticSize = Enum.AutomaticSize.XY,
 		BackgroundTransparency = 1,
@@ -189,16 +189,16 @@ function Element:New(Config)
 	}, {
 		New("TextLabel", {
 			Text = title,
-			FontFace = Creator.MonoFont,
-			TextSize = 12,
+			FontFace = Creator.Mono(Enum.FontWeight.Medium),
+			TextSize = 13,
 			AnchorPoint = Vector2.new(0, 0.5),
 			Position = UDim2.new(0, 12, 0.5, 0),
-			Size = UDim2.new(1, -90, 0, 16),
+			Size = UDim2.new(1, -90, 0, 17),
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextTruncate = Creator.TruncateMode,
 			BackgroundTransparency = 1,
 			ZIndex = 5,
-			ThemeTag = { TextColor3 = "Faint" },
+			ThemeTag = { TextColor3 = "SubText" },
 		}),
 		CopyBtn,
 	})
