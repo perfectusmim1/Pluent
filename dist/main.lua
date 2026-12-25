@@ -5207,8 +5207,8 @@ return function(Config)
 
 	Window.ContainerHolder = New("Frame", {
 		Name = "Pages",
-		Size = IsTopTabs and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 1, -SHEET_HEADER_H),
-		Position = IsTopTabs and UDim2.new() or UDim2.fromOffset(0, SHEET_HEADER_H),
+		Size = IsTopTabs and UDim2.new(1, -2, 1, -2) or UDim2.new(1, -2, 1, -(SHEET_HEADER_H + 1)),
+		Position = IsTopTabs and UDim2.fromOffset(1, 1) or UDim2.fromOffset(1, SHEET_HEADER_H),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		ZIndex = 3,
@@ -13513,6 +13513,8 @@ function Element:New(Idx, Config)
 		topY += 38
 	end
 
+	local actionPillResetters = {}
+
 	if ShowSelectActions then
 		local ActionsHolder = New("Frame", {
 			Name = "SelectActions",
@@ -13577,29 +13579,49 @@ function Element:New(Idx, Config)
 			Creator.Watch(face, function()
 				paintPill(true)
 			end)
+			table.insert(actionPillResetters, function()
+				hoveringPill = false
+				paintPill(true)
+				Motion.set(face, { Position = UDim2.new(), Size = UDim2.fromScale(1, 1) })
+			end)
 
 			btn.MouseEnter:Connect(function()
-				if Creator.CanHover() then
-					hoveringPill = true
-					paintPill(false)
+				if not Dropdown.Opened or not Creator.CanHover() then
+					return
 				end
+				hoveringPill = true
+				paintPill(false)
 			end)
 			btn.MouseLeave:Connect(function()
+				if not Dropdown.Opened then
+					return
+				end
 				hoveringPill = false
 				paintPill(false)
 				Motion.spring(face, { Position = UDim2.new(), Size = UDim2.fromScale(1, 1) }, 7.0, 0.72)
 			end)
 			btn.InputBegan:Connect(function(input)
+				if not Dropdown.Opened then
+					return
+				end
 				if Overlay.IsPress(input) then
 					Motion.spring(face, { Position = UDim2.fromOffset(1, 1), Size = UDim2.new(1, -2, 1, -2) }, 14, 1)
 				end
 			end)
 			btn.InputEnded:Connect(function(input)
+				if not Dropdown.Opened then
+					return
+				end
 				if Overlay.IsPress(input) then
 					Motion.spring(face, { Position = UDim2.new(), Size = UDim2.fromScale(1, 1) }, 7.0, 0.72)
 				end
 			end)
-			btn.Activated:Connect(onClick)
+			btn.Activated:Connect(function()
+				if not Dropdown.Opened then
+					return
+				end
+				onClick()
+			end)
 		end
 
 		makeActionPill("Select all", "check-check", "Success", 0, 0, function()
@@ -13968,21 +13990,25 @@ function Element:New(Idx, Config)
 			row.Selected = nextSel
 			Dropdown.Value = nextSel and val or nil
 		end
-		for _, other in next, Dropdown.Buttons do
-			other:UpdateButton()
+
+		local willClose = false
+		if not Dropdown.Multi and Config.CloseOnSelect ~= false then
+			local keepOpenForSearch = SearchEnabled and Dropdown.SearchFilter ~= "" and Config.CloseOnSelect ~= true
+			willClose = not keepOpenForSearch
 		end
-		if focusedRow == row then
+
+		for _, other in next, Dropdown.Buttons do
+			other:UpdateButton(willClose)
+		end
+		if not willClose and focusedRow == row then
 			Motion.spring(HoverGlow, { BackgroundTransparency = row.Selected and 1 or 0 }, 8.5, 1)
 		end
 		Dropdown:Display()
 		Library:SafeCallback(Dropdown.Callback, Dropdown.Value)
 		Library:SafeCallback(Dropdown.Changed, Dropdown.Value)
 
-		if not Dropdown.Multi and Config.CloseOnSelect ~= false then
-			local keepOpenForSearch = SearchEnabled and Dropdown.SearchFilter ~= "" and Config.CloseOnSelect ~= true
-			if not keepOpenForSearch then
-				Dropdown:Close()
-			end
+		if willClose then
+			Dropdown:Close()
 		end
 	end
 
@@ -14208,7 +14234,7 @@ function Element:New(Idx, Config)
 			end
 
 			btn.MouseEnter:Connect(function()
-				if not Creator.CanHover() then
+				if not Dropdown.Opened or not Creator.CanHover() then
 					return
 				end
 				row.Hovered = true
@@ -14221,6 +14247,9 @@ function Element:New(Idx, Config)
 			end)
 
 			btn.MouseLeave:Connect(function()
+				if not Dropdown.Opened then
+					return
+				end
 				row.Hovered = false
 				if focusedRow == row then
 					row.Focused = false
@@ -14231,7 +14260,7 @@ function Element:New(Idx, Config)
 			end)
 
 			btn.Activated:Connect(function()
-				if Creator.ConsumeLongPress(btn) then
+				if not Dropdown.Opened or Creator.ConsumeLongPress(btn) then
 					return
 				end
 				pickRow(row)
@@ -14314,6 +14343,7 @@ function Element:New(Idx, Config)
 		end
 
 		if Creator.IsReducedMotion() then
+			Inner.Visible = true
 			Motion.set(Panel, {
 				Position = UDim2.fromOffset(currentTargetX, currentTargetY),
 				Size = UDim2.fromOffset(w, clampedH),
@@ -14322,8 +14352,8 @@ function Element:New(Idx, Config)
 			panelDepthSpring:jump(1)
 			maybeFocusSearch()
 		else
-			-- Unfold cleanly directly from the trigger (never from 0,0!) with synchronized depth fade
-			local startH = math.max(36, math.round(clampedH * 0.78))
+			-- Smooth simultaneous unfold: Panel opacity leads Inner gently so text never looks bare.
+			local startH = math.max(36, math.round(clampedH * 0.76))
 			local startY = currentTargetY + (up and 8 or -8)
 			Motion.set(Panel, {
 				Position = UDim2.fromOffset(currentTargetX, startY),
@@ -14331,15 +14361,15 @@ function Element:New(Idx, Config)
 				BackgroundTransparency = 1,
 			})
 			panelDepthSpring:jump(0)
-			panelDepthSpring:to(1, 7.2, 1)
+			panelDepthSpring:to(1, 9.5, 1)
+			Motion.spring(Panel, { BackgroundTransparency = 0 }, 9.5, 1)
 			Motion.spring(Panel, {
 				Position = UDim2.fromOffset(currentTargetX, currentTargetY),
 				Size = UDim2.fromOffset(w, clampedH),
-				BackgroundTransparency = 0,
-			}, 6.6, 0.88)
+			}, 6.2, 0.88)
 			Motion.enter(Inner, {
 				shift = Vector2.new(0, up and 6 or -6),
-				speed = 7.4,
+				speed = 7.0,
 				done = maybeFocusSearch,
 			})
 		end
@@ -14393,13 +14423,16 @@ function Element:New(Idx, Config)
 			pcall(SearchBox.ReleaseFocus, SearchBox)
 		end
 
-		-- Reset transient hover/focus highlights before dissolving
+		-- Cancel any in-flight open fade and snap ALL row/pill springs cleanly so
+		-- collectTargets captures every active selection highlight and zero child springs fight the close fade.
+		Motion.unwrap(Inner)
 		for _, row in next, Dropdown.Buttons do
-			if row.Hovered or row.Focused then
-				row.Hovered = false
-				row.Focused = false
-				row:UpdateButton(true)
-			end
+			row.Hovered = false
+			row.Focused = false
+			row:UpdateButton(true)
+		end
+		for _, resetPill in ipairs(actionPillResetters) do
+			resetPill()
 		end
 		focusedRow = nil
 		focusIdx = nil
@@ -14428,26 +14461,39 @@ function Element:New(Idx, Config)
 			Motion.unwrap(Inner)
 			panelDepthSpring:jump(0)
 			Panel.Visible = false
+			Inner.Visible = true
 			Panel.BackgroundTransparency = 0
 			resetSearch()
 			return
 		end
 
-		-- Dissolve Panel fill, Depth rim + shadow, AND Inner content in complete lockstep
-		-- without crushing height into a squished capsule remnant!
+		-- Smooth cohesive fold-out: Inner leads Panel slightly (8.4 vs 6.2) with zero delay gap,
+		-- so text fades smoothly ahead of the backdrop without feeling snappy/abrupt or leaving an empty box.
 		local w = currentTargetW > 0 and currentTargetW or Panel.Size.X.Offset
-		local closeH = math.max(36, math.round(currentTargetH * 0.84))
-		local closeY = currentTargetY + (openedAbove and 6 or -6)
+		local closeH = math.max(36, math.round(currentTargetH * 0.76))
+		local closeY = currentTargetY + (openedAbove and 8 or -8)
 
-		panelDepthSpring:to(0, 11.5, 1)
-		Motion.leave(Inner, { shift = Vector2.new(0, openedAbove and 5 or -5), speed = 11.5 })
+		Inner.Visible = true
+		Motion.leave(Inner, {
+			shift = Vector2.new(0, openedAbove and 6 or -6),
+			speed = 8.4,
+			done = function()
+				if myToken == openToken and not Dropdown.Opened then
+					Inner.Visible = false
+				end
+			end,
+		})
+		panelDepthSpring:to(0, 6.2, 1)
 		Motion.spring(Panel, {
 			Position = UDim2.fromOffset(currentTargetX, closeY),
 			Size = UDim2.fromOffset(w, closeH),
+		}, 6.8, 1)
+		Motion.spring(Panel, {
 			BackgroundTransparency = 1,
-		}, 11.0, 1, function()
+		}, 6.2, 1, function()
 			if myToken == openToken and not Dropdown.Opened then
 				Panel.Visible = false
+				Inner.Visible = true
 				Panel.BackgroundTransparency = 0
 				fadePanelDepth(0)
 				resetSearch()

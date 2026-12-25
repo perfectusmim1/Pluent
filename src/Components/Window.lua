@@ -429,8 +429,8 @@ return function(Config)
 
 	Window.ContainerHolder = New("Frame", {
 		Name = "Pages",
-		Size = IsTopTabs and UDim2.fromScale(1, 1) or UDim2.new(1, 0, 1, -SHEET_HEADER_H),
-		Position = IsTopTabs and UDim2.new() or UDim2.fromOffset(0, SHEET_HEADER_H),
+		Size = IsTopTabs and UDim2.new(1, -2, 1, -2) or UDim2.new(1, -2, 1, -(SHEET_HEADER_H + 1)),
+		Position = IsTopTabs and UDim2.fromOffset(1, 1) or UDim2.fromOffset(1, SHEET_HEADER_H),
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		ZIndex = 3,
