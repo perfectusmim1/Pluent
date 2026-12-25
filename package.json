@@ -1,0 +1,14 @@
+{
+  "name": "pluent",
+  "version": "0.3.0",
+  "description": "Modernized Roblox Luau UI library by Perfectus with SubTabs, AddRow grouping, rich Dropdowns, and zero-jitter animations.",
+  "main": "dist/main.lua",
+  "scripts": {
+    "build": "node build/bundle.mjs",
+    "bundle": "node build/bundle.mjs",
+    "live": "python -m http.server 8642"
+  },
+  "keywords": ["roblox", "luau", "ui-library", "pluent"],
+  "author": "perfectusmim1",
+  "license": "MIT"
+}
