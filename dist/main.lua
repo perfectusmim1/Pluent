@@ -7,7 +7,7 @@
 local ImportGlobals
 
 -- Holds the actual DOM data
-local ObjectTree = {{1,"ModuleScript",{"MainModule"},{{2,"ModuleScript",{"Acrylic"},{{3,"ModuleScript",{"AcrylicBlur"}},{4,"ModuleScript",{"AcrylicPaint"}},{5,"ModuleScript",{"CreateAcrylic"}},{6,"ModuleScript",{"Utils"}}}},{7,"Folder",{"Components"},{{8,"ModuleScript",{"Button"}},{9,"ModuleScript",{"Dialog"}},{10,"ModuleScript",{"Element"}},{11,"ModuleScript",{"Notification"}},{12,"ModuleScript",{"Row"}},{13,"ModuleScript",{"Section"}},{14,"ModuleScript",{"Tab"}},{15,"ModuleScript",{"Textbox"}},{16,"ModuleScript",{"TitleBar"}},{17,"ModuleScript",{"Window"}}}},{18,"ModuleScript",{"Creator"}},{19,"ModuleScript",{"Elements"},{{20,"ModuleScript",{"Button"}},{21,"ModuleScript",{"CardGrid"}},{22,"ModuleScript",{"Code"}},{23,"ModuleScript",{"Colorpicker"}},{24,"ModuleScript",{"Divider"}},{25,"ModuleScript",{"Dropdown"}},{26,"ModuleScript",{"Input"}},{27,"ModuleScript",{"Keybind"}},{28,"ModuleScript",{"Paragraph"}},{29,"ModuleScript",{"ProgressBar"}},{30,"ModuleScript",{"Segmented"}},{31,"ModuleScript",{"Slider"}},{32,"ModuleScript",{"StatRow"}},{33,"ModuleScript",{"Toggle"}}}},{34,"ModuleScript",{"Icons"}},{35,"ModuleScript",{"Motion"}},{36,"ModuleScript",{"Overlay"}},{37,"ModuleScript",{"Themes"}}}}}
+local ObjectTree = {{1,"ModuleScript",{"MainModule"},{{2,"ModuleScript",{"Acrylic"},{{3,"ModuleScript",{"AcrylicBlur"}},{4,"ModuleScript",{"AcrylicPaint"}},{5,"ModuleScript",{"CreateAcrylic"}},{6,"ModuleScript",{"Utils"}}}},{7,"Folder",{"Components"},{{8,"ModuleScript",{"Button"}},{9,"ModuleScript",{"Dialog"}},{10,"ModuleScript",{"Element"}},{11,"ModuleScript",{"Notification"}},{12,"ModuleScript",{"Row"}},{13,"ModuleScript",{"Section"}},{14,"ModuleScript",{"Tab"}},{15,"ModuleScript",{"Textbox"}},{16,"ModuleScript",{"TitleBar"}},{17,"ModuleScript",{"Window"}}}},{18,"ModuleScript",{"Creator"}},{19,"ModuleScript",{"Elements"},{{20,"ModuleScript",{"Button"}},{21,"ModuleScript",{"CardGrid"}},{22,"ModuleScript",{"Code"}},{23,"ModuleScript",{"Colorpicker"}},{24,"ModuleScript",{"Divider"}},{25,"ModuleScript",{"Dropdown"}},{26,"ModuleScript",{"Input"}},{27,"ModuleScript",{"Keybind"}},{28,"ModuleScript",{"OrderList"}},{29,"ModuleScript",{"Paragraph"}},{30,"ModuleScript",{"ProgressBar"}},{31,"ModuleScript",{"Segmented"}},{32,"ModuleScript",{"Slider"}},{33,"ModuleScript",{"StatRow"}},{34,"ModuleScript",{"Table"}},{35,"ModuleScript",{"Toggle"}}}},{36,"ModuleScript",{"Icons"}},{37,"ModuleScript",{"Motion"}},{38,"ModuleScript",{"Overlay"}},{39,"ModuleScript",{"Themes"}}}}}
 
 -- Holds direct closure data
 local ClosureBindings = {[1]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(1)
@@ -82,7 +82,7 @@ Overlay.Mount(Stage)
 NotificationModule:Init(Stage)
 
 local Library = {
-	Version = "2.0.0",
+	Version = "2.1.0",
 
 	OpenFrames = {},
 	Options = {},
@@ -15101,6 +15101,955 @@ end
 return Element
 
 end,[28]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(28)
+-- Tactile Drag-and-Drop Reorderable Priority List (`AddOrderList`, Pluent v2.1):
+--   - Press & hold anywhere on a row (or its 6-dot drag grip) and drag up/down to reorder live!
+--   - Works seamlessly on PC Mouse and Mobile Touch (locks ancestor scroll during drag).
+--   - Floating lifted ghost card + crisp 2px $Accent drop indicator line in Overlay layer.
+--   - Inline `^` / `v` move buttons + `...` quick action popover (Move to Top / Move to Bottom).
+--   - Full SaveManager (`Type = "OrderList"`) + dynamic `SetValues(items, preserveOrder)` support.
+
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local Motion = require(Root.Motion)
+local Overlay = require(Root.Overlay)
+local Icons = require(Root.Icons)
+local Themes = require(Root.Themes)
+
+local New = Creator.New
+
+local Element = {}
+Element.__index = Element
+Element.__type = "OrderList"
+
+local function normalizeItems(rawValues)
+	local out = {}
+	local byKey = {}
+	for _, raw in ipairs(rawValues or {}) do
+		local entry
+		if type(raw) == "table" then
+			local val = raw.Value ~= nil and tostring(raw.Value) or tostring(raw.Label or raw.Title or "")
+			if val ~= "" and not byKey[val] then
+				entry = {
+					Value = val,
+					Label = tostring(raw.Label or raw.Title or val),
+					Color = Creator.ResolveColor(raw.Color or raw.TextColor),
+					Icon = raw.Icon,
+					IconColor = Creator.ResolveColor(raw.IconColor) or Creator.ResolveColor(raw.Color or raw.TextColor),
+					Tag = raw.Tag and tostring(raw.Tag) or nil,
+					TagColor = Creator.ResolveColor(raw.TagColor),
+				}
+			end
+		else
+			local val = tostring(raw or "")
+			if val ~= "" and not byKey[val] then
+				entry = {
+					Value = val,
+					Label = val,
+				}
+			end
+		end
+		if entry then
+			byKey[entry.Value] = entry
+			table.insert(out, entry)
+		end
+	end
+	return out, byKey
+end
+
+local function readableTint(col, ground, isDark)
+	if not col then
+		return nil
+	end
+	if Themes.Contrast(col, ground) >= 4.2 then
+		return col
+	end
+	local target = isDark and Color3.new(1, 1, 1) or Color3.fromHex("#111216")
+	for step = 1, 10 do
+		local cand = col:Lerp(target, step / 12)
+		if Themes.Contrast(cand, ground) >= 4.3 then
+			return cand
+		end
+	end
+	return col:Lerp(target, 0.5)
+end
+
+-- Crisp 2x3 vector 6-dot drag grip (razor-sharp at any DPI/scale, zero external asset IDs)
+local function createGripDots(parent)
+	local grip = New("Frame", {
+		Name = "Grip",
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 10, 0.5, 0),
+		Size = UDim2.fromOffset(10, 14),
+		BackgroundTransparency = 1,
+		ZIndex = 6,
+		Parent = parent,
+	})
+	local dots = {}
+	for r = 0, 2 do
+		for c = 0, 1 do
+			local dot = New("Frame", {
+				Name = "D" .. r .. c,
+				Position = UDim2.fromOffset(c * 5 + 1, r * 5 + 1),
+				Size = UDim2.fromOffset(2, 2),
+				BorderSizePixel = 0,
+				ZIndex = 6,
+				Parent = grip,
+				ThemeTag = { BackgroundColor3 = "Faint" },
+			}, { Creator.Round() })
+			table.insert(dots, dot)
+		end
+	end
+	return grip, dots
+end
+
+function Element:New(Idx, Config)
+	local Library = self.Library
+	assert(type(Idx) == "string" and Idx ~= "", "OrderList - Missing Idx")
+	Config = Config or {}
+
+	local InSection = (self.Container ~= nil and self.Container.Name == "SectionCard")
+	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
+	local ExplicitTitleColor = Creator.ResolveColor(Config.TitleColor)
+	local TitleText = Config.Title
+	local DescText = Config.Description
+	local RowHeight = math.max(30, tonumber(Config.RowHeight) or 34)
+	local RowGap = tonumber(Config.Gap) or 4
+	local MaxHeight = tonumber(Config.MaxHeight) or 232
+	local ShowArrows = Config.ShowArrows ~= false
+	local ShowMenu = Config.ShowMenu ~= false
+
+	local Items, ItemsByKey = normalizeItems(Config.Values or Config.Default or {})
+
+	local OrderList = {
+		Value = {},
+		Callback = Config.Callback or function() end,
+		Changed = nil,
+		Type = "OrderList",
+	}
+
+	local function buildValueCopy()
+		local arr = {}
+		for i, item in ipairs(Items) do
+			arr[i] = item.Value
+		end
+		return arr
+	end
+
+	-- Apply initial Default order if provided
+	if type(Config.Default) == "table" and #Config.Default > 0 then
+		local reordered = {}
+		local seen = {}
+		for _, v in ipairs(Config.Default) do
+			local k = type(v) == "table" and tostring(v.Value or v.Label or "") or tostring(v or "")
+			if ItemsByKey[k] and not seen[k] then
+				seen[k] = true
+				table.insert(reordered, ItemsByKey[k])
+			end
+		end
+		for _, item in ipairs(Items) do
+			if not seen[item.Value] then
+				seen[item.Value] = true
+				table.insert(reordered, item)
+			end
+		end
+		Items = reordered
+	end
+	OrderList.Value = buildValueCopy()
+
+	local TitleLbl = nil
+	if TitleText and TitleText ~= "" then
+		TitleLbl = New("TextLabel", {
+			Name = "OrderListTitle",
+			Text = tostring(TitleText),
+			RichText = true,
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Creator.TruncateMode,
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			ZIndex = 4,
+			ThemeTag = not ExplicitTitleColor and { TextColor3 = "Text" } or nil,
+		})
+		if ExplicitTitleColor then
+			Creator.ApplyCustomColor(TitleLbl, "TextColor3", ExplicitTitleColor, "Text")
+		end
+	end
+
+	local DescLbl = nil
+	if DescText and DescText ~= "" then
+		DescLbl = New("TextLabel", {
+			Name = "OrderListDesc",
+			Text = tostring(DescText),
+			RichText = true,
+			FontFace = Creator.Font(Enum.FontWeight.Regular),
+			TextSize = 13,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 2,
+			ZIndex = 4,
+			ThemeTag = { TextColor3 = "SubText" },
+		})
+	end
+
+	local ListScroll = New("ScrollingFrame", {
+		Name = "OrderScroll",
+		Size = UDim2.new(1, 0, 0, 44),
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 3,
+		ScrollBarImageTransparency = 0.35,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		BorderSizePixel = 0,
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ScrollingEnabled = false,
+		ZIndex = 4,
+		ThemeTag = { ScrollBarImageColor3 = "Strong" },
+	}, {
+		Creator.Pad(5, 5, 5, 5),
+		Creator.List("y", RowGap),
+	})
+
+	local ShellStroke = Creator.Stroke("Line", 0, 1, "inner")
+	local Shell = New("Frame", {
+		Name = "OrderShell",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = false,
+		LayoutOrder = 3,
+		ZIndex = 4,
+		ThemeTag = { BackgroundColor3 = "Recessed" },
+	}, {
+		Creator.Corner(Creator.Radius.Control),
+		ShellStroke,
+		ListScroll,
+	})
+
+	local StackChildren = {
+		Creator.List("y", 6),
+	}
+	if TitleLbl then
+		table.insert(StackChildren, TitleLbl)
+	end
+	if DescLbl then
+		table.insert(StackChildren, DescLbl)
+	end
+	table.insert(StackChildren, Shell)
+
+	local RootFrame
+	if InSection then
+		local Divider = New("Frame", {
+			Name = "_RowDivider",
+			Position = UDim2.fromOffset(16, 0),
+			Size = UDim2.new(1, -32, 0, 1),
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 3,
+			ThemeTag = { BackgroundColor3 = "Line" },
+		})
+		local PadWrap = New("Frame", {
+			Name = "OrderPad",
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+		}, {
+			Creator.Pad(10, 16, 12, 16),
+			New("Frame", {
+				Name = "Stack",
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				ZIndex = 3,
+			}, StackChildren),
+		})
+		RootFrame = New("Frame", {
+			Name = "OrderList_" .. Idx,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			Parent = self.Container,
+		}, {
+			Divider,
+			PadWrap,
+		})
+	else
+		RootFrame = New("Frame", {
+			Name = "OrderList_" .. Idx,
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			Parent = self.Container,
+		}, StackChildren)
+	end
+
+	Creator.ApplyOrder(self.Container, RootFrame, Config)
+	OrderList.Frame = RootFrame
+
+	local rowNodes = {}
+	local activeMenuClose = nil
+
+	local function closeMenu()
+		if activeMenuClose then
+			local fn = activeMenuClose
+			activeMenuClose = nil
+			pcall(fn)
+		end
+	end
+
+	local function fireChanged()
+		OrderList.Value = buildValueCopy()
+		Library:SafeCallback(OrderList.Callback, OrderList.Value)
+		Library:SafeCallback(OrderList.Changed, OrderList.Value)
+	end
+
+	local rebuildRows -- forward declaration
+
+	local function moveItem(fromIdx, toIdx, silent)
+		local n = #Items
+		if fromIdx < 1 or fromIdx > n or toIdx < 1 or toIdx > n or fromIdx == toIdx then
+			return false
+		end
+		local moved = table.remove(Items, fromIdx)
+		table.insert(Items, toIdx, moved)
+		rebuildRows()
+		if not silent then
+			fireChanged()
+		else
+			OrderList.Value = buildValueCopy()
+		end
+		return true
+	end
+
+	local function openRowMenu(anchorBtn, idx)
+		closeMenu()
+		if not Overlay.Root then
+			return
+		end
+		local t = Creator.GetTheme()
+		local menuW = 136
+		local menuH = 68
+		local x, y, openedUp = Overlay.Place(anchorBtn, menuW, menuH, "right", nil)
+
+		local backdrop = New("TextButton", {
+			Name = "OrderMenuBackdrop",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			Text = "",
+			ZIndex = 240,
+			Parent = Overlay.Root,
+		})
+
+		local menuFrame = New("Frame", {
+			Name = "OrderQuickMenu",
+			AnchorPoint = Vector2.new(0, openedUp and 1 or 0),
+			Position = UDim2.fromOffset(x, y),
+			Size = UDim2.fromOffset(menuW, menuH),
+			BackgroundColor3 = t.Raised,
+			ZIndex = 245,
+			Parent = Overlay.Root,
+		}, {
+			Creator.Corner(8),
+			Creator.Stroke("Strong", 0, 1, "inner"),
+			Creator.Pad(4, 4, 4, 4),
+			Creator.List("y", 2),
+		})
+
+		local closed = false
+		local popOverlay = nil
+		local function doClose()
+			if closed then
+				return
+			end
+			closed = true
+			if activeMenuClose == doClose then
+				activeMenuClose = nil
+			end
+			if popOverlay then
+				popOverlay()
+				popOverlay = nil
+			end
+			if backdrop and backdrop.Parent then
+				backdrop:Destroy()
+			end
+			if menuFrame and menuFrame.Parent then
+				menuFrame:Destroy()
+			end
+		end
+		activeMenuClose = doClose
+		popOverlay = Overlay.Push(doClose)
+
+		backdrop.Activated:Connect(doClose)
+
+		local function addMenuItem(label, iconName, enabled, onClick)
+			local ico = Icons.Image({ Icon = iconName, Size = UDim2.fromOffset(13, 13), Colors = {} }).IconFrame
+			ico.AnchorPoint = Vector2.new(0, 0.5)
+			ico.Position = UDim2.new(0, 8, 0.5, 0)
+			ico.ImageColor3 = enabled and t.SubText or t.Faint
+			ico.ZIndex = 248
+
+			local lbl = New("TextLabel", {
+				Text = label,
+				FontFace = Creator.Font(Enum.FontWeight.Medium),
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				Position = UDim2.fromOffset(28, 0),
+				Size = UDim2.new(1, -34, 1, 0),
+				BackgroundTransparency = 1,
+				TextColor3 = enabled and t.Text or t.Faint,
+				ZIndex = 248,
+			})
+
+			local btn = New("TextButton", {
+				Size = UDim2.new(1, 0, 0, 28),
+				BackgroundColor3 = t.Hover,
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 247,
+				Parent = menuFrame,
+			}, {
+				Creator.Corner(6),
+				ico,
+				lbl,
+			})
+
+			if enabled then
+				btn.MouseEnter:Connect(function()
+					if Creator.CanHover() then
+						Motion.spring(btn, { BackgroundTransparency = 0 }, 9, 1)
+					end
+				end)
+				btn.MouseLeave:Connect(function()
+					Motion.spring(btn, { BackgroundTransparency = 1 }, 7, 1)
+				end)
+				btn.Activated:Connect(function()
+					doClose()
+					onClick()
+				end)
+			end
+		end
+
+		addMenuItem("Move to Top", "arrow-up", idx > 1, function()
+			moveItem(idx, 1)
+		end)
+		addMenuItem("Move to Bottom", "arrow-down", idx < #Items, function()
+			moveItem(idx, #Items)
+		end)
+	end
+
+	local function makeIconBtn(parent, iconName, posXOffset, enabled, onActivate)
+		local ico = Icons.Image({
+			Icon = iconName,
+			Size = UDim2.fromOffset(13, 13),
+			Colors = {},
+		}).IconFrame
+		ico.AnchorPoint = Vector2.new(0.5, 0.5)
+		ico.Position = UDim2.fromScale(0.5, 0.5)
+		ico.ZIndex = 7
+
+		local btn = New("TextButton", {
+			Name = "Act_" .. iconName,
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.new(1, posXOffset, 0.5, 0),
+			Size = UDim2.fromOffset(22, 22),
+			BackgroundTransparency = 1,
+			Text = "",
+			AutoButtonColor = false,
+			ZIndex = 7,
+			Parent = parent,
+			ThemeTag = { BackgroundColor3 = "Hover" },
+		}, {
+			Creator.Corner(5),
+			ico,
+		})
+
+		local function paintIcon(t, hov)
+			t = t or Creator.GetTheme()
+			if not enabled then
+				ico.ImageColor3 = t.Faint
+				ico.ImageTransparency = 0.45
+			elseif hov then
+				ico.ImageColor3 = t.Text
+				ico.ImageTransparency = 0
+			else
+				ico.ImageColor3 = t.SubText
+				ico.ImageTransparency = 0.08
+			end
+		end
+		paintIcon(nil, false)
+
+		if enabled then
+			btn.MouseEnter:Connect(function()
+				if Creator.CanHover() then
+					Motion.spring(btn, { BackgroundTransparency = 0 }, 9, 1)
+					paintIcon(nil, true)
+				end
+			end)
+			btn.MouseLeave:Connect(function()
+				Motion.spring(btn, { BackgroundTransparency = 1 }, 7, 1)
+				paintIcon(nil, false)
+			end)
+			btn.Activated:Connect(function()
+				onActivate(btn)
+			end)
+		end
+
+		return btn, paintIcon
+	end
+
+	rebuildRows = function()
+		closeMenu()
+		for _, node in ipairs(rowNodes) do
+			if node and node.Frame then
+				node.Frame:Destroy()
+			end
+		end
+		table.clear(rowNodes)
+
+		local t = Creator.GetTheme()
+		local count = #Items
+		local accentCol = SectionAccent or t.Accent
+
+		for idx, item in ipairs(Items) do
+			local rowStroke = Creator.Stroke("Line", 0, 1, "inner")
+			local rowFrame = New("Frame", {
+				Name = "Item_" .. idx,
+				Size = UDim2.new(1, 0, 0, RowHeight),
+				BackgroundColor3 = t.Panel,
+				BorderSizePixel = 0,
+				LayoutOrder = idx,
+				ZIndex = 5,
+				Parent = ListScroll,
+			}, {
+				Creator.Corner(7),
+				rowStroke,
+			})
+
+			local _, gripDots = createGripDots(rowFrame)
+
+			local rankLbl = New("TextLabel", {
+				Name = "Rank",
+				Text = tostring(idx),
+				FontFace = Creator.Mono(Enum.FontWeight.SemiBold),
+				TextSize = 13,
+				TextXAlignment = Enum.TextXAlignment.Center,
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 26, 0.5, 0),
+				Size = UDim2.fromOffset(18, 20),
+				BackgroundTransparency = 1,
+				ZIndex = 6,
+				Parent = rowFrame,
+				ThemeTag = { TextColor3 = "SubText" },
+			})
+
+			local leftX = 48
+			local itemIconImg = nil
+			if item.Icon and item.Icon ~= "" then
+				local isRaw = string.sub(item.Icon, 1, 13) == "rbxassetid://"
+				if isRaw then
+					itemIconImg = New("ImageLabel", {
+						Name = "ItemIcon",
+						Image = item.Icon,
+						ImageColor3 = item.IconColor or Color3.new(1, 1, 1),
+						ScaleType = Enum.ScaleType.Fit,
+						AnchorPoint = Vector2.new(0, 0.5),
+						Position = UDim2.new(0, leftX, 0.5, 0),
+						Size = UDim2.fromOffset(16, 16),
+						BackgroundTransparency = 1,
+						ZIndex = 6,
+						Parent = rowFrame,
+					})
+					leftX += 22
+				else
+					local io = Icons.Image({ Icon = item.Icon, Size = UDim2.fromOffset(14, 14), Colors = {} })
+					if io and io.IconFrame and io.IconFrame.Image ~= "" then
+						itemIconImg = io.IconFrame
+						itemIconImg.AnchorPoint = Vector2.new(0, 0.5)
+						itemIconImg.Position = UDim2.new(0, leftX, 0.5, 0)
+						itemIconImg.ImageColor3 = item.IconColor and readableTint(item.IconColor, t.Panel, t.Dark) or t.SubText
+						itemIconImg.ZIndex = 6
+						itemIconImg.Parent = rowFrame
+						leftX += 20
+					elseif io and io.IconFrame then
+						io.IconFrame:Destroy()
+					end
+				end
+			end
+
+			local rightInset = 8
+			local actionPainters = {}
+			if ShowArrows then
+				local _, pDown = makeIconBtn(rowFrame, "chevron-down", -rightInset, idx < count, function()
+					moveItem(idx, idx + 1)
+				end)
+				table.insert(actionPainters, pDown)
+				rightInset += 24
+
+				local _, pUp = makeIconBtn(rowFrame, "chevron-up", -rightInset, idx > 1, function()
+					moveItem(idx, idx - 1)
+				end)
+				table.insert(actionPainters, pUp)
+				rightInset += 24
+			end
+			if ShowMenu and count > 2 then
+				local _, pMore = makeIconBtn(rowFrame, "more-horizontal", -rightInset, true, function(btn)
+					openRowMenu(btn, idx)
+				end)
+				table.insert(actionPainters, pMore)
+				rightInset += 24
+			end
+
+			local labelColor = item.Color and readableTint(item.Color, t.Panel, t.Dark) or t.Text
+			local labelLbl = New("TextLabel", {
+				Name = "Label",
+				Text = item.Label,
+				RichText = true,
+				FontFace = Creator.Font(Enum.FontWeight.Medium),
+				TextSize = 14,
+				TextXAlignment = Enum.TextXAlignment.Left,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				TextTruncate = Creator.TruncateMode,
+				Position = UDim2.fromOffset(leftX, 0),
+				Size = UDim2.new(1, -(leftX + rightInset + 6), 1, 0),
+				BackgroundTransparency = 1,
+				TextColor3 = labelColor,
+				ZIndex = 6,
+				Parent = rowFrame,
+			})
+			Creator.OverflowHint(rowFrame, labelLbl)
+
+			-- Drag hitbox covers left + label area (leaving right arrow/menu buttons cleanly clickable!)
+			local dragHandle = New("TextButton", {
+				Name = "DragHit",
+				Position = UDim2.fromOffset(0, 0),
+				Size = UDim2.new(1, -(rightInset + 4), 1, 0),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 6,
+				Parent = rowFrame,
+			})
+
+			local nodeInfo = {
+				Index = idx,
+				Item = item,
+				Frame = rowFrame,
+				Stroke = rowStroke,
+				Label = labelLbl,
+				GripDots = gripDots,
+				ActionPainters = actionPainters,
+				_Hovering = false,
+				_Dragging = false,
+			}
+
+			local function paintRow(theme, animate)
+				theme = theme or Creator.GetTheme()
+				local bg = nodeInfo._Dragging and theme.Recessed or (nodeInfo._Hovering and theme.Hover or theme.Panel)
+				local rim = nodeInfo._Dragging and (SectionAccent or theme.Accent) or (nodeInfo._Hovering and theme.Strong or theme.Line)
+				if animate and not Creator.IsReducedMotion() then
+					Motion.spring(rowFrame, { BackgroundColor3 = bg }, 9, 1)
+					Motion.spring(rowStroke, { Color = rim }, 9, 1)
+				else
+					Motion.set(rowFrame, { BackgroundColor3 = bg })
+					Motion.set(rowStroke, { Color = rim })
+				end
+				labelLbl.TextColor3 = item.Color and readableTint(item.Color, bg, theme.Dark) or theme.Text
+				labelLbl.TextTransparency = nodeInfo._Dragging and 0.45 or 0
+				rankLbl.TextTransparency = nodeInfo._Dragging and 0.45 or 0
+				for _, d in ipairs(gripDots) do
+					d.BackgroundColor3 = (nodeInfo._Hovering or nodeInfo._Dragging) and theme.SubText or theme.Faint
+				end
+				for _, pfn in ipairs(actionPainters) do
+					pfn(theme, false)
+				end
+			end
+			nodeInfo.Paint = paintRow
+
+			dragHandle.MouseEnter:Connect(function()
+				if not Creator.CanHover() or nodeInfo._Dragging then
+					return
+				end
+				nodeInfo._Hovering = true
+				paintRow(nil, true)
+			end)
+			dragHandle.MouseLeave:Connect(function()
+				if nodeInfo._Dragging then
+					return
+				end
+				nodeInfo._Hovering = false
+				paintRow(nil, true)
+			end)
+
+			-- Press-and-hold drag reordering (PC Mouse + Mobile Touch)
+			local dragState = nil
+			Creator.Drag(dragHandle, {
+				threshold = 4,
+				begin = function(startPos)
+					closeMenu()
+					if count <= 1 or not Overlay.Root then
+						return nil
+					end
+					local theme = Creator.GetTheme()
+					accentCol = SectionAccent or theme.Accent
+					nodeInfo._Dragging = true
+					paintRow(theme, true)
+
+					-- Lock both inner scroll and outer tab scroll during drag
+					local outerScroll = RootFrame:FindFirstAncestorOfClass("ScrollingFrame")
+					local prevInnerScroll = ListScroll.ScrollingEnabled
+					local prevOuterScroll = outerScroll and outerScroll.ScrollingEnabled or nil
+					ListScroll.ScrollingEnabled = false
+					if outerScroll then
+						outerScroll.ScrollingEnabled = false
+					end
+
+					local rowPos = Overlay.LocalPoint(rowFrame.AbsolutePosition)
+					local rowSz = Overlay.Extent(rowFrame)
+
+					local ghostStroke = Creator.Stroke(nil, 0, 1.5, "inner")
+					ghostStroke.Color = accentCol
+
+					local ghost = New("Frame", {
+						Name = "OrderDragGhost",
+						Position = UDim2.fromOffset(rowPos.X, rowPos.Y),
+						Size = UDim2.fromOffset(rowSz.X, rowSz.Y),
+						BackgroundColor3 = theme.Raised,
+						ZIndex = 235,
+						Parent = Overlay.Root,
+					}, {
+						Creator.Corner(7),
+						ghostStroke,
+						New("TextLabel", {
+							Text = tostring(idx),
+							FontFace = Creator.Mono(Enum.FontWeight.SemiBold),
+							TextSize = 13,
+							TextXAlignment = Enum.TextXAlignment.Center,
+							AnchorPoint = Vector2.new(0, 0.5),
+							Position = UDim2.new(0, 26, 0.5, 0),
+							Size = UDim2.fromOffset(18, 20),
+							BackgroundTransparency = 1,
+							TextColor3 = accentCol,
+							ZIndex = 236,
+						}),
+						New("TextLabel", {
+							Text = item.Label,
+							RichText = true,
+							FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+							TextSize = 14,
+							TextXAlignment = Enum.TextXAlignment.Left,
+							TextTruncate = Creator.TruncateMode,
+							Position = UDim2.fromOffset(48, 0),
+							Size = UDim2.new(1, -56, 1, 0),
+							BackgroundTransparency = 1,
+							TextColor3 = theme.Text,
+							ZIndex = 236,
+						}),
+					})
+					createGripDots(ghost)
+
+					local indicator = New("Frame", {
+						Name = "OrderDropIndicator",
+						Position = UDim2.fromOffset(rowPos.X + 4, rowPos.Y - 2),
+						Size = UDim2.fromOffset(math.max(20, rowSz.X - 8), 2),
+						BackgroundColor3 = accentCol,
+						BorderSizePixel = 0,
+						ZIndex = 234,
+						Parent = Overlay.Root,
+					}, { Creator.Round() })
+
+					dragState = {
+						originX = rowPos.X,
+						originY = rowPos.Y,
+						rowW = rowSz.X,
+						targetIdx = idx,
+						ghost = ghost,
+						indicator = indicator,
+						outerScroll = outerScroll,
+						prevInnerScroll = prevInnerScroll,
+						prevOuterScroll = prevOuterScroll,
+					}
+					return dragState
+				end,
+				move = function(st, delta)
+					if not st or not st.ghost then
+						return
+					end
+					local newY = st.originY + delta.Y
+					st.ghost.Position = UDim2.fromOffset(st.originX, newY)
+
+					local centerY = newY + RowHeight * 0.5
+					local insertSlot = count + 1
+					local indY = st.originY
+					for i, n in ipairs(rowNodes) do
+						local np = Overlay.LocalPoint(n.Frame.AbsolutePosition)
+						local ns = Overlay.Extent(n.Frame)
+						if centerY < (np.Y + ns.Y * 0.5) then
+							insertSlot = i
+							indY = np.Y - 2
+							break
+						end
+					end
+					if insertSlot > count then
+						local lastNode = rowNodes[count]
+						if lastNode and lastNode.Frame then
+							local lp = Overlay.LocalPoint(lastNode.Frame.AbsolutePosition)
+							local ls = Overlay.Extent(lastNode.Frame)
+							indY = lp.Y + ls.Y + 1
+						end
+					end
+					local target = (insertSlot > idx) and (insertSlot - 1) or insertSlot
+					st.targetIdx = math.clamp(target, 1, count)
+					if st.indicator then
+						Motion.spring(st.indicator, { Position = UDim2.fromOffset(st.originX + 4, indY) }, 16, 1)
+					end
+				end,
+				finish = function(_, started, cancelled)
+					local st = dragState
+					dragState = nil
+					nodeInfo._Dragging = false
+					if st then
+						if st.ghost and st.ghost.Parent then
+							st.ghost:Destroy()
+						end
+						if st.indicator and st.indicator.Parent then
+							st.indicator:Destroy()
+						end
+						if ListScroll and ListScroll.Parent then
+							ListScroll.ScrollingEnabled = st.prevInnerScroll
+						end
+						if st.outerScroll and st.outerScroll.Parent and st.prevOuterScroll ~= nil then
+							st.outerScroll.ScrollingEnabled = st.prevOuterScroll
+						end
+						if started and not cancelled and st.targetIdx and st.targetIdx ~= idx then
+							moveItem(idx, st.targetIdx)
+							return
+						end
+					end
+					if rowFrame and rowFrame.Parent then
+						paintRow(nil, true)
+					end
+				end,
+			})
+
+			rowNodes[idx] = nodeInfo
+		end
+
+		local naturalH = (count == 0) and 36 or (count * RowHeight + math.max(0, count - 1) * RowGap + 10)
+		local needScroll = (MaxHeight > 0 and naturalH > MaxHeight)
+		ListScroll.Size = UDim2.new(1, 0, 0, needScroll and MaxHeight or naturalH)
+		ListScroll.ScrollingEnabled = needScroll
+		ListScroll.ScrollBarThickness = needScroll and 3 or 0
+	end
+
+	Creator.Watch(Shell, function(t)
+		for _, node in ipairs(rowNodes) do
+			if node and node.Paint then
+				node.Paint(t, false)
+			end
+		end
+	end)
+
+	function OrderList:GetValue()
+		return buildValueCopy()
+	end
+
+	function OrderList:SetValue(newOrder, silent)
+		if type(newOrder) ~= "table" then
+			return
+		end
+		local reordered = {}
+		local seen = {}
+		for _, v in ipairs(newOrder) do
+			local k = type(v) == "table" and tostring(v.Value or v.Label or "") or tostring(v or "")
+			if ItemsByKey[k] and not seen[k] then
+				seen[k] = true
+				table.insert(reordered, ItemsByKey[k])
+			end
+		end
+		for _, item in ipairs(Items) do
+			if not seen[item.Value] then
+				seen[item.Value] = true
+				table.insert(reordered, item)
+			end
+		end
+		Items = reordered
+		rebuildRows()
+		if not silent then
+			fireChanged()
+		else
+			OrderList.Value = buildValueCopy()
+		end
+	end
+
+	function OrderList:SetValues(newRawValues, preserveOrder)
+		local prevOrder = (preserveOrder ~= false) and buildValueCopy() or nil
+		local nextItems, nextMap = normalizeItems(newRawValues)
+		Items = nextItems
+		ItemsByKey = nextMap
+		if prevOrder and #prevOrder > 0 then
+			local reordered = {}
+			local seen = {}
+			for _, k in ipairs(prevOrder) do
+				if ItemsByKey[k] and not seen[k] then
+					seen[k] = true
+					table.insert(reordered, ItemsByKey[k])
+				end
+			end
+			for _, item in ipairs(Items) do
+				if not seen[item.Value] then
+					seen[item.Value] = true
+					table.insert(reordered, item)
+				end
+			end
+			Items = reordered
+		end
+		OrderList.Value = buildValueCopy()
+		rebuildRows()
+	end
+
+	function OrderList:MoveItem(fromIdx, toIdx)
+		return moveItem(fromIdx, toIdx, false)
+	end
+
+	function OrderList:OnChanged(fn)
+		OrderList.Changed = fn
+		if type(fn) == "function" then
+			fn(OrderList.Value)
+		end
+	end
+
+	function OrderList:SetTitle(text)
+		if TitleLbl then
+			TitleLbl.Text = tostring(text or "")
+		end
+	end
+
+	function OrderList:Destroy()
+		closeMenu()
+		if RootFrame then
+			RootFrame:Destroy()
+		end
+		Library.Options[Idx] = nil
+	end
+
+	Creator.AttachOrderMethods(OrderList, RootFrame)
+	rebuildRows()
+
+	Library.Options[Idx] = OrderList
+	return OrderList
+end
+
+return Element
+
+end,[29]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(29)
 -- Clean RichText Paragraph card element with auto-height & custom color support.
 
 local Root = script.Parent.Parent
@@ -15144,7 +16093,7 @@ end
 
 return Paragraph
 
-end,[29]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(29)
+end,[30]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(30)
 -- Tactile spring-animated ProgressBar element (`AddProgressBar`, v2) with smoothly width-animated
 -- readout pill, rolling tabular RobotoMono digits, semantic/section tint, and live updates.
 
@@ -15469,7 +16418,7 @@ end
 
 return Element
 
-end,[30]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(30)
+end,[31]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(31)
 -- Script Creator sliding-pill Segmented control element (`AddSegmented`).
 -- Supports optional per-option soft semantic tonal tints (`Color` / `ValueColors` / `ValueIcons`)
 -- and works standalone or inside Sections/Rows with SaveManager support.
@@ -15838,13 +16787,14 @@ end
 
 return Element
 
-end,[31]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(31)
+end,[32]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(32)
 -- Tactile spring Slider with Ghost Hover Preview (forward & backward), Script Creator floating
 -- grab readout bubble, RobotoMono tabular value input, scroll-lock on drag, and Section Accent.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Motion = require(Root.Motion)
+local Icons = require(Root.Icons)
 
 local New = Creator.New
 local Components = Root.Components
@@ -15864,6 +16814,11 @@ function Element:New(Idx, Config)
 	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
 	local FormatFn = type(Config.Format) == "function" and Config.Format or nil
 	local Suffix = Config.Suffix and tostring(Config.Suffix) or ""
+	local UseStepButtons = Config.StepButtons == true
+	local StepDelta = tonumber(Config.Step) or (10 ^ -(tonumber(Config.Rounding) or 0))
+	if StepDelta <= 0 then
+		StepDelta = 1
+	end
 
 	local Slider = {
 		Value = nil,
@@ -15875,7 +16830,8 @@ function Element:New(Idx, Config)
 	}
 
 	local IsInRow = (self.Type == "Row")
-	local RailMaxWidth = IsInRow and 92 or 162
+	local RailMaxWidth = IsInRow and (UseStepButtons and 72 or 92) or (UseStepButtons and 136 or 162)
+	local ExtraStepperW = UseStepButtons and 52 or 0
 
 	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
@@ -15887,7 +16843,7 @@ function Element:New(Idx, Config)
 		After = Config.After,
 	})
 	SliderFrame.Frame.ClipsDescendants = false -- Allows grab readout bubble to float cleanly above track!
-	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + (SliderFrame.InSection and 108 or 98)), 0, 0)
+	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + ExtraStepperW + (SliderFrame.InSection and 108 or 98)), 0, 0)
 
 	Slider.Frame = SliderFrame.Frame
 	Slider.SetTitle = SliderFrame.SetTitle
@@ -16039,8 +16995,8 @@ function Element:New(Idx, Config)
 		Text = "0",
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromOffset(58, 26),
-		Position = UDim2.new(0, -10, 0.5, 0),
+		Size = UDim2.fromOffset(UseStepButtons and 48 or 58, 26),
+		Position = UDim2.new(0, UseStepButtons and -36 or -10, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		ClearTextOnFocus = false,
 		ZIndex = 6,
@@ -16050,6 +17006,59 @@ function Element:New(Idx, Config)
 		Creator.Stroke("Line", 0, 1, "inner"),
 	})
 
+	local trackChildren = {
+		Creator.Round(),
+		New("UISizeConstraint", { MaxSize = Vector2.new(RailMaxWidth, math.huge) }),
+		SliderDisplay,
+		SliderGhostFill,
+		SliderFill,
+		SliderGhostDim,
+		SliderRail,
+	}
+
+	if UseStepButtons then
+		local function makeStepBtn(name, iconName, offsetX, delta)
+			local ico = Icons.Image({ Icon = iconName, Size = UDim2.fromOffset(12, 12), Colors = { "SubText" } }).IconFrame
+			ico.AnchorPoint = Vector2.new(0.5, 0.5)
+			ico.Position = UDim2.fromScale(0.5, 0.5)
+			ico.ZIndex = 7
+
+			local btn = New("TextButton", {
+				Name = name,
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(0, offsetX, 0.5, 0),
+				Size = UDim2.fromOffset(22, 26),
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 6,
+				ThemeTag = { BackgroundColor3 = "Recessed" },
+			}, {
+				Creator.Corner(6),
+				Creator.Stroke("Line", 0, 1, "inner"),
+				ico,
+			})
+
+			btn.MouseEnter:Connect(function()
+				if Creator.CanHover() then
+					Creator.Paint(btn, "BackgroundColor3", "Hover", 9)
+					Creator.Paint(ico, "ImageColor3", "Text", 9)
+				end
+			end)
+			btn.MouseLeave:Connect(function()
+				Creator.Paint(btn, "BackgroundColor3", "Recessed", 7)
+				Creator.Paint(ico, "ImageColor3", "SubText", 7)
+			end)
+			btn.Activated:Connect(function()
+				if Slider.Value ~= nil then
+					Slider:SetValue(Slider.Value + delta, false)
+				end
+			end)
+			return btn
+		end
+		table.insert(trackChildren, makeStepBtn("StepMinus", "minus", -88, -StepDelta))
+		table.insert(trackChildren, makeStepBtn("StepPlus", "plus", -10, StepDelta))
+	end
+
 	local SliderInner = New("Frame", {
 		Name = "Track",
 		Size = UDim2.new(1, 0, 0, 4),
@@ -16058,15 +17067,7 @@ function Element:New(Idx, Config)
 		ZIndex = 5,
 		Parent = SliderFrame.Frame,
 		ThemeTag = { BackgroundColor3 = "Hover" },
-	}, {
-		Creator.Round(),
-		New("UISizeConstraint", { MaxSize = Vector2.new(RailMaxWidth, math.huge) }),
-		SliderDisplay,
-		SliderGhostFill,
-		SliderFill,
-		SliderGhostDim,
-		SliderRail,
-	})
+	}, trackChildren)
 
 	local dragging = false
 	local hoveringTrack = false
@@ -16246,7 +17247,7 @@ end
 
 return Element
 
-end,[32]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(32)
+end,[33]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(33)
 -- Live KPI metric summary row (`AddStatRow`, pure matte Pluent v2):
 -- Solid opaque matte $Raised tiles with calm neutral $Line hairlines (zero glassmorphism,
 -- zero gradient gloss, zero neon wireframes), crisp direct icons, and per-character vertical
@@ -16612,7 +17613,618 @@ end
 
 return Element
 
-end,[33]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(33)
+end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
+-- Compact matte Data Table element (`AddTable`, Pluent v2.1):
+--   - Clean multi-column header + striped/hairline rows inside a solid $Recessed matte frame.
+--   - Zero mid-word wrapping (TextTruncate.AtEnd + OverflowHint tooltip on truncated cells).
+--   - Pooled row reuse + dirty-fingerprint skip so 1 Hz live HUD updates allocate zero GC churn.
+--   - Automatic vertical scrolling when `MaxHeight` is reached; clean centered `EmptyText` state.
+
+local Root = script.Parent.Parent
+local Creator = require(Root.Creator)
+local Motion = require(Root.Motion)
+local Themes = require(Root.Themes)
+
+local New = Creator.New
+
+local Element = {}
+Element.__index = Element
+Element.__type = "Table"
+
+local ALIGN_MAP = {
+	Left = Enum.TextXAlignment.Left,
+	Center = Enum.TextXAlignment.Center,
+	Right = Enum.TextXAlignment.Right,
+}
+
+local function readableCellColor(col, ground, isDark)
+	if not col then
+		return nil
+	end
+	if Themes.Contrast(col, ground) >= 4.2 then
+		return col
+	end
+	local target = isDark and Color3.new(1, 1, 1) or Color3.fromHex("#111216")
+	for step = 1, 10 do
+		local cand = col:Lerp(target, step / 12)
+		if Themes.Contrast(cand, ground) >= 4.3 then
+			return cand
+		end
+	end
+	return col:Lerp(target, 0.5)
+end
+
+local function normalizeColumns(rawCols)
+	local cols = {}
+	if type(rawCols) ~= "table" or #rawCols == 0 then
+		return { { Key = 1, Title = "Value", Weight = 1, Align = Enum.TextXAlignment.Left, Mono = false } }
+	end
+	local totalW = 0
+	for i, c in ipairs(rawCols) do
+		if type(c) == "table" then
+			local w = tonumber(c.Width or c.Weight) or 1
+			if w <= 0 then
+				w = 1
+			end
+			totalW += w
+			table.insert(cols, {
+				Key = c.Key ~= nil and c.Key or i,
+				Index = i,
+				Title = tostring(c.Title or c.Label or c.Key or ("Col " .. i)),
+				Weight = w,
+				Align = ALIGN_MAP[c.Align] or Enum.TextXAlignment.Left,
+				Mono = c.Mono == true,
+				Color = Creator.ResolveColor(c.Color),
+			})
+		else
+			totalW += 1
+			table.insert(cols, {
+				Key = i,
+				Index = i,
+				Title = tostring(c),
+				Weight = 1,
+				Align = Enum.TextXAlignment.Left,
+				Mono = false,
+			})
+		end
+	end
+	if totalW <= 0 then
+		totalW = #cols
+	end
+	for _, col in ipairs(cols) do
+		col.Scale = col.Weight / totalW
+	end
+	return cols
+end
+
+local function extractCell(row, col)
+	local raw = nil
+	if type(row) == "table" then
+		raw = row[col.Key]
+		if raw == nil and col.Index ~= nil then
+			raw = row[col.Index]
+		end
+	end
+	if type(raw) == "table" then
+		return tostring(raw.Text ~= nil and raw.Text or (raw.Value ~= nil and raw.Value or "")),
+			Creator.ResolveColor(raw.Color or raw.TextColor) or col.Color,
+			raw.Bold == true,
+			raw.Mono == true or col.Mono
+	end
+	if raw == nil then
+		return "-", col.Color, false, col.Mono
+	end
+	return tostring(raw), col.Color, false, col.Mono
+end
+
+local function buildFingerprint(cols, rows)
+	local parts = { tostring(#cols), ":", tostring(#rows) }
+	for _, r in ipairs(rows) do
+		table.insert(parts, "\n")
+		for _, c in ipairs(cols) do
+			local txt, col, bold = extractCell(r, c)
+			table.insert(parts, txt)
+			table.insert(parts, "|")
+			if col then
+				table.insert(parts, col:ToHex())
+			end
+			if bold then
+				table.insert(parts, "B")
+			end
+			table.insert(parts, ";")
+		end
+	end
+	return table.concat(parts)
+end
+
+function Element:New(Idx, Config)
+	if type(Idx) == "table" and Config == nil then
+		Config = Idx
+		Idx = nil
+	end
+	Config = Config or {}
+
+	local Library = self.Library
+	local InSection = (self.Container ~= nil and self.Container.Name == "SectionCard")
+	local ExplicitTitleColor = Creator.ResolveColor(Config.TitleColor)
+	local TitleText = Config.Title
+	local DescText = Config.Description
+	local EmptyText = tostring(Config.EmptyText or "No data yet")
+	local RowHeight = math.max(24, tonumber(Config.RowHeight) or 28)
+	local MaxHeight = tonumber(Config.MaxHeight) or 196
+	local Striped = Config.Striped ~= false
+	local ShowHeader = Config.ShowHeader ~= false
+	local MaxRows = tonumber(Config.MaxRows) or 0
+
+	local Columns = normalizeColumns(Config.Columns)
+	local Rows = {}
+	local lastFingerprint = nil
+
+	local HeaderTitleLbl = nil
+	if TitleText and TitleText ~= "" then
+		HeaderTitleLbl = New("TextLabel", {
+			Name = "TableTitle",
+			Text = tostring(TitleText),
+			RichText = true,
+			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+			TextSize = 14,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			TextTruncate = Creator.TruncateMode,
+			Size = UDim2.new(1, 0, 0, 18),
+			BackgroundTransparency = 1,
+			LayoutOrder = 1,
+			ZIndex = 4,
+			ThemeTag = not ExplicitTitleColor and { TextColor3 = "Text" } or nil,
+		})
+		if ExplicitTitleColor then
+			Creator.ApplyCustomColor(HeaderTitleLbl, "TextColor3", ExplicitTitleColor, "Text")
+		end
+	end
+
+	local DescLbl = nil
+	if DescText and DescText ~= "" then
+		DescLbl = New("TextLabel", {
+			Name = "TableDesc",
+			Text = tostring(DescText),
+			RichText = true,
+			FontFace = Creator.Font(Enum.FontWeight.Regular),
+			TextSize = 13,
+			TextWrapped = true,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			Size = UDim2.new(1, 0, 0, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 2,
+			ZIndex = 4,
+			ThemeTag = { TextColor3 = "SubText" },
+		})
+	end
+
+	local HeaderRow = New("Frame", {
+		Name = "HeaderRow",
+		Size = UDim2.new(1, 0, 0, 28),
+		BackgroundTransparency = 0,
+		Visible = ShowHeader,
+		LayoutOrder = 1,
+		ZIndex = 4,
+		ThemeTag = { BackgroundColor3 = "Raised" },
+	}, {
+		Creator.Pad(0, 10, 0, 10),
+	})
+
+	local HeaderDivider = New("Frame", {
+		Name = "HeaderDivider",
+		Size = UDim2.new(1, 0, 0, 1),
+		BorderSizePixel = 0,
+		Visible = ShowHeader,
+		LayoutOrder = 2,
+		ZIndex = 4,
+		ThemeTag = { BackgroundColor3 = "Line" },
+	})
+
+	local EmptyLbl = New("TextLabel", {
+		Name = "EmptyState",
+		Text = EmptyText,
+		FontFace = Creator.Font(Enum.FontWeight.Regular),
+		TextSize = 13,
+		TextXAlignment = Enum.TextXAlignment.Center,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		Size = UDim2.new(1, 0, 0, 34),
+		BackgroundTransparency = 1,
+		Visible = true,
+		LayoutOrder = 1,
+		ZIndex = 5,
+		ThemeTag = { TextColor3 = "SubText" },
+	})
+
+	local BodyList = Creator.List("y", 0)
+	local BodyScroll = New("ScrollingFrame", {
+		Name = "TableBody",
+		Size = UDim2.new(1, 0, 0, 34),
+		CanvasSize = UDim2.new(0, 0, 0, 0),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollBarThickness = 3,
+		ScrollBarImageTransparency = 0.35,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		BorderSizePixel = 0,
+		BackgroundTransparency = 1,
+		ClipsDescendants = true,
+		ScrollingEnabled = false,
+		LayoutOrder = 3,
+		ZIndex = 4,
+		ThemeTag = { ScrollBarImageColor3 = "Strong" },
+	}, {
+		BodyList,
+		EmptyLbl,
+	})
+
+	local ShellStroke = Creator.Stroke("Line", 0, 1, "inner")
+	local TableShell = New("Frame", {
+		Name = "TableShell",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		ClipsDescendants = true,
+		LayoutOrder = 3,
+		ZIndex = 4,
+		ThemeTag = { BackgroundColor3 = "Recessed" },
+	}, {
+		Creator.Corner(Creator.Radius.Control),
+		ShellStroke,
+		Creator.List("y", 0),
+		HeaderRow,
+		HeaderDivider,
+		BodyScroll,
+	})
+
+	local StackChildren = {
+		Creator.List("y", 6),
+	}
+	if HeaderTitleLbl then
+		table.insert(StackChildren, HeaderTitleLbl)
+	end
+	if DescLbl then
+		table.insert(StackChildren, DescLbl)
+	end
+	table.insert(StackChildren, TableShell)
+
+	local RootFrame
+	if InSection then
+		local Divider = New("Frame", {
+			Name = "_RowDivider",
+			Position = UDim2.fromOffset(16, 0),
+			Size = UDim2.new(1, -32, 0, 1),
+			BorderSizePixel = 0,
+			Visible = false,
+			ZIndex = 3,
+			ThemeTag = { BackgroundColor3 = "Line" },
+		})
+		local PadWrap = New("Frame", {
+			Name = "TablePad",
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			ZIndex = 3,
+		}, {
+			Creator.Pad(10, 16, 12, 16),
+			New("Frame", {
+				Name = "Stack",
+				Size = UDim2.fromScale(1, 0),
+				AutomaticSize = Enum.AutomaticSize.Y,
+				BackgroundTransparency = 1,
+				ZIndex = 3,
+			}, StackChildren),
+		})
+		RootFrame = New("Frame", {
+			Name = "Table_" .. tostring(Idx or TitleText or "Data"),
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			Parent = self.Container,
+		}, {
+			Divider,
+			PadWrap,
+		})
+	else
+		RootFrame = New("Frame", {
+			Name = "Table_" .. tostring(Idx or TitleText or "Data"),
+			Size = UDim2.fromScale(1, 0),
+			AutomaticSize = Enum.AutomaticSize.Y,
+			BackgroundTransparency = 1,
+			LayoutOrder = 0,
+			Parent = self.Container,
+		}, StackChildren)
+	end
+
+	Creator.ApplyOrder(self.Container, RootFrame, Config)
+
+	local rowPool = {}
+	local cellStyleMeta = {} -- [rowIdx][colIdx] = { color = Color3?, bold = bool }
+
+	local function buildHeaderCells()
+		for _, ch in ipairs(HeaderRow:GetChildren()) do
+			if ch:IsA("TextLabel") then
+				ch:Destroy()
+			end
+		end
+		local xScale = 0
+		for i, col in ipairs(Columns) do
+			local padRight = (i < #Columns) and 6 or 0
+			local hLbl = New("TextLabel", {
+				Name = "ColH_" .. i,
+				Text = col.Title,
+				FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+				TextSize = 13,
+				TextXAlignment = col.Align,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				TextTruncate = Creator.TruncateMode,
+				Position = UDim2.fromScale(xScale, 0),
+				Size = UDim2.new(col.Scale, -padRight, 1, 0),
+				BackgroundTransparency = 1,
+				ZIndex = 5,
+				Parent = HeaderRow,
+				ThemeTag = { TextColor3 = "SubText" },
+			})
+			Creator.OverflowHint(hLbl, hLbl)
+			xScale += col.Scale
+		end
+	end
+
+	local function paintRowEntry(entry, idx, t)
+		t = t or Creator.GetTheme()
+		local baseBg = (Striped and (idx % 2 == 0)) and t.Panel or t.Recessed
+		entry.Frame.BackgroundColor3 = entry._Hovering and t.Hover or baseBg
+		entry.Frame.BackgroundTransparency = 0
+		if entry.Line then
+			entry.Line.BackgroundColor3 = t.Line
+			entry.Line.Visible = idx > 1
+		end
+		local rowMeta = cellStyleMeta[idx]
+		for cIdx, lbl in ipairs(entry.Cells) do
+			local meta = rowMeta and rowMeta[cIdx]
+			if meta and meta.color then
+				lbl.TextColor3 = readableCellColor(meta.color, entry.Frame.BackgroundColor3, t.Dark)
+			else
+				lbl.TextColor3 = t.Text
+			end
+		end
+	end
+
+	local function ensureRowEntry(idx)
+		local entry = rowPool[idx]
+		if entry and #entry.Cells == #Columns then
+			return entry
+		end
+		if entry and entry.Frame then
+			entry.Frame:Destroy()
+		end
+
+		local line = New("Frame", {
+			Name = "Sep",
+			Size = UDim2.new(1, 0, 0, 1),
+			BorderSizePixel = 0,
+			Visible = idx > 1,
+			ZIndex = 5,
+		})
+
+		local cellHolder = New("Frame", {
+			Name = "Cells",
+			Size = UDim2.fromScale(1, 1),
+			BackgroundTransparency = 1,
+			ZIndex = 5,
+		}, {
+			Creator.Pad(0, 10, 0, 10),
+		})
+
+		local cells = {}
+		local xScale = 0
+		for cIdx, col in ipairs(Columns) do
+			local padRight = (cIdx < #Columns) and 6 or 0
+			local cLbl = New("TextLabel", {
+				Name = "C_" .. cIdx,
+				Text = "",
+				RichText = true,
+				FontFace = col.Mono and Creator.Mono(Enum.FontWeight.Regular) or Creator.Font(Enum.FontWeight.Regular),
+				TextSize = 13,
+				TextXAlignment = col.Align,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				TextTruncate = Creator.TruncateMode,
+				Position = UDim2.fromScale(xScale, 0),
+				Size = UDim2.new(col.Scale, -padRight, 1, 0),
+				BackgroundTransparency = 1,
+				ZIndex = 6,
+				Parent = cellHolder,
+			})
+			Creator.OverflowHint(cLbl, cLbl)
+			cells[cIdx] = cLbl
+			xScale += col.Scale
+		end
+
+		local rowFrame = New("Frame", {
+			Name = "Row_" .. idx,
+			Size = UDim2.new(1, 0, 0, RowHeight),
+			BorderSizePixel = 0,
+			LayoutOrder = idx,
+			Visible = false,
+			ZIndex = 4,
+			Parent = BodyScroll,
+		}, {
+			line,
+			cellHolder,
+		})
+
+		entry = {
+			Frame = rowFrame,
+			Line = line,
+			Cells = cells,
+			_Hovering = false,
+		}
+
+		rowFrame.MouseEnter:Connect(function()
+			if not Creator.CanHover() then
+				return
+			end
+			entry._Hovering = true
+			local t = Creator.GetTheme()
+			Motion.spring(rowFrame, { BackgroundColor3 = t.Hover }, 9, 1)
+		end)
+		rowFrame.MouseLeave:Connect(function()
+			entry._Hovering = false
+			local t = Creator.GetTheme()
+			local baseBg = (Striped and (idx % 2 == 0)) and t.Panel or t.Recessed
+			Motion.spring(rowFrame, { BackgroundColor3 = baseBg }, 7, 1)
+		end)
+
+		rowPool[idx] = entry
+		return entry
+	end
+
+	local function renderRows(force)
+		local fp = buildFingerprint(Columns, Rows)
+		if not force and fp == lastFingerprint then
+			return
+		end
+		lastFingerprint = fp
+
+		local t = Creator.GetTheme()
+		local count = #Rows
+		EmptyLbl.Visible = (count == 0)
+
+		table.clear(cellStyleMeta)
+		for idx = 1, count do
+			local row = Rows[idx]
+			local entry = ensureRowEntry(idx)
+			entry.Frame.Visible = true
+			entry.Frame.LayoutOrder = idx
+			local rMeta = {}
+			cellStyleMeta[idx] = rMeta
+			for cIdx, col in ipairs(Columns) do
+				local txt, customCol, isBold, isMono = extractCell(row, col)
+				local lbl = entry.Cells[cIdx]
+				lbl.Text = txt
+				if isMono then
+					lbl.FontFace = Creator.Mono(isBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
+				else
+					lbl.FontFace = Creator.Font(isBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
+				end
+				rMeta[cIdx] = { color = customCol, bold = isBold }
+			end
+			paintRowEntry(entry, idx, t)
+		end
+
+		for idx = count + 1, #rowPool do
+			if rowPool[idx] and rowPool[idx].Frame then
+				rowPool[idx].Frame.Visible = false
+			end
+		end
+
+		local naturalH = (count == 0) and 34 or (count * RowHeight)
+		local needScroll = (MaxHeight > 0 and naturalH > MaxHeight)
+		BodyScroll.Size = UDim2.new(1, 0, 0, needScroll and MaxHeight or naturalH)
+		BodyScroll.ScrollingEnabled = needScroll
+		BodyScroll.ScrollBarThickness = needScroll and 3 or 0
+	end
+
+	Creator.Watch(TableShell, function(t)
+		for idx = 1, #Rows do
+			local entry = rowPool[idx]
+			if entry and entry.Frame and entry.Frame.Visible then
+				paintRowEntry(entry, idx, t)
+			end
+		end
+	end)
+
+	local TableObj = {
+		Type = "Table",
+		Frame = RootFrame,
+		Columns = Columns,
+		Rows = Rows,
+	}
+
+	function TableObj:SetColumns(newCols)
+		Columns = normalizeColumns(newCols)
+		TableObj.Columns = Columns
+		for _, entry in ipairs(rowPool) do
+			if entry and entry.Frame then
+				entry.Frame:Destroy()
+			end
+		end
+		table.clear(rowPool)
+		buildHeaderCells()
+		renderRows(true)
+	end
+
+	function TableObj:SetRows(newRows)
+		Rows = {}
+		if type(newRows) == "table" then
+			local limit = (MaxRows > 0) and math.min(#newRows, MaxRows) or #newRows
+			for i = 1, limit do
+				Rows[i] = newRows[i]
+			end
+		end
+		TableObj.Rows = Rows
+		renderRows(false)
+	end
+
+	function TableObj:AddRow(row, prepend)
+		if type(row) ~= "table" then
+			return
+		end
+		if prepend then
+			table.insert(Rows, 1, row)
+			if MaxRows > 0 and #Rows > MaxRows then
+				table.remove(Rows)
+			end
+		else
+			table.insert(Rows, row)
+			if MaxRows > 0 and #Rows > MaxRows then
+				table.remove(Rows, 1)
+			end
+		end
+		TableObj.Rows = Rows
+		renderRows(true)
+	end
+
+	function TableObj:Clear()
+		table.clear(Rows)
+		renderRows(true)
+	end
+
+	function TableObj:SetEmptyText(text)
+		EmptyText = tostring(text or "No data yet")
+		EmptyLbl.Text = EmptyText
+	end
+
+	function TableObj:SetTitle(text)
+		if HeaderTitleLbl then
+			HeaderTitleLbl.Text = tostring(text or "")
+		end
+	end
+
+	function TableObj:Destroy()
+		if RootFrame then
+			RootFrame:Destroy()
+		end
+		if Idx and Library and Library.Options then
+			Library.Options[Idx] = nil
+		end
+	end
+
+	Creator.AttachOrderMethods(TableObj, RootFrame)
+
+	buildHeaderCells()
+	TableObj:SetRows(Config.Rows or {})
+
+	if Idx and Library and Library.Options then
+		Library.Options[Idx] = TableObj
+	end
+
+	return TableObj
+end
+
+return Element
+
+end,[35]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(35)
 -- Tactile squash-and-stretch spring Toggle (Script Creator feel) with hover anticipation,
 -- Section Accent inheritance, and instant snap during SaveManager config loads.
 
@@ -16808,7 +18420,7 @@ end
 
 return Element
 
-end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
+end,[36]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(36)
 -- Verified MIT-licensed Lucide icon atlas embedded directly for instant zero-HTTP rendering,
 -- with transparent fallback to remote icon packs (lucide, solar, craft, geist, sfsymbols, gravity).
 
@@ -17329,7 +18941,7 @@ end
 
 return IconModule
 
-end,[35]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(35)
+end,[37]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(37)
 -- Analytical damped spring engine, auto-sleeping frame loops, and anti-blur temporary CanvasGroup fades.
 -- Zero TweenService. Single shared RenderStepped loop that disconnects completely when all springs rest.
 
@@ -18175,7 +19787,7 @@ end
 
 return Motion
 
-end,[36]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(36)
+end,[38]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(38)
 -- Single top overlay layer for popovers, dropdowns, hints/tooltips, modals, and toasts.
 -- Handles GuiInset, UIScale coordinate conversion, viewport clamping, Esc/MenuOpened/outside dismiss.
 
@@ -18360,7 +19972,7 @@ end
 
 return Overlay
 
-end,[37]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(37)
+end,[39]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(39)
 -- Cohesive tonal theme system (Script Creator + roblox-luau-ui-craft surface ladder).
 -- Every theme defines a warm/tinted 5-step surface ladder with verified WCAG >= 4.5:1 text contrast,
 -- plus full backward-compatible token mappings for all legacy Pluent/Fluent theme keys.

@@ -4,6 +4,7 @@
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
 local Motion = require(Root.Motion)
+local Icons = require(Root.Icons)
 
 local New = Creator.New
 local Components = Root.Components
@@ -23,6 +24,11 @@ function Element:New(Idx, Config)
 	local SectionAccent = Creator.ResolveColor(Config.Accent or Config.AccentColor) or self.AccentColor
 	local FormatFn = type(Config.Format) == "function" and Config.Format or nil
 	local Suffix = Config.Suffix and tostring(Config.Suffix) or ""
+	local UseStepButtons = Config.StepButtons == true
+	local StepDelta = tonumber(Config.Step) or (10 ^ -(tonumber(Config.Rounding) or 0))
+	if StepDelta <= 0 then
+		StepDelta = 1
+	end
 
 	local Slider = {
 		Value = nil,
@@ -34,7 +40,8 @@ function Element:New(Idx, Config)
 	}
 
 	local IsInRow = (self.Type == "Row")
-	local RailMaxWidth = IsInRow and 92 or 162
+	local RailMaxWidth = IsInRow and (UseStepButtons and 72 or 92) or (UseStepButtons and 136 or 162)
+	local ExtraStepperW = UseStepButtons and 52 or 0
 
 	local SliderFrame = require(Components.Element)(Config.Title, Config.Description, self.Container, false, {
 		TitleColor = Config.TitleColor,
@@ -46,7 +53,7 @@ function Element:New(Idx, Config)
 		After = Config.After,
 	})
 	SliderFrame.Frame.ClipsDescendants = false -- Allows grab readout bubble to float cleanly above track!
-	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + (SliderFrame.InSection and 108 or 98)), 0, 0)
+	SliderFrame.LabelHolder.Size = UDim2.new(1, -(RailMaxWidth + ExtraStepperW + (SliderFrame.InSection and 108 or 98)), 0, 0)
 
 	Slider.Frame = SliderFrame.Frame
 	Slider.SetTitle = SliderFrame.SetTitle
@@ -198,8 +205,8 @@ function Element:New(Idx, Config)
 		Text = "0",
 		TextSize = 14,
 		TextXAlignment = Enum.TextXAlignment.Center,
-		Size = UDim2.fromOffset(58, 26),
-		Position = UDim2.new(0, -10, 0.5, 0),
+		Size = UDim2.fromOffset(UseStepButtons and 48 or 58, 26),
+		Position = UDim2.new(0, UseStepButtons and -36 or -10, 0.5, 0),
 		AnchorPoint = Vector2.new(1, 0.5),
 		ClearTextOnFocus = false,
 		ZIndex = 6,
@@ -209,6 +216,59 @@ function Element:New(Idx, Config)
 		Creator.Stroke("Line", 0, 1, "inner"),
 	})
 
+	local trackChildren = {
+		Creator.Round(),
+		New("UISizeConstraint", { MaxSize = Vector2.new(RailMaxWidth, math.huge) }),
+		SliderDisplay,
+		SliderGhostFill,
+		SliderFill,
+		SliderGhostDim,
+		SliderRail,
+	}
+
+	if UseStepButtons then
+		local function makeStepBtn(name, iconName, offsetX, delta)
+			local ico = Icons.Image({ Icon = iconName, Size = UDim2.fromOffset(12, 12), Colors = { "SubText" } }).IconFrame
+			ico.AnchorPoint = Vector2.new(0.5, 0.5)
+			ico.Position = UDim2.fromScale(0.5, 0.5)
+			ico.ZIndex = 7
+
+			local btn = New("TextButton", {
+				Name = name,
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(0, offsetX, 0.5, 0),
+				Size = UDim2.fromOffset(22, 26),
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 6,
+				ThemeTag = { BackgroundColor3 = "Recessed" },
+			}, {
+				Creator.Corner(6),
+				Creator.Stroke("Line", 0, 1, "inner"),
+				ico,
+			})
+
+			btn.MouseEnter:Connect(function()
+				if Creator.CanHover() then
+					Creator.Paint(btn, "BackgroundColor3", "Hover", 9)
+					Creator.Paint(ico, "ImageColor3", "Text", 9)
+				end
+			end)
+			btn.MouseLeave:Connect(function()
+				Creator.Paint(btn, "BackgroundColor3", "Recessed", 7)
+				Creator.Paint(ico, "ImageColor3", "SubText", 7)
+			end)
+			btn.Activated:Connect(function()
+				if Slider.Value ~= nil then
+					Slider:SetValue(Slider.Value + delta, false)
+				end
+			end)
+			return btn
+		end
+		table.insert(trackChildren, makeStepBtn("StepMinus", "minus", -88, -StepDelta))
+		table.insert(trackChildren, makeStepBtn("StepPlus", "plus", -10, StepDelta))
+	end
+
 	local SliderInner = New("Frame", {
 		Name = "Track",
 		Size = UDim2.new(1, 0, 0, 4),
@@ -217,15 +277,7 @@ function Element:New(Idx, Config)
 		ZIndex = 5,
 		Parent = SliderFrame.Frame,
 		ThemeTag = { BackgroundColor3 = "Hover" },
-	}, {
-		Creator.Round(),
-		New("UISizeConstraint", { MaxSize = Vector2.new(RailMaxWidth, math.huge) }),
-		SliderDisplay,
-		SliderGhostFill,
-		SliderFill,
-		SliderGhostDim,
-		SliderRail,
-	})
+	}, trackChildren)
 
 	local dragging = false
 	local hoveringTrack = false

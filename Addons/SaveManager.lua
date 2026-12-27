@@ -82,6 +82,16 @@ local SaveManager = {} do
 				end
 			end,
 		},
+		OrderList = {
+			Save = function(idx, object)
+				return { type = "OrderList", idx = idx, value = object.Value }
+			end,
+			Load = function(idx, data)
+				if SaveManager.Options[idx] and type(data.value) == "table" then
+					SaveManager.Options[idx]:SetValue(data.value)
+				end
+			end,
+		},
 	}
 
 	function SaveManager:SetIgnoreIndexes(list)
