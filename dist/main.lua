@@ -17791,7 +17791,6 @@ function Element:New(Idx, Config)
 	local CountPill = nil
 	local CountLbl = nil
 	local TitleBar = nil
-	local TitleDivider = nil
 
 	if TitleText and TitleText ~= "" then
 		HeaderTitleLbl = New("TextLabel", {
@@ -17803,8 +17802,8 @@ function Element:New(Idx, Config)
 			TextXAlignment = Enum.TextXAlignment.Left,
 			TextYAlignment = Enum.TextYAlignment.Center,
 			TextTruncate = Creator.TruncateMode,
-			Size = UDim2.new(1, -48, 1, 0),
-			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -46, 1, 0),
+			Position = UDim2.fromOffset(8, 0),
 			BackgroundTransparency = 1,
 			ZIndex = 5,
 			ThemeTag = not ExplicitTitleColor and { TextColor3 = "Text" } or nil,
@@ -17828,7 +17827,7 @@ function Element:New(Idx, Config)
 			CountPill = New("Frame", {
 				Name = "CountPill",
 				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -10, 0.5, 0),
+				Position = UDim2.new(1, -6, 0.5, 0),
 				AutomaticSize = Enum.AutomaticSize.X,
 				Size = UDim2.fromOffset(0, 18),
 				BorderSizePixel = 0,
@@ -17843,23 +17842,14 @@ function Element:New(Idx, Config)
 
 		TitleBar = New("Frame", {
 			Name = "TitleBar",
-			Size = UDim2.new(1, 0, 0, 32),
+			Size = UDim2.new(1, 0, 0, 28),
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			LayoutOrder = 1,
 			ZIndex = 4,
 		}, {
 			HeaderTitleLbl,
 			CountPill,
-		})
-
-		TitleDivider = New("Frame", {
-			Name = "TitleDivider",
-			Size = UDim2.new(1, 0, 0, 1),
-			BackgroundTransparency = 0.5,
-			BorderSizePixel = 0,
-			LayoutOrder = 2,
-			ZIndex = 4,
-			ThemeTag = { BackgroundColor3 = "Line" },
 		})
 	end
 
@@ -17882,38 +17872,17 @@ function Element:New(Idx, Config)
 		})
 	end
 
+	-- Concentric inner corner radius: Shell(10px) - Pad(4px) = 6px
 	local HeaderRow = New("Frame", {
 		Name = "HeaderRow",
 		Size = UDim2.new(1, 0, 0, 26),
 		BorderSizePixel = 0,
 		Visible = ShowHeader,
-		LayoutOrder = 3,
+		LayoutOrder = 2,
 		ZIndex = 4,
 	}, {
-		Creator.Pad(0, 12, 0, 12),
-	})
-
-	local HeaderDivider = New("Frame", {
-		Name = "HeaderDivider",
-		Size = UDim2.new(1, -24, 0, 1),
-		Position = UDim2.fromOffset(12, 0),
-		BackgroundTransparency = 0.45,
-		BorderSizePixel = 0,
-		Visible = ShowHeader,
-		LayoutOrder = 4,
-		ZIndex = 4,
-		ThemeTag = { BackgroundColor3 = "Line" },
-	})
-
-	local HeaderDividerWrap = New("Frame", {
-		Name = "HeaderDividerWrap",
-		Size = UDim2.new(1, 0, 0, 1),
-		BackgroundTransparency = 1,
-		Visible = ShowHeader,
-		LayoutOrder = 4,
-		ZIndex = 4,
-	}, {
-		HeaderDivider,
+		Creator.Corner(6),
+		Creator.Pad(0, 10, 0, 10),
 	})
 
 	local EmptyLbl = New("TextLabel", {
@@ -17944,37 +17913,45 @@ function Element:New(Idx, Config)
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		ScrollingEnabled = false,
-		LayoutOrder = 5,
+		LayoutOrder = 3,
 		ZIndex = 4,
 		ThemeTag = { ScrollBarImageColor3 = "Strong" },
 	}, {
 		BodyList,
-		Creator.Pad(3, 0, 4, 0),
+		Creator.Pad(2, 0, 2, 0),
 		EmptyLbl,
 	})
 
-	local ShellStroke = Creator.Stroke("Line", 0.35, 1, "inner")
-	local shellChildren = {
-		Creator.Corner(Creator.Radius.Control),
-		ShellStroke,
-		Creator.List("y", 0),
+	local ShellStroke = Creator.Stroke("Line", 0.28, 1, "inner")
+	local innerChildren = {
+		Creator.List("y", 3),
 	}
 	if TitleBar then
-		table.insert(shellChildren, TitleBar)
-		table.insert(shellChildren, TitleDivider)
+		table.insert(innerChildren, TitleBar)
 	end
-	table.insert(shellChildren, HeaderRow)
-	table.insert(shellChildren, HeaderDividerWrap)
-	table.insert(shellChildren, BodyScroll)
+	table.insert(innerChildren, HeaderRow)
+	table.insert(innerChildren, BodyScroll)
+
+	local InnerContent = New("Frame", {
+		Name = "InnerContent",
+		Size = UDim2.fromScale(1, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		BackgroundTransparency = 1,
+		ZIndex = 4,
+	}, innerChildren)
 
 	local TableShell = New("Frame", {
 		Name = "TableShell",
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
-		ClipsDescendants = true,
 		LayoutOrder = 2,
 		ZIndex = 4,
-	}, shellChildren)
+	}, {
+		Creator.Corner(10),
+		ShellStroke,
+		Creator.Pad(4, 4, 4, 4),
+		InnerContent,
+	})
 
 	local StackChildren = {
 		Creator.List("y", 6),
@@ -18043,11 +18020,7 @@ function Element:New(Idx, Config)
 		local shellBg, headBg = computePalette(t, InSection)
 		TableShell.BackgroundColor3 = shellBg
 		HeaderRow.BackgroundColor3 = headBg
-		HeaderRow.BackgroundTransparency = TitleBar and 0.45 or 0
-		if TitleBar then
-			TitleBar.BackgroundColor3 = headBg
-			TitleBar.BackgroundTransparency = 0
-		end
+		HeaderRow.BackgroundTransparency = 0
 	end
 
 	local function buildHeaderCells()
@@ -18151,19 +18124,19 @@ function Element:New(Idx, Config)
 
 		local line = New("Frame", {
 			Name = "Sep",
-			Position = UDim2.fromOffset(12, 0),
-			Size = UDim2.new(1, -24, 0, 1),
+			Position = UDim2.fromOffset(10, 0),
+			Size = UDim2.new(1, -20, 0, 1),
 			BackgroundTransparency = 0.65,
 			BorderSizePixel = 0,
 			Visible = idx > 1,
 			ZIndex = 5,
 		})
 
-		-- Rounded inset highlight plate for hover (and subtle optional stripe)
+		-- Rounded concentric highlight plate for hover (6px radius matches HeaderRow)
 		local hoverBg = New("Frame", {
 			Name = "RowPlate",
-			Position = UDim2.fromOffset(6, 2),
-			Size = UDim2.new(1, -12, 1, -4),
+			Position = UDim2.fromOffset(0, 1),
+			Size = UDim2.new(1, 0, 1, -2),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			ZIndex = 4,
@@ -18177,7 +18150,7 @@ function Element:New(Idx, Config)
 			BackgroundTransparency = 1,
 			ZIndex = 6,
 		}, {
-			Creator.Pad(0, 12, 0, 12),
+			Creator.Pad(0, 10, 0, 10),
 		})
 
 		local cells = {}
