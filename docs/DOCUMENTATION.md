@@ -1,6 +1,6 @@
-# Pluent UI — Complete API Documentation (v2.0.0)
+# Pluent UI — Complete API Documentation (v2.1.0)
 
-Complete, source-verified API reference for **Pluent v2.0.0** (also exposed as `getgenv().Fluent`, `getgenv().Pluent`, and `getgenv().Tluent`). Built on a pure matte opaque tonal surface ladder (20 WCAG ≥ 4.5:1 audited themes + 10 live accent presets), closed-form analytical damped springs (`src/Motion.lua`, zero `TweenService`, zero idle CPU, zero `CanvasGroup` white-flash artifacts), rolling odometer digits (`NumberRoller`), matte accordion sections, two-zone modal dialogs, pill-bar action toasts, two-phase reverse-morph unload animation, `Ctrl+K` Global Quick Search with pinning and inline live toggles, responsive `CardGrid`, `AddSegmented`, `AddCode`, and an embedded offline MIT Lucide icon atlas.
+Complete, source-verified API reference for **Pluent v2.1.0** (also exposed as `getgenv().Fluent`, `getgenv().Pluent`, and `getgenv().Tluent`). Built on a pure matte opaque tonal surface ladder (20 WCAG ≥ 4.5:1 audited themes + 10 live accent presets), closed-form analytical damped springs (`src/Motion.lua`, zero `TweenService`, zero idle CPU, zero `CanvasGroup` white-flash artifacts), rolling odometer digits (`NumberRoller`), matte accordion sections, two-zone modal dialogs, pill-bar action toasts, two-phase reverse-morph unload animation, `Ctrl+K` Global Quick Search with pinning and inline live toggles, responsive `CardGrid`, native matte `AddTable`, drag-and-drop `AddOrderList`, `AddSegmented`, `AddCode`, and an embedded offline MIT Lucide icon atlas.
 
 ---
 
@@ -25,6 +25,8 @@ Complete, source-verified API reference for **Pluent v2.0.0** (also exposed as `
    - [Segmented (`AddSegmented`)](#segmented-addsegmented)
    - [CardGrid (`AddCardGrid`)](#cardgrid-addcardgrid)
    - [Code (`AddCode`)](#code-addcode)
+   - [Table (`AddTable`)](#table-addtable)
+   - [OrderList (`AddOrderList`)](#orderlist-addorderlist)
    - [Input (`AddInput`)](#input-addinput)
    - [Keybind (`AddKeybind`)](#keybind-addkeybind)
    - [Colorpicker (`AddColorpicker`)](#colorpicker-addcolorpicker)
@@ -70,8 +72,8 @@ GUI parent resolution order:
 
 | Property | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `Pluent.Version` | `string` | `"2.0.0"` | Library version string. |
-| `Pluent.Options` | `table` | `{}` | Registry of all keyed controls (`Idx`) created via `AddToggle`, `AddSlider`, `AddDropdown`, `AddSegmented`, `AddInput`, `AddKeybind`, `AddColorpicker`, `AddProgressBar`, `AddStatRow`, `AddCardGrid`. |
+| `Pluent.Version` | `string` | `"2.1.0"` | Library version string. |
+| `Pluent.Options` | `table` | `{}` | Registry of all keyed controls (`Idx`) created via `AddToggle`, `AddSlider`, `AddDropdown`, `AddSegmented`, `AddOrderList`, `AddTable`, `AddInput`, `AddKeybind`, `AddColorpicker`, `AddProgressBar`, `AddStatRow`, `AddCardGrid`. |
 | `Pluent.Themes` | `string[]` | 20 names | Ordered array of all built-in theme names. |
 | `Pluent.Accents` | `string[]` | 10 names | Ordered array of all built-in accent preset names. |
 | `Pluent.Window` | `table?` | `nil` | Active window reference (only one window allowed per instance). |
@@ -528,6 +530,8 @@ Includes Ghost Hover Preview (forward & backward), floating Grab Readout Bubble,
 | `Max` | `number` | **Required** | Maximum value. |
 | `Rounding` | `number` | **Required** | Decimal places passed to `Pluent:Round` (`0` = integer). |
 | `Suffix` | `string` | `""` | Unit string appended to readout pill and bubble (e.g. `"%"`, `"m"`, `"s"`). |
+| `StepButtons` | `boolean` | `false` | Adds inline `-` and `+` stepper buttons next to the editable value pill. |
+| `Step` | `number` | Auto (`10^-Rounding` or `1`) | Increment/decrement step amount when `StepButtons = true`. |
 | `Format` | `function(val) -> string` | `nil` | Custom value display formatter. |
 | `Accent` / `AccentColor` | `Color` | Inherited | Custom fill/knob/ghost tint. |
 | `Callback` | `function(value: number)` | `function() end` | Fires on init and every value change. |
@@ -661,6 +665,82 @@ Syntax-highlighted Luau code block with spin-swap clipboard copy button (`Creato
 | `Code` / `Content` | `string` | `""` | Source text. |
 
 Methods: `SetCode(newCode)`, `Destroy()`, order methods.
+
+---
+
+### Table (`AddTable`)
+
+Native matte data table with an integrated optional header bar & row-count pill, quiet column labels, soft inset hairlines, rounded hover highlight plates, optional soft tinted `Badge` pills, status `Dot` indicators, `Mono` tabular numeric columns, pooled row reuse, and dirty-fingerprint skipping for zero-GC 1 Hz live updates.
+
+```lua
+local tbl = Section:AddTable("GachaInfo", {
+    Title = "Gacha Info",
+    Columns = {
+        { Key = "item", Title = "Item", Width = 0.34 },
+        { Key = "rarity", Title = "Rarity", Width = 0.25, Badge = true },
+        { Key = "chance", Title = "Chance", Width = 0.23, Align = "Right", Mono = true },
+        { Key = "owned", Title = "Owned", Width = 0.18, Align = "Right", Dot = true },
+    },
+    Rows = {
+        { item = "Six Paths Eye", rarity = { Text = "Secret", Color = "#ec4899" }, chance = "0.005%", owned = { Text = "No", Color = "#94a3b8" } },
+    },
+    MaxHeight = 270,
+    EmptyText = "No data yet",
+})
+```
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `Title` | `string` | `nil` | Optional integrated header bar title (`RichText = true`). |
+| `TitleColor` | `Color` | Theme `Text` | Custom header title color. |
+| `Description` | `string` | `nil` | Optional caption displayed above the table shell. |
+| `Columns` | `table[]` | `{ "Value" }` | Column specs: `{ Key, Title, Width (or Weight), Align ("Left" \| "Center" \| "Right"), Mono, Badge, Dot, Color }`. |
+| `Rows` | `table[]` | `{}` | Row tables keyed by column `Key` (or index). Cell values can be primitives or `{ Text (or Value), Color, Bold, Mono, Badge, Dot }`. |
+| `RowHeight` | `number` | `32` | Height per row in pixels (min `28`). |
+| `MaxHeight` | `number` | `224` | Max scrollable body height (`0` = unlimited). |
+| `MaxRows` | `number` | `0` | Maximum retained rows (`0` = unlimited). |
+| `Striped` | `boolean` | `false` | Optional subtle alternating tonal tint (off by default for a clean unified surface). |
+| `ShowHeader` | `boolean` | `true` | Shows/hides the column label row. |
+| `ShowCount` | `boolean` | `true` | Shows/hides the row count pill inside the integrated `Title` bar. |
+| `EmptyText` | `string` | `"No data yet"` | Centered empty-state label. |
+
+Methods: `SetRows(rows)`, `SetColumns(cols)`, `AddRow(row, prepend?)`, `Clear()`, `SetEmptyText(text)`, `SetTitle(text)`, `Destroy()`.
+
+---
+
+### OrderList (`AddOrderList`)
+
+Tactile drag-and-drop reorderable priority list with a crisp vector 6-dot drag grip, press-and-hold drag reordering (PC Mouse + Mobile Touch with ancestor scroll locking), lifted floating ghost card + `2px $Accent` drop indicator in `Overlay.Root`, inline `^` / `v` move buttons, and a `...` quick action popover (`Move to Top` / `Move to Bottom`). Registered in `Pluent.Options[Idx]` with `Type = "OrderList"` and full `SaveManager` persistence.
+
+```lua
+local prio = Section:AddOrderList("FeaturePriority", {
+    Title = "Feature Priority",
+    Values = {
+        { Value = "Gamemodes", Label = "Gamemodes", Icon = "castle", IconColor = "#ef4444" },
+        { Value = "Quests", Label = "Quests", Icon = "scroll-text", IconColor = "#22c55e" },
+        { Value = "Auto Farm", Label = "Auto Farm", Icon = "swords", IconColor = "#f97316" },
+    },
+    MaxHeight = 180,
+    Callback = function(order)
+        print(table.concat(order, " > "))
+    end,
+})
+```
+
+| Option | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `Title` | `string` | `nil` | Optional list header label. |
+| `Description` | `string` | `nil` | Optional helper description. |
+| `Values` / `Default` | `array` | `{}` | Strings or `{ Value, Label (or Title), Icon, Color, IconColor, Tag, TagColor }`. |
+| `RowHeight` | `number` | `34` | Height per row (min `30`). |
+| `Gap` | `number` | `4` | Vertical gap between draggable cards. |
+| `MaxHeight` | `number` | `232` | Max scrollable height before internal vertical scrolling activates. |
+| `ShowArrows` | `boolean` | `true` | Shows inline up/down arrow buttons. |
+| `ShowMenu` | `boolean` | `true` | Shows `...` quick menu (`Move to Top` / `Move to Bottom`). |
+| `Accent` / `AccentColor` | `Color` | Inherited | Drop indicator & active drag ring color. |
+| `Callback` | `function(order: string[])` | `nil` | Fires with ordered array of `Value` strings on reorder or `SetValue`. |
+
+Methods: `GetValue() -> string[]`, `SetValue(order, skipCallback?)`, `SetValues(newItems, preserveOrder?)`, `MoveItem(fromIdx, toIdx)`, `OnChanged(fn)`, `Destroy()`.
 
 ---
 
@@ -928,7 +1008,7 @@ SaveManager:AutoLoad()
 
 ### `SaveManager`
 - **Default folder:** `"FluentSettings"` (config files stored at `<Folder>/settings/<name>.json`; metadata at `<Folder>/settings/options.json`).
-- **Supported option types (`SaveManager.Parser`):** `Toggle`, `Slider`, `Dropdown` (single & multi), `Colorpicker` (incl. transparency), `Keybind` (key + mode), `Input`, `Segmented`.
+- **Supported option types (`SaveManager.Parser`):** `Toggle`, `Slider`, `Dropdown` (single & multi), `Colorpicker` (incl. transparency), `Keybind` (key + mode), `Input`, `Segmented`, `OrderList`.
 - **Auto-Save:** Enabled by default (`SaveManager.AutoSave = true`); debounced `0.5s` to `__autosave.json`. Automatically hooks `SetValue`, `Callback`, and `Changed` on non-ignored options.
 - **Auto-Load flow (`AutoLoad()` / legacy `LoadAutoloadConfig()`):** Deferred 1 tick so UI renders first. If `options.autosave == false`, starts fresh; otherwise tries `options.autoload` first and falls back to `__autosave`.
 - **Ignored indexes in `IgnoreThemeSettings()`:** `"InterfaceTheme"`, `"InterfaceAccent"`, `"InterfaceScale"`, `"AcrylicToggle"`, `"TransparentToggle"`, `"ReducedMotionToggle"`, `"MenuKeybind"`.

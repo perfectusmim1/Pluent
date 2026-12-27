@@ -17614,11 +17614,13 @@ end
 return Element
 
 end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
--- Compact matte Data Table element (`AddTable`, Pluent v2.1):
---   - Clean multi-column header + striped/hairline rows inside a solid $Recessed matte frame.
---   - Zero mid-word wrapping (TextTruncate.AtEnd + OverflowHint tooltip on truncated cells).
---   - Pooled row reuse + dirty-fingerprint skip so 1 Hz live HUD updates allocate zero GC churn.
---   - Automatic vertical scrolling when `MaxHeight` is reached; clean centered `EmptyText` state.
+-- Native Matte Data Table element (`AddTable`, Pluent v2.1):
+--   - Seamless Pluent surface harmony (single unified tonal ground, zero harsh zebra stripes).
+--   - Integrated optional title header bar with subtle item-count pill.
+--   - Quiet column labels, soft inset hairline dividers, and rounded hover row highlights.
+--   - Optional cell `Badge = true` (soft tinted pill) and `Dot = true` (status indicator dot).
+--   - Optional `Mono = true` columns for crisp tabular numeric alignment (`Creator.Mono`).
+--   - Pooled row reuse + dirty-fingerprint skip so 1 Hz live updates allocate zero GC churn.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
@@ -17637,27 +17639,34 @@ local ALIGN_MAP = {
 	Right = Enum.TextXAlignment.Right,
 }
 
-local function readableCellColor(col, ground, isDark)
+local ANCHOR_X_MAP = {
+	[Enum.TextXAlignment.Left] = 0,
+	[Enum.TextXAlignment.Center] = 0.5,
+	[Enum.TextXAlignment.Right] = 1,
+}
+
+local function readableColor(col, ground, isDark, minRatio)
 	if not col then
 		return nil
 	end
-	if Themes.Contrast(col, ground) >= 4.2 then
+	local req = minRatio or 4.3
+	if Themes.Contrast(col, ground) >= req then
 		return col
 	end
 	local target = isDark and Color3.new(1, 1, 1) or Color3.fromHex("#111216")
-	for step = 1, 10 do
-		local cand = col:Lerp(target, step / 12)
-		if Themes.Contrast(cand, ground) >= 4.3 then
+	for step = 1, 12 do
+		local cand = col:Lerp(target, step / 13)
+		if Themes.Contrast(cand, ground) >= req + 0.1 then
 			return cand
 		end
 	end
-	return col:Lerp(target, 0.5)
+	return col:Lerp(target, 0.58)
 end
 
 local function normalizeColumns(rawCols)
 	local cols = {}
 	if type(rawCols) ~= "table" or #rawCols == 0 then
-		return { { Key = 1, Title = "Value", Weight = 1, Align = Enum.TextXAlignment.Left, Mono = false } }
+		return { { Key = 1, Title = "Value", Weight = 1, Scale = 1, Align = Enum.TextXAlignment.Left, Mono = false, Badge = false, Dot = false } }
 	end
 	local totalW = 0
 	for i, c in ipairs(rawCols) do
@@ -17674,6 +17683,8 @@ local function normalizeColumns(rawCols)
 				Weight = w,
 				Align = ALIGN_MAP[c.Align] or Enum.TextXAlignment.Left,
 				Mono = c.Mono == true,
+				Badge = c.Badge == true,
+				Dot = c.Dot == true,
 				Color = Creator.ResolveColor(c.Color),
 			})
 		else
@@ -17685,6 +17696,8 @@ local function normalizeColumns(rawCols)
 				Weight = 1,
 				Align = Enum.TextXAlignment.Left,
 				Mono = false,
+				Badge = false,
+				Dot = false,
 			})
 		end
 	end
@@ -17706,15 +17719,19 @@ local function extractCell(row, col)
 		end
 	end
 	if type(raw) == "table" then
+		local isBadge = (raw.Badge == true) or (raw.Badge == nil and col.Badge == true)
+		local isDot = (raw.Dot == true) or (raw.Dot == nil and col.Dot == true)
 		return tostring(raw.Text ~= nil and raw.Text or (raw.Value ~= nil and raw.Value or "")),
 			Creator.ResolveColor(raw.Color or raw.TextColor) or col.Color,
 			raw.Bold == true,
-			raw.Mono == true or col.Mono
+			raw.Mono == true or col.Mono,
+			isBadge,
+			isDot
 	end
 	if raw == nil then
-		return "-", col.Color, false, col.Mono
+		return "—", col.Color, false, col.Mono, col.Badge == true, col.Dot == true
 	end
-	return tostring(raw), col.Color, false, col.Mono
+	return tostring(raw), col.Color, false, col.Mono, col.Badge == true, col.Dot == true
 end
 
 local function buildFingerprint(cols, rows)
@@ -17722,19 +17739,28 @@ local function buildFingerprint(cols, rows)
 	for _, r in ipairs(rows) do
 		table.insert(parts, "\n")
 		for _, c in ipairs(cols) do
-			local txt, col, bold = extractCell(r, c)
+			local txt, col, bold, mono, badge, dot = extractCell(r, c)
 			table.insert(parts, txt)
 			table.insert(parts, "|")
 			if col then
 				table.insert(parts, col:ToHex())
 			end
-			if bold then
-				table.insert(parts, "B")
-			end
+			if bold then table.insert(parts, "B") end
+			if mono then table.insert(parts, "M") end
+			if badge then table.insert(parts, "P") end
+			if dot then table.insert(parts, "D") end
 			table.insert(parts, ";")
 		end
 	end
 	return table.concat(parts)
+end
+
+local function computePalette(t, inSection)
+	local shellBg = inSection and t.Canvas or t.Panel
+	local headBg = shellBg:Lerp(t.Raised, t.Dark and 0.48 or 0.55)
+	local stripeBg = shellBg:Lerp(t.Raised, t.Dark and 0.24 or 0.30)
+	local hoverBg = t.Hover
+	return shellBg, headBg, stripeBg, hoverBg
 end
 
 function Element:New(Idx, Config)
@@ -17750,10 +17776,11 @@ function Element:New(Idx, Config)
 	local TitleText = Config.Title
 	local DescText = Config.Description
 	local EmptyText = tostring(Config.EmptyText or "No data yet")
-	local RowHeight = math.max(24, tonumber(Config.RowHeight) or 28)
-	local MaxHeight = tonumber(Config.MaxHeight) or 196
-	local Striped = Config.Striped ~= false
+	local RowHeight = math.max(28, tonumber(Config.RowHeight) or 32)
+	local MaxHeight = tonumber(Config.MaxHeight) or 224
+	local Striped = Config.Striped == true -- Default false: pure seamless modern matte table
 	local ShowHeader = Config.ShowHeader ~= false
+	local ShowCount = Config.ShowCount ~= false
 	local MaxRows = tonumber(Config.MaxRows) or 0
 
 	local Columns = normalizeColumns(Config.Columns)
@@ -17761,24 +17788,79 @@ function Element:New(Idx, Config)
 	local lastFingerprint = nil
 
 	local HeaderTitleLbl = nil
+	local CountPill = nil
+	local CountLbl = nil
+	local TitleBar = nil
+	local TitleDivider = nil
+
 	if TitleText and TitleText ~= "" then
 		HeaderTitleLbl = New("TextLabel", {
 			Name = "TableTitle",
 			Text = tostring(TitleText),
 			RichText = true,
 			FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-			TextSize = 14,
+			TextSize = 13,
 			TextXAlignment = Enum.TextXAlignment.Left,
+			TextYAlignment = Enum.TextYAlignment.Center,
 			TextTruncate = Creator.TruncateMode,
-			Size = UDim2.new(1, 0, 0, 18),
+			Size = UDim2.new(1, -48, 1, 0),
+			Position = UDim2.fromOffset(12, 0),
 			BackgroundTransparency = 1,
-			LayoutOrder = 1,
-			ZIndex = 4,
+			ZIndex = 5,
 			ThemeTag = not ExplicitTitleColor and { TextColor3 = "Text" } or nil,
 		})
 		if ExplicitTitleColor then
 			Creator.ApplyCustomColor(HeaderTitleLbl, "TextColor3", ExplicitTitleColor, "Text")
 		end
+
+		if ShowCount then
+			CountLbl = New("TextLabel", {
+				Name = "Count",
+				Text = "0",
+				FontFace = Creator.Mono(Enum.FontWeight.SemiBold),
+				TextSize = 11,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.new(0, 0, 1, 0),
+				BackgroundTransparency = 1,
+				ZIndex = 6,
+				ThemeTag = { TextColor3 = "SubText" },
+			})
+			CountPill = New("Frame", {
+				Name = "CountPill",
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -10, 0.5, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, 18),
+				BorderSizePixel = 0,
+				ZIndex = 5,
+				ThemeTag = { BackgroundColor3 = "Raised" },
+			}, {
+				Creator.Round(),
+				Creator.Pad(0, 7, 0, 7),
+				CountLbl,
+			})
+		end
+
+		TitleBar = New("Frame", {
+			Name = "TitleBar",
+			Size = UDim2.new(1, 0, 0, 32),
+			BorderSizePixel = 0,
+			LayoutOrder = 1,
+			ZIndex = 4,
+		}, {
+			HeaderTitleLbl,
+			CountPill,
+		})
+
+		TitleDivider = New("Frame", {
+			Name = "TitleDivider",
+			Size = UDim2.new(1, 0, 0, 1),
+			BackgroundTransparency = 0.5,
+			BorderSizePixel = 0,
+			LayoutOrder = 2,
+			ZIndex = 4,
+			ThemeTag = { BackgroundColor3 = "Line" },
+		})
 	end
 
 	local DescLbl = nil
@@ -17788,13 +17870,13 @@ function Element:New(Idx, Config)
 			Text = tostring(DescText),
 			RichText = true,
 			FontFace = Creator.Font(Enum.FontWeight.Regular),
-			TextSize = 13,
+			TextSize = 12,
 			TextWrapped = true,
 			TextXAlignment = Enum.TextXAlignment.Left,
 			Size = UDim2.new(1, 0, 0, 0),
 			AutomaticSize = Enum.AutomaticSize.Y,
 			BackgroundTransparency = 1,
-			LayoutOrder = 2,
+			LayoutOrder = 1,
 			ZIndex = 4,
 			ThemeTag = { TextColor3 = "SubText" },
 		})
@@ -17802,86 +17884,101 @@ function Element:New(Idx, Config)
 
 	local HeaderRow = New("Frame", {
 		Name = "HeaderRow",
-		Size = UDim2.new(1, 0, 0, 28),
-		BackgroundTransparency = 0,
+		Size = UDim2.new(1, 0, 0, 26),
+		BorderSizePixel = 0,
 		Visible = ShowHeader,
-		LayoutOrder = 1,
+		LayoutOrder = 3,
 		ZIndex = 4,
-		ThemeTag = { BackgroundColor3 = "Raised" },
 	}, {
-		Creator.Pad(0, 10, 0, 10),
+		Creator.Pad(0, 12, 0, 12),
 	})
 
 	local HeaderDivider = New("Frame", {
 		Name = "HeaderDivider",
-		Size = UDim2.new(1, 0, 0, 1),
+		Size = UDim2.new(1, -24, 0, 1),
+		Position = UDim2.fromOffset(12, 0),
+		BackgroundTransparency = 0.45,
 		BorderSizePixel = 0,
 		Visible = ShowHeader,
-		LayoutOrder = 2,
+		LayoutOrder = 4,
 		ZIndex = 4,
 		ThemeTag = { BackgroundColor3 = "Line" },
+	})
+
+	local HeaderDividerWrap = New("Frame", {
+		Name = "HeaderDividerWrap",
+		Size = UDim2.new(1, 0, 0, 1),
+		BackgroundTransparency = 1,
+		Visible = ShowHeader,
+		LayoutOrder = 4,
+		ZIndex = 4,
+	}, {
+		HeaderDivider,
 	})
 
 	local EmptyLbl = New("TextLabel", {
 		Name = "EmptyState",
 		Text = EmptyText,
 		FontFace = Creator.Font(Enum.FontWeight.Regular),
-		TextSize = 13,
+		TextSize = 12,
 		TextXAlignment = Enum.TextXAlignment.Center,
 		TextYAlignment = Enum.TextYAlignment.Center,
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 42),
 		BackgroundTransparency = 1,
 		Visible = true,
 		LayoutOrder = 1,
 		ZIndex = 5,
-		ThemeTag = { TextColor3 = "SubText" },
+		ThemeTag = { TextColor3 = "Faint" },
 	})
 
 	local BodyList = Creator.List("y", 0)
 	local BodyScroll = New("ScrollingFrame", {
 		Name = "TableBody",
-		Size = UDim2.new(1, 0, 0, 34),
+		Size = UDim2.new(1, 0, 0, 42),
 		CanvasSize = UDim2.new(0, 0, 0, 0),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollBarThickness = 3,
-		ScrollBarImageTransparency = 0.35,
+		ScrollBarImageTransparency = 0.45,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		BorderSizePixel = 0,
 		BackgroundTransparency = 1,
 		ClipsDescendants = true,
 		ScrollingEnabled = false,
-		LayoutOrder = 3,
+		LayoutOrder = 5,
 		ZIndex = 4,
 		ThemeTag = { ScrollBarImageColor3 = "Strong" },
 	}, {
 		BodyList,
+		Creator.Pad(3, 0, 4, 0),
 		EmptyLbl,
 	})
 
-	local ShellStroke = Creator.Stroke("Line", 0, 1, "inner")
+	local ShellStroke = Creator.Stroke("Line", 0.35, 1, "inner")
+	local shellChildren = {
+		Creator.Corner(Creator.Radius.Control),
+		ShellStroke,
+		Creator.List("y", 0),
+	}
+	if TitleBar then
+		table.insert(shellChildren, TitleBar)
+		table.insert(shellChildren, TitleDivider)
+	end
+	table.insert(shellChildren, HeaderRow)
+	table.insert(shellChildren, HeaderDividerWrap)
+	table.insert(shellChildren, BodyScroll)
+
 	local TableShell = New("Frame", {
 		Name = "TableShell",
 		Size = UDim2.fromScale(1, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		ClipsDescendants = true,
-		LayoutOrder = 3,
+		LayoutOrder = 2,
 		ZIndex = 4,
-		ThemeTag = { BackgroundColor3 = "Recessed" },
-	}, {
-		Creator.Corner(Creator.Radius.Control),
-		ShellStroke,
-		Creator.List("y", 0),
-		HeaderRow,
-		HeaderDivider,
-		BodyScroll,
-	})
+	}, shellChildren)
 
 	local StackChildren = {
 		Creator.List("y", 6),
 	}
-	if HeaderTitleLbl then
-		table.insert(StackChildren, HeaderTitleLbl)
-	end
 	if DescLbl then
 		table.insert(StackChildren, DescLbl)
 	end
@@ -17939,7 +18036,19 @@ function Element:New(Idx, Config)
 	Creator.ApplyOrder(self.Container, RootFrame, Config)
 
 	local rowPool = {}
-	local cellStyleMeta = {} -- [rowIdx][colIdx] = { color = Color3?, bold = bool }
+	local cellStyleMeta = {} -- [rowIdx][colIdx] = { color, bold, badge, dot }
+
+	local function paintShell(t)
+		t = t or Creator.GetTheme()
+		local shellBg, headBg = computePalette(t, InSection)
+		TableShell.BackgroundColor3 = shellBg
+		HeaderRow.BackgroundColor3 = headBg
+		HeaderRow.BackgroundTransparency = TitleBar and 0.45 or 0
+		if TitleBar then
+			TitleBar.BackgroundColor3 = headBg
+			TitleBar.BackgroundTransparency = 0
+		end
+	end
 
 	local function buildHeaderCells()
 		for _, ch in ipairs(HeaderRow:GetChildren()) do
@@ -17953,8 +18062,8 @@ function Element:New(Idx, Config)
 			local hLbl = New("TextLabel", {
 				Name = "ColH_" .. i,
 				Text = col.Title,
-				FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-				TextSize = 13,
+				FontFace = Creator.Font(Enum.FontWeight.Medium),
+				TextSize = 11,
 				TextXAlignment = col.Align,
 				TextYAlignment = Enum.TextYAlignment.Center,
 				TextTruncate = Creator.TruncateMode,
@@ -17963,7 +18072,7 @@ function Element:New(Idx, Config)
 				BackgroundTransparency = 1,
 				ZIndex = 5,
 				Parent = HeaderRow,
-				ThemeTag = { TextColor3 = "SubText" },
+				ThemeTag = { TextColor3 = "Faint" },
 			})
 			Creator.OverflowHint(hLbl, hLbl)
 			xScale += col.Scale
@@ -17972,20 +18081,61 @@ function Element:New(Idx, Config)
 
 	local function paintRowEntry(entry, idx, t)
 		t = t or Creator.GetTheme()
-		local baseBg = (Striped and (idx % 2 == 0)) and t.Panel or t.Recessed
-		entry.Frame.BackgroundColor3 = entry._Hovering and t.Hover or baseBg
-		entry.Frame.BackgroundTransparency = 0
+		local shellBg, _, stripeBg, hoverBg = computePalette(t, InSection)
+		local isStriped = Striped and (idx % 2 == 0)
+		local ground = entry._Hovering and hoverBg or (isStriped and stripeBg or shellBg)
+
+		if entry.HoverBg then
+			if entry._Hovering then
+				entry.HoverBg.BackgroundColor3 = hoverBg
+				entry.HoverBg.BackgroundTransparency = 0.35
+			elseif isStriped then
+				entry.HoverBg.BackgroundColor3 = stripeBg
+				entry.HoverBg.BackgroundTransparency = 0
+			else
+				entry.HoverBg.BackgroundTransparency = 1
+			end
+		end
+
 		if entry.Line then
 			entry.Line.BackgroundColor3 = t.Line
-			entry.Line.Visible = idx > 1
+			entry.Line.BackgroundTransparency = 0.65
+			entry.Line.Visible = (idx > 1) and (not entry._Hovering)
 		end
+
 		local rowMeta = cellStyleMeta[idx]
-		for cIdx, lbl in ipairs(entry.Cells) do
+		for cIdx, cell in ipairs(entry.Cells) do
 			local meta = rowMeta and rowMeta[cIdx]
-			if meta and meta.color then
-				lbl.TextColor3 = readableCellColor(meta.color, entry.Frame.BackgroundColor3, t.Dark)
+			local rawCol = meta and meta.color or nil
+			if meta and meta.badge and cell.Badge then
+				local pillCol = rawCol or t.SubText
+				local txtCol = readableColor(pillCol, ground:Lerp(pillCol, 0.16), t.Dark, 4.5)
+				cell.Label.Visible = false
+				if cell.Dot then cell.Dot.Visible = false end
+				cell.Badge.Visible = true
+				cell.Badge.BackgroundColor3 = pillCol
+				cell.Badge.BackgroundTransparency = t.Dark and 0.86 or 0.88
+				if cell.BadgeStroke then
+					cell.BadgeStroke.Color = pillCol
+					cell.BadgeStroke.Transparency = t.Dark and 0.72 or 0.74
+				end
+				cell.BadgeLabel.TextColor3 = txtCol
+			elseif meta and meta.dot and cell.Dot then
+				local dotCol = rawCol or t.SubText
+				if cell.Badge then cell.Badge.Visible = false end
+				cell.Dot.Visible = true
+				cell.Dot.BackgroundColor3 = dotCol
+				cell.Label.Visible = true
+				cell.Label.TextColor3 = rawCol and readableColor(rawCol, ground, t.Dark, 4.3) or t.Text
 			else
-				lbl.TextColor3 = t.Text
+				if cell.Badge then cell.Badge.Visible = false end
+				if cell.Dot then cell.Dot.Visible = false end
+				cell.Label.Visible = true
+				if rawCol then
+					cell.Label.TextColor3 = readableColor(rawCol, ground, t.Dark, 4.3)
+				else
+					cell.Label.TextColor3 = (cIdx == 1) and t.Text or t.SubText:Lerp(t.Text, 0.45)
+				end
 			end
 		end
 	end
@@ -18001,48 +18151,123 @@ function Element:New(Idx, Config)
 
 		local line = New("Frame", {
 			Name = "Sep",
-			Size = UDim2.new(1, 0, 0, 1),
+			Position = UDim2.fromOffset(12, 0),
+			Size = UDim2.new(1, -24, 0, 1),
+			BackgroundTransparency = 0.65,
 			BorderSizePixel = 0,
 			Visible = idx > 1,
 			ZIndex = 5,
+		})
+
+		-- Rounded inset highlight plate for hover (and subtle optional stripe)
+		local hoverBg = New("Frame", {
+			Name = "RowPlate",
+			Position = UDim2.fromOffset(6, 2),
+			Size = UDim2.new(1, -12, 1, -4),
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			ZIndex = 4,
+		}, {
+			Creator.Corner(6),
 		})
 
 		local cellHolder = New("Frame", {
 			Name = "Cells",
 			Size = UDim2.fromScale(1, 1),
 			BackgroundTransparency = 1,
-			ZIndex = 5,
+			ZIndex = 6,
 		}, {
-			Creator.Pad(0, 10, 0, 10),
+			Creator.Pad(0, 12, 0, 12),
 		})
 
 		local cells = {}
 		local xScale = 0
 		for cIdx, col in ipairs(Columns) do
 			local padRight = (cIdx < #Columns) and 6 or 0
-			local cLbl = New("TextLabel", {
-				Name = "C_" .. cIdx,
-				Text = "",
-				RichText = true,
-				FontFace = col.Mono and Creator.Mono(Enum.FontWeight.Regular) or Creator.Font(Enum.FontWeight.Regular),
-				TextSize = 13,
-				TextXAlignment = col.Align,
-				TextYAlignment = Enum.TextYAlignment.Center,
-				TextTruncate = Creator.TruncateMode,
+			local slot = New("Frame", {
+				Name = "S_" .. cIdx,
 				Position = UDim2.fromScale(xScale, 0),
 				Size = UDim2.new(col.Scale, -padRight, 1, 0),
 				BackgroundTransparency = 1,
 				ZIndex = 6,
 				Parent = cellHolder,
 			})
+
+			local cLbl = New("TextLabel", {
+				Name = "Lbl",
+				Text = "",
+				RichText = true,
+				FontFace = col.Mono and Creator.Mono(Enum.FontWeight.Regular) or Creator.Font(Enum.FontWeight.Regular),
+				TextSize = 12,
+				TextXAlignment = col.Align,
+				TextYAlignment = Enum.TextYAlignment.Center,
+				TextTruncate = Creator.TruncateMode,
+				Size = UDim2.fromScale(1, 1),
+				BackgroundTransparency = 1,
+				ZIndex = 7,
+				Parent = slot,
+			})
 			Creator.OverflowHint(cLbl, cLbl)
-			cells[cIdx] = cLbl
+
+			local anchorX = ANCHOR_X_MAP[col.Align] or 0
+			local badgeLbl = New("TextLabel", {
+				Name = "Txt",
+				Text = "",
+				FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+				TextSize = 11,
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.new(0, 0, 1, 0),
+				TextYAlignment = Enum.TextYAlignment.Center,
+				BackgroundTransparency = 1,
+				ZIndex = 8,
+			})
+			local badgeStroke = Creator.Stroke(nil, 0.72, 1, "inner")
+			local badge = New("Frame", {
+				Name = "Pill",
+				AnchorPoint = Vector2.new(anchorX, 0.5),
+				Position = UDim2.new(anchorX, 0, 0.5, 0),
+				AutomaticSize = Enum.AutomaticSize.X,
+				Size = UDim2.fromOffset(0, 20),
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 7,
+				Parent = slot,
+			}, {
+				Creator.Round(),
+				badgeStroke,
+				Creator.Pad(0, 8, 0, 8),
+				badgeLbl,
+			})
+
+			local dot = New("Frame", {
+				Name = "Dot",
+				AnchorPoint = Vector2.new(0, 0.5),
+				Position = UDim2.new(0, 0, 0.5, 0),
+				Size = UDim2.fromOffset(6, 6),
+				BorderSizePixel = 0,
+				Visible = false,
+				ZIndex = 7,
+				Parent = slot,
+			}, {
+				Creator.Round(),
+			})
+
+			cells[cIdx] = {
+				Slot = slot,
+				Label = cLbl,
+				Badge = badge,
+				BadgeLabel = badgeLbl,
+				BadgeStroke = badgeStroke,
+				Dot = dot,
+				Align = col.Align,
+			}
 			xScale += col.Scale
 		end
 
 		local rowFrame = New("Frame", {
 			Name = "Row_" .. idx,
 			Size = UDim2.new(1, 0, 0, RowHeight),
+			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
 			LayoutOrder = idx,
 			Visible = false,
@@ -18050,12 +18275,14 @@ function Element:New(Idx, Config)
 			Parent = BodyScroll,
 		}, {
 			line,
+			hoverBg,
 			cellHolder,
 		})
 
 		entry = {
 			Frame = rowFrame,
 			Line = line,
+			HoverBg = hoverBg,
 			Cells = cells,
 			_Hovering = false,
 		}
@@ -18066,13 +18293,23 @@ function Element:New(Idx, Config)
 			end
 			entry._Hovering = true
 			local t = Creator.GetTheme()
-			Motion.spring(rowFrame, { BackgroundColor3 = t.Hover }, 9, 1)
+			if entry.Line then
+				entry.Line.Visible = false
+			end
+			Motion.spring(hoverBg, { BackgroundColor3 = t.Hover, BackgroundTransparency = 0.35 }, 9, 1)
 		end)
 		rowFrame.MouseLeave:Connect(function()
 			entry._Hovering = false
 			local t = Creator.GetTheme()
-			local baseBg = (Striped and (idx % 2 == 0)) and t.Panel or t.Recessed
-			Motion.spring(rowFrame, { BackgroundColor3 = baseBg }, 7, 1)
+			local _, _, stripeBg = computePalette(t, InSection)
+			if entry.Line and idx > 1 then
+				entry.Line.Visible = true
+			end
+			if Striped and (idx % 2 == 0) then
+				Motion.spring(hoverBg, { BackgroundColor3 = stripeBg, BackgroundTransparency = 0 }, 7, 1)
+			else
+				Motion.spring(hoverBg, { BackgroundTransparency = 1 }, 7, 1)
+			end
 		end)
 
 		rowPool[idx] = entry
@@ -18089,6 +18326,9 @@ function Element:New(Idx, Config)
 		local t = Creator.GetTheme()
 		local count = #Rows
 		EmptyLbl.Visible = (count == 0)
+		if CountLbl then
+			CountLbl.Text = tostring(count)
+		end
 
 		table.clear(cellStyleMeta)
 		for idx = 1, count do
@@ -18099,15 +18339,35 @@ function Element:New(Idx, Config)
 			local rMeta = {}
 			cellStyleMeta[idx] = rMeta
 			for cIdx, col in ipairs(Columns) do
-				local txt, customCol, isBold, isMono = extractCell(row, col)
-				local lbl = entry.Cells[cIdx]
-				lbl.Text = txt
-				if isMono then
-					lbl.FontFace = Creator.Mono(isBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
+				local txt, customCol, isBold, isMono, isBadge, isDot = extractCell(row, col)
+				local cell = entry.Cells[cIdx]
+				cell.Label.Text = txt
+				cell.BadgeLabel.Text = txt
+				if isDot and not isBadge then
+					local align = cell.Align
+					if align == Enum.TextXAlignment.Right then
+						local tw = math.max(12, math.ceil(#txt * 6.5))
+						cell.Dot.AnchorPoint = Vector2.new(1, 0.5)
+						cell.Dot.Position = UDim2.new(1, -(tw + 5), 0.5, 0)
+						cell.Label.Position = UDim2.fromOffset(0, 0)
+						cell.Label.Size = UDim2.fromScale(1, 1)
+					else
+						cell.Dot.AnchorPoint = Vector2.new(0, 0.5)
+						cell.Dot.Position = UDim2.new(0, 0, 0.5, 0)
+						cell.Label.Position = UDim2.fromOffset(12, 0)
+						cell.Label.Size = UDim2.new(1, -12, 1, 0)
+					end
 				else
-					lbl.FontFace = Creator.Font(isBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
+					cell.Label.Position = UDim2.fromOffset(0, 0)
+					cell.Label.Size = UDim2.fromScale(1, 1)
 				end
-				rMeta[cIdx] = { color = customCol, bold = isBold }
+
+				if isMono then
+					cell.Label.FontFace = Creator.Mono(isBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
+				else
+					cell.Label.FontFace = Creator.Font(isBold and Enum.FontWeight.SemiBold or Enum.FontWeight.Regular)
+				end
+				rMeta[cIdx] = { color = customCol, bold = isBold, badge = isBadge, dot = isDot }
 			end
 			paintRowEntry(entry, idx, t)
 		end
@@ -18118,7 +18378,7 @@ function Element:New(Idx, Config)
 			end
 		end
 
-		local naturalH = (count == 0) and 34 or (count * RowHeight)
+		local naturalH = ((count == 0) and 42 or (count * RowHeight)) + 7
 		local needScroll = (MaxHeight > 0 and naturalH > MaxHeight)
 		BodyScroll.Size = UDim2.new(1, 0, 0, needScroll and MaxHeight or naturalH)
 		BodyScroll.ScrollingEnabled = needScroll
@@ -18126,6 +18386,7 @@ function Element:New(Idx, Config)
 	end
 
 	Creator.Watch(TableShell, function(t)
+		paintShell(t)
 		for idx = 1, #Rows do
 			local entry = rowPool[idx]
 			if entry and entry.Frame and entry.Frame.Visible then
@@ -18212,6 +18473,7 @@ function Element:New(Idx, Config)
 
 	Creator.AttachOrderMethods(TableObj, RootFrame)
 
+	paintShell(Creator.GetTheme())
 	buildHeaderCells()
 	TableObj:SetRows(Config.Rows or {})
 

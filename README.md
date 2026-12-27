@@ -1,4 +1,4 @@
-# Pluent v2.0
+# Pluent v2.1
 
 Tactile, desktop-grade Roblox Luau UI library by **Perfectus** — engineered around a pure matte opaque tonal surface system (zero glassmorphism), a unified closed-form analytical spring engine (zero `TweenService`, zero `CanvasGroup` white-flash bugs, zero idle CPU), rolling odometer telemetry digits, a sheet-on-tray shell architecture, and verified offline MIT Lucide icons.
 
@@ -16,12 +16,14 @@ Tactile, desktop-grade Roblox Luau UI library by **Perfectus** — engineered ar
   - **Code Block (`AddCode`):** Live Luau syntax highlighting with verified clipboard Copy button.
   - **Buttons:** Smooth hover `Sheen`, 3px physical brick depth on `Solid = true`, jewel-tone contrast fills (including luminous amber/yellow without muddiness), `Confirm = true` two-click safety, and `Button:Flash()`.
   - **Toggles:** Squash-and-stretch spring switches with hover anticipation.
-  - **Sliders:** Ghost hover preview + floating Grab Readout Bubble + crisp `BuilderSans SemiBold` `14px` editable value pill + `Suffix`.
+  - **Sliders:** Ghost hover preview + floating Grab Readout Bubble + crisp `BuilderSans SemiBold` `14px` editable value pill + `Suffix` + optional inline `-` / `+` stepper buttons (`StepButtons = true`, `Step`).
+  - **Data Table (`AddTable`):** Seamless matte tonal card with integrated header & item-count pill, quiet column labels, soft inset hairlines, rounded hover highlight plates, soft tinted `Badge` pills, status `Dot` indicators, `Mono` tabular numeric columns, pooled row reuse, and dirty-fingerprint skip for zero-GC 1 Hz live updates.
+  - **Reorderable Order List (`AddOrderList`):** Press-and-hold drag-and-drop priority list (PC Mouse + Mobile Touch with scroll-locking, lifted ghost card & `$Accent` drop indicator), inline `^`/`v` buttons, `...` quick action menu (`Move to Top` / `Move to Bottom`), custom icons/colors/tags, and full `SaveManager` persistence.
   - **Dropdowns:** Single-overlay unfolding popovers (`Overlay.Root`), keyboard navigation (`Up`/`Down`/`Enter`/`Esc`), search bar, pinned `Select All`/`Clear`, option icons & colors.
   - **CardGrid:** Responsive architectural cards with framed icon badges, optional status `Badge`, `ShowSelectedCheck` control (hidden by default on compact text-only grids), sliding filter pills, and a clean matte Action Sheet.
   - **Notifications & Two-Zone Modal Dialogs:** Pure matte toasts with 4px pill-rounded hover-pause countdown bars and `Actions`, plus two-zone modal dialogs with optional `Icon`/`Tone`, `$Panel` footer tray, and uniform `36px` buttons.
   - **Global Quick Search (`Ctrl+K` / `Window:OpenSearch()`):** Instant fuzzy jump to any tab or control.
-- **100% Backward Compatible Addons:** Updated `SaveManager` (including `Segmented` support) and `InterfaceManager` (Theme, Accent, UI Scale, Transparency, Reduced Motion, Keybind).
+- **100% Backward Compatible Addons:** Updated `SaveManager` (including `Segmented` and `OrderList` support) and `InterfaceManager` (Theme, Accent, UI Scale, Transparency, Reduced Motion, Keybind).
 
 ---
 
