@@ -2110,12 +2110,15 @@ function Creator.Drag(handle, options)
 		if not Overlay.IsPress(input) then
 			return
 		end
+		-- Reject sliding touches entering a sibling GuiObject (Roblox fires InputBegan with UserInputState.Change!)
+		if input.UserInputState ~= Enum.UserInputState.Begin then
+			return
+		end
 		local isTouchInput = (input.UserInputType == Enum.UserInputType.Touch)
 		if mouseOnly and isTouchInput then
 			return
 		end
-		local initState = input.UserInputState
-		if initState == Enum.UserInputState.End or initState == Enum.UserInputState.Cancel then
+		if options.canStart and not options.canStart(input) then
 			return
 		end
 

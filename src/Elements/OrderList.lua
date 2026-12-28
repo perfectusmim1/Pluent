@@ -330,6 +330,10 @@ function Element:New(Idx, Config)
 			st.autoScrollStop = nil
 			pcall(stopFn)
 		end
+		if st.shield and st.shield.Parent then
+			st.shield:Destroy()
+		end
+		st.shield = nil
 		if st.ghost and st.ghost.Parent then
 			st.ghost:Destroy()
 		end
@@ -423,7 +427,7 @@ function Element:New(Idx, Config)
 				end
 				local targetPos = UDim2.new(0, PAD, 0, slotY(i))
 				if animate and not Creator.IsReducedMotion() then
-					Motion.spring(node.Frame, { Position = targetPos }, 9.5, 0.88)
+					Motion.spring(node.Frame, { Position = targetPos }, 10.5, 0.92)
 				else
 					Motion.set(node.Frame, { Position = targetPos })
 				end
@@ -847,16 +851,17 @@ function Element:New(Idx, Config)
 				theme = theme or Creator.GetTheme()
 				local dragging = nodeInfo._Dragging
 				local bg = dragging and theme.Recessed or (nodeInfo._Hovering and theme.Hover or theme.Panel)
-				local rim = dragging and theme.Line:Lerp(SectionAccent or theme.Accent, theme.Dark and 0.48 or 0.38)
-					or (nodeInfo._Hovering and theme.Strong or theme.Line)
+				local bgTrans = dragging and 0.28 or 0
+				local rim = dragging and theme.Line or (nodeInfo._Hovering and theme.Strong or theme.Line)
+				local rimTrans = dragging and 0.35 or 0
 				if animate and not Creator.IsReducedMotion() then
-					Motion.spring(rowFrame, { BackgroundColor3 = bg }, 9, 1)
-					Motion.spring(rowStroke, { Color = rim }, 9, 1)
+					Motion.spring(rowFrame, { BackgroundColor3 = bg, BackgroundTransparency = bgTrans }, 10, 1)
+					Motion.spring(rowStroke, { Color = rim, Transparency = rimTrans }, 10, 1)
 				else
-					Motion.set(rowFrame, { BackgroundColor3 = bg })
-					Motion.set(rowStroke, { Color = rim })
+					Motion.set(rowFrame, { BackgroundColor3 = bg, BackgroundTransparency = bgTrans })
+					Motion.set(rowStroke, { Color = rim, Transparency = rimTrans })
 				end
-				-- While dragged, the real row turns into a clean empty pocket gliding to the live target slot!
+				-- While dragged, the real row turns into a calm recessed pocket gliding to the live target slot!
 				local showContent = not dragging
 				labelLbl.Visible = showContent
 				rankLbl.Visible = showContent
@@ -905,15 +910,32 @@ function Element:New(Idx, Config)
 			dragHandle.MouseEnter:Connect(onHoverEnter)
 			dragHandle.MouseLeave:Connect(onHoverLeave)
 
+			local function getScrollScale()
+				local rawCanvas = ListScroll.CanvasSize.Y.Offset
+				local absCanvas = ListScroll.AbsoluteCanvasSize.Y
+				if rawCanvas > 0 and absCanvas > 0 then
+					return absCanvas / rawCanvas
+				end
+				return math.max(Creator.Scale, 0.25)
+			end
+
 			local function updateLiveSlot(st)
 				if not st or not st.ghost or not st.ghost.Parent or not ListScroll or not ListScroll.Parent then
 					return
 				end
 				local listTop = Overlay.LocalPoint(ListScroll.AbsolutePosition).Y
-				local relCenterY = (st.lastGhostY + RowHeight * 0.5) - listTop + ListScroll.CanvasPosition.Y
+				local scrollLocalY = ListScroll.CanvasPosition.Y / getScrollScale()
+				local relCenterY = (st.lastGhostY + RowHeight * 0.5) - listTop + scrollLocalY
 				local total = #rowNodes
+				local curSlot = st.currentSlot or nodeInfo.Index
 				local newSlot = math.clamp(math.floor((relCenterY - PAD) / Stride) + 1, 1, math.max(1, total))
-				if newSlot ~= st.currentSlot then
+				-- 4px boundary hysteresis prevents touch jitter when hovering on a row edge
+				if newSlot > curSlot and relCenterY < (PAD + curSlot * Stride + 4) then
+					newSlot = curSlot
+				elseif newSlot < curSlot and relCenterY > (PAD + (curSlot - 1) * Stride - 4) then
+					newSlot = curSlot
+				end
+				if newSlot ~= curSlot then
 					local curPos = table.find(rowNodes, nodeInfo)
 					if curPos then
 						table.remove(rowNodes, curPos)
@@ -937,9 +959,11 @@ function Element:New(Idx, Config)
 					threshold = 4,
 					touchHoldDelay = holdSec,
 					holdSlop = 9,
+					canStart = function()
+						return activeDrag == nil
+					end,
 					press = function(_, inputObj)
-						if lockOnTouchPress and #rowNodes > 1 and inputObj and inputObj.UserInputType == Enum.UserInputType.Touch then
-							cancelActiveDrag()
+						if lockOnTouchPress and #rowNodes > 1 and activeDrag == nil and inputObj and inputObj.UserInputType == Enum.UserInputType.Touch then
 							local outerScroll = RootFrame:FindFirstAncestorOfClass("ScrollingFrame")
 							localState = {
 								nodeInfo = nodeInfo,
@@ -962,7 +986,7 @@ function Element:New(Idx, Config)
 							return nil
 						end
 						if activeDrag and activeDrag ~= localState then
-							cancelActiveDrag()
+							return nil
 						end
 
 						local startIdx = nodeInfo.Index
@@ -1042,11 +1066,23 @@ function Element:New(Idx, Config)
 							}))
 						end
 
+						local shield = New("TextButton", {
+							Name = "OrderDragShield",
+							Size = UDim2.fromScale(1, 1),
+							BackgroundTransparency = 1,
+							Text = "",
+							AutoButtonColor = false,
+							Active = true,
+							ZIndex = 234,
+							Parent = Overlay.Root,
+						})
+
 						local ghost = New("Frame", {
 							Name = "OrderDragGhost",
 							Position = UDim2.fromOffset(rowPos.X, rowPos.Y),
 							Size = UDim2.fromOffset(rowSz.X, rowSz.Y),
 							BackgroundColor3 = theme.Raised,
+							Active = true,
 							ZIndex = 235,
 							Parent = Overlay.Root,
 						}, ghostChildren)
@@ -1055,14 +1091,16 @@ function Element:New(Idx, Config)
 						st.originX = rowPos.X
 						st.originY = rowPos.Y
 						st.lastGhostY = rowPos.Y
+						st.lastDeltaY = 0
 						st.rowW = rowSz.X
 						st.startIdx = startIdx
 						st.currentSlot = startIdx
 						st.liveMoved = false
+						st.shield = shield
 						st.ghost = ghost
 						st.ghostRankLbl = ghostRankLbl
 
-						-- Edge auto-scroll while dragging inside a scrollable OrderList
+						-- Edge auto-scroll while dragging inside a scrollable OrderList (only when actively pushed toward edge)
 						if st.prevInnerScroll then
 							st.autoScrollStop = Motion.loop(ListScroll, function(dt)
 								if activeDrag ~= st or not st.ghost or not st.ghost.Parent or not ListScroll.Parent then
@@ -1070,22 +1108,23 @@ function Element:New(Idx, Config)
 								end
 								local lTop = Overlay.LocalPoint(ListScroll.AbsolutePosition).Y
 								local lH = Overlay.Extent(ListScroll).Y
-								local maxScrollY = math.max(0, ListScroll.CanvasSize.Y.Offset - lH)
+								local maxScrollY = math.max(0, ListScroll.AbsoluteCanvasSize.Y - ListScroll.AbsoluteWindowSize.Y)
 								if maxScrollY <= 0 then
 									return
 								end
-								local edgeZone = 24
+								local edgeZone = 18
 								local vel = 0
-								if st.lastGhostY < lTop + edgeZone then
-									local ratio = math.clamp((lTop + edgeZone - st.lastGhostY) / edgeZone, 0.2, 1.5)
-									vel = -220 * ratio
-								elseif (st.lastGhostY + RowHeight) > (lTop + lH - edgeZone) then
-									local ratio = math.clamp(((st.lastGhostY + RowHeight) - (lTop + lH - edgeZone)) / edgeZone, 0.2, 1.5)
-									vel = 220 * ratio
+								if (st.lastDeltaY or 0) < -6 and st.lastGhostY < lTop + edgeZone then
+									local ratio = math.clamp((lTop + edgeZone - st.lastGhostY) / edgeZone, 0.25, 1.4)
+									vel = -200 * ratio
+								elseif (st.lastDeltaY or 0) > 6 and (st.lastGhostY + RowHeight) > (lTop + lH - edgeZone) then
+									local ratio = math.clamp(((st.lastGhostY + RowHeight) - (lTop + lH - edgeZone)) / edgeZone, 0.25, 1.4)
+									vel = 200 * ratio
 								end
 								if vel ~= 0 then
+									local sc = getScrollScale()
 									local curY = ListScroll.CanvasPosition.Y
-									local nextY = math.clamp(curY + vel * dt, 0, maxScrollY)
+									local nextY = math.clamp(curY + vel * sc * dt, 0, maxScrollY)
 									if math.abs(nextY - curY) > 0.1 then
 										ListScroll.CanvasPosition = Vector2.new(0, nextY)
 										updateLiveSlot(st)
@@ -1100,6 +1139,7 @@ function Element:New(Idx, Config)
 						if not st or not st.ghost or not st.ghost.Parent then
 							return
 						end
+						st.lastDeltaY = delta.Y
 						local newY = st.originY + delta.Y
 						if ListScroll and ListScroll.Parent then
 							local lTop = Overlay.LocalPoint(ListScroll.AbsolutePosition).Y
@@ -1137,7 +1177,8 @@ function Element:New(Idx, Config)
 						-- Seamless zero-leak spring landing: real row starts at the ghost's exact pixel
 						-- and glides smoothly into its final slot while the Overlay ghost is already gone!
 						if started and not cancelled and finalGhostY and ListScroll and ListScroll.Parent and rowFrame and rowFrame.Parent then
-							local dropCanvasY = finalGhostY - Overlay.LocalPoint(ListScroll.AbsolutePosition).Y + ListScroll.CanvasPosition.Y
+							local scrollLocalY = ListScroll.CanvasPosition.Y / getScrollScale()
+							local dropCanvasY = finalGhostY - Overlay.LocalPoint(ListScroll.AbsolutePosition).Y + scrollLocalY
 							Motion.set(rowFrame, { Position = UDim2.new(0, PAD, 0, math.round(dropCanvasY)) })
 							syncRowSlots(true)
 						elseif started or liveMoved then
