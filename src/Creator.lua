@@ -2073,35 +2073,76 @@ function Creator.OverflowHint(target, textLabel, options)
 	})
 end
 
--- Event-driven pointer drag (service connections exist ONLY while dragging, cleans on focus loss).
+-- Event-driven pointer drag (service connections exist ONLY while dragging; cleans on destroy,
+-- focus loss, tab switch, or mobile TouchEnded so drag overlays can never stay orphaned).
 function Creator.Drag(handle, options)
 	local dragMaid = Maid.tie(handle)
 	local threshold = options.threshold or 0
+	local mouseOnly = options.mouseOnly == true
+	local touchHoldDelay = tonumber(options.touchHoldDelay) or 0
+	local holdSlop = tonumber(options.holdSlop) or 9
+	local activeEndDrag = nil
+
+	local function cancelActive()
+		if activeEndDrag then
+			local fn = activeEndDrag
+			activeEndDrag = nil
+			fn(nil, true)
+		end
+	end
+
+	handle.Destroying:Once(cancelActive)
+
+	local function isGuiVisible(obj)
+		local cur = obj
+		while cur do
+			if cur:IsA("GuiObject") and not cur.Visible then
+				return false
+			elseif cur:IsA("ScreenGui") then
+				return cur.Enabled
+			end
+			cur = cur.Parent
+		end
+		return false
+	end
 
 	handle.InputBegan:Connect(function(input)
 		if not Overlay.IsPress(input) then
 			return
 		end
+		local isTouchInput = (input.UserInputType == Enum.UserInputType.Touch)
+		if mouseOnly and isTouchInput then
+			return
+		end
+		local initState = input.UserInputState
+		if initState == Enum.UserInputState.End or initState == Enum.UserInputState.Cancel then
+			return
+		end
+
+		cancelActive()
 		dragMaid:clean()
+
 		local startPos = input.Position
-		local started = threshold <= 0
+		local anchorPos = startPos
+		local lastPos3 = startPos
+		local lastPos2 = Vector2.new(startPos.X, startPos.Y)
+		local useHold = isTouchInput and touchHoldDelay > 0
+		local holdReady = not useHold
+		local holdCancelled = false
+		local started = (not useHold) and (threshold <= 0)
 		local origin = nil
 		local maxDist = 0
-
-		if options.press then
-			options.press(startPos)
-		end
-
-		if started and options.begin then
-			origin = options.begin(startPos)
-		end
-
 		local finished = false
+
 		local function endDrag(finalPos, cancelled)
 			if finished then
 				return
 			end
 			finished = true
+			holdCancelled = true
+			if activeEndDrag == endDrag then
+				activeEndDrag = nil
+			end
 			dragMaid:clean()
 			if options.finish then
 				local dist = maxDist
@@ -2112,36 +2153,119 @@ function Creator.Drag(handle, options)
 				options.finish(dist, started, cancelled == true)
 			end
 		end
+		activeEndDrag = endDrag
 
-		local isTouchInput = (input.UserInputType == Enum.UserInputType.Touch)
+		if options.press then
+			options.press(startPos, input)
+		end
+
+		if started and options.begin then
+			origin = options.begin(startPos, input)
+		end
+
+		if useHold then
+			task.delay(touchHoldDelay, function()
+				if finished or holdCancelled or activeEndDrag ~= endDrag then
+					return
+				end
+				if not handle or not handle.Parent or not isGuiVisible(handle) then
+					endDrag(nil, true)
+					return
+				end
+				local st = input.UserInputState
+				if st == Enum.UserInputState.End then
+					endDrag(input.Position, false)
+					return
+				elseif st == Enum.UserInputState.Cancel then
+					endDrag(nil, true)
+					return
+				end
+				holdReady = true
+				started = true
+				anchorPos = lastPos3
+				if options.begin then
+					origin = options.begin(lastPos3, input)
+				end
+			end)
+		end
+
 		dragMaid:give(UserInputService.InputChanged:Connect(function(changed)
+			if finished then
+				return
+			end
+			local curState = input.UserInputState
+			if curState == Enum.UserInputState.End then
+				endDrag(changed.Position, false)
+				return
+			elseif curState == Enum.UserInputState.Cancel then
+				endDrag(nil, true)
+				return
+			end
 			local match = (changed == input) or (not isTouchInput and changed.UserInputType == Enum.UserInputType.MouseMovement)
 			if match then
-				local delta3 = changed.Position - startPos
+				lastPos3 = changed.Position
+				lastPos2 = Vector2.new(changed.Position.X, changed.Position.Y)
+				local rawDelta3 = changed.Position - startPos
+				local rawDelta2 = Vector2.new(rawDelta3.X, rawDelta3.Y)
+				maxDist = math.max(maxDist, rawDelta2.Magnitude)
+
+				if not holdReady then
+					if rawDelta2.Magnitude > holdSlop then
+						holdCancelled = true
+						endDrag(nil, true)
+					end
+					return
+				end
+
+				local delta3 = changed.Position - anchorPos
 				local delta2 = Vector2.new(delta3.X, delta3.Y)
-				maxDist = math.max(maxDist, delta2.Magnitude)
 				if not started then
 					if delta2.Magnitude < threshold then
 						return
 					end
 					started = true
 					if options.begin then
-						origin = options.begin(startPos)
+						origin = options.begin(startPos, input)
 					end
 				end
-				if options.move then
+				if not finished and options.move then
 					options.move(origin, delta2 / math.max(Creator.Scale, 0.25), changed.Position)
 				end
 			end
 		end))
 
 		dragMaid:give(UserInputService.InputEnded:Connect(function(ended)
-			if ended == input or (input.UserInputType == Enum.UserInputType.MouseButton1 and ended.UserInputType == Enum.UserInputType.MouseButton1) then
+			if finished then
+				return
+			end
+			if ended == input or (not isTouchInput and ended.UserInputType == Enum.UserInputType.MouseButton1) then
 				endDrag(ended.Position, false)
+			elseif isTouchInput and ended.UserInputType == Enum.UserInputType.Touch then
+				local ep = Vector2.new(ended.Position.X, ended.Position.Y)
+				local st = input.UserInputState
+				if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel or (ep - lastPos2).Magnitude < 72 then
+					endDrag(ended.Position, false)
+				end
 			end
 		end))
 
+		if isTouchInput then
+			dragMaid:give(UserInputService.TouchEnded:Connect(function(touch)
+				if finished then
+					return
+				end
+				local tp = Vector2.new(touch.Position.X, touch.Position.Y)
+				local st = input.UserInputState
+				if touch == input or st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel or (tp - lastPos2).Magnitude < 72 then
+					endDrag(touch.Position, false)
+				end
+			end))
+		end
+
 		dragMaid:give(input.Changed:Connect(function()
+			if finished then
+				return
+			end
 			local st = input.UserInputState
 			if st == Enum.UserInputState.End then
 				endDrag(input.Position, false)
@@ -2153,7 +2277,33 @@ function Creator.Drag(handle, options)
 		dragMaid:give(UserInputService.WindowFocusReleased:Connect(function()
 			endDrag(nil, true)
 		end))
+
+		-- Active-only watchdog: cleans up immediately if handle unmounts/hides (e.g. tab switch)
+		-- or if a release event is swallowed on mobile / executor touch pipelines.
+		local stopWatch = Motion.loop(handle, function()
+			if finished then
+				return
+			end
+			if not handle or not handle.Parent or not isGuiVisible(handle) then
+				endDrag(nil, true)
+				return
+			end
+			local st = input.UserInputState
+			if st == Enum.UserInputState.End then
+				endDrag(input.Position, false)
+				return
+			elseif st == Enum.UserInputState.Cancel then
+				endDrag(nil, true)
+				return
+			end
+			if not isTouchInput and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+				endDrag(nil, false)
+			end
+		end)
+		dragMaid:give(stopWatch)
 	end)
+
+	return cancelActive
 end
 
 -- Backward-compatible SpringMotor backed by unified Motion engine (zero Flipper dependency).

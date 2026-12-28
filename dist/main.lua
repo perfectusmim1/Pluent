@@ -8618,35 +8618,76 @@ function Creator.OverflowHint(target, textLabel, options)
 	})
 end
 
--- Event-driven pointer drag (service connections exist ONLY while dragging, cleans on focus loss).
+-- Event-driven pointer drag (service connections exist ONLY while dragging; cleans on destroy,
+-- focus loss, tab switch, or mobile TouchEnded so drag overlays can never stay orphaned).
 function Creator.Drag(handle, options)
 	local dragMaid = Maid.tie(handle)
 	local threshold = options.threshold or 0
+	local mouseOnly = options.mouseOnly == true
+	local touchHoldDelay = tonumber(options.touchHoldDelay) or 0
+	local holdSlop = tonumber(options.holdSlop) or 9
+	local activeEndDrag = nil
+
+	local function cancelActive()
+		if activeEndDrag then
+			local fn = activeEndDrag
+			activeEndDrag = nil
+			fn(nil, true)
+		end
+	end
+
+	handle.Destroying:Once(cancelActive)
+
+	local function isGuiVisible(obj)
+		local cur = obj
+		while cur do
+			if cur:IsA("GuiObject") and not cur.Visible then
+				return false
+			elseif cur:IsA("ScreenGui") then
+				return cur.Enabled
+			end
+			cur = cur.Parent
+		end
+		return false
+	end
 
 	handle.InputBegan:Connect(function(input)
 		if not Overlay.IsPress(input) then
 			return
 		end
+		local isTouchInput = (input.UserInputType == Enum.UserInputType.Touch)
+		if mouseOnly and isTouchInput then
+			return
+		end
+		local initState = input.UserInputState
+		if initState == Enum.UserInputState.End or initState == Enum.UserInputState.Cancel then
+			return
+		end
+
+		cancelActive()
 		dragMaid:clean()
+
 		local startPos = input.Position
-		local started = threshold <= 0
+		local anchorPos = startPos
+		local lastPos3 = startPos
+		local lastPos2 = Vector2.new(startPos.X, startPos.Y)
+		local useHold = isTouchInput and touchHoldDelay > 0
+		local holdReady = not useHold
+		local holdCancelled = false
+		local started = (not useHold) and (threshold <= 0)
 		local origin = nil
 		local maxDist = 0
-
-		if options.press then
-			options.press(startPos)
-		end
-
-		if started and options.begin then
-			origin = options.begin(startPos)
-		end
-
 		local finished = false
+
 		local function endDrag(finalPos, cancelled)
 			if finished then
 				return
 			end
 			finished = true
+			holdCancelled = true
+			if activeEndDrag == endDrag then
+				activeEndDrag = nil
+			end
 			dragMaid:clean()
 			if options.finish then
 				local dist = maxDist
@@ -8657,36 +8698,119 @@ function Creator.Drag(handle, options)
 				options.finish(dist, started, cancelled == true)
 			end
 		end
+		activeEndDrag = endDrag
 
-		local isTouchInput = (input.UserInputType == Enum.UserInputType.Touch)
+		if options.press then
+			options.press(startPos, input)
+		end
+
+		if started and options.begin then
+			origin = options.begin(startPos, input)
+		end
+
+		if useHold then
+			task.delay(touchHoldDelay, function()
+				if finished or holdCancelled or activeEndDrag ~= endDrag then
+					return
+				end
+				if not handle or not handle.Parent or not isGuiVisible(handle) then
+					endDrag(nil, true)
+					return
+				end
+				local st = input.UserInputState
+				if st == Enum.UserInputState.End then
+					endDrag(input.Position, false)
+					return
+				elseif st == Enum.UserInputState.Cancel then
+					endDrag(nil, true)
+					return
+				end
+				holdReady = true
+				started = true
+				anchorPos = lastPos3
+				if options.begin then
+					origin = options.begin(lastPos3, input)
+				end
+			end)
+		end
+
 		dragMaid:give(UserInputService.InputChanged:Connect(function(changed)
+			if finished then
+				return
+			end
+			local curState = input.UserInputState
+			if curState == Enum.UserInputState.End then
+				endDrag(changed.Position, false)
+				return
+			elseif curState == Enum.UserInputState.Cancel then
+				endDrag(nil, true)
+				return
+			end
 			local match = (changed == input) or (not isTouchInput and changed.UserInputType == Enum.UserInputType.MouseMovement)
 			if match then
-				local delta3 = changed.Position - startPos
+				lastPos3 = changed.Position
+				lastPos2 = Vector2.new(changed.Position.X, changed.Position.Y)
+				local rawDelta3 = changed.Position - startPos
+				local rawDelta2 = Vector2.new(rawDelta3.X, rawDelta3.Y)
+				maxDist = math.max(maxDist, rawDelta2.Magnitude)
+
+				if not holdReady then
+					if rawDelta2.Magnitude > holdSlop then
+						holdCancelled = true
+						endDrag(nil, true)
+					end
+					return
+				end
+
+				local delta3 = changed.Position - anchorPos
 				local delta2 = Vector2.new(delta3.X, delta3.Y)
-				maxDist = math.max(maxDist, delta2.Magnitude)
 				if not started then
 					if delta2.Magnitude < threshold then
 						return
 					end
 					started = true
 					if options.begin then
-						origin = options.begin(startPos)
+						origin = options.begin(startPos, input)
 					end
 				end
-				if options.move then
+				if not finished and options.move then
 					options.move(origin, delta2 / math.max(Creator.Scale, 0.25), changed.Position)
 				end
 			end
 		end))
 
 		dragMaid:give(UserInputService.InputEnded:Connect(function(ended)
-			if ended == input or (input.UserInputType == Enum.UserInputType.MouseButton1 and ended.UserInputType == Enum.UserInputType.MouseButton1) then
+			if finished then
+				return
+			end
+			if ended == input or (not isTouchInput and ended.UserInputType == Enum.UserInputType.MouseButton1) then
 				endDrag(ended.Position, false)
+			elseif isTouchInput and ended.UserInputType == Enum.UserInputType.Touch then
+				local ep = Vector2.new(ended.Position.X, ended.Position.Y)
+				local st = input.UserInputState
+				if st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel or (ep - lastPos2).Magnitude < 72 then
+					endDrag(ended.Position, false)
+				end
 			end
 		end))
 
+		if isTouchInput then
+			dragMaid:give(UserInputService.TouchEnded:Connect(function(touch)
+				if finished then
+					return
+				end
+				local tp = Vector2.new(touch.Position.X, touch.Position.Y)
+				local st = input.UserInputState
+				if touch == input or st == Enum.UserInputState.End or st == Enum.UserInputState.Cancel or (tp - lastPos2).Magnitude < 72 then
+					endDrag(touch.Position, false)
+				end
+			end))
+		end
+
 		dragMaid:give(input.Changed:Connect(function()
+			if finished then
+				return
+			end
 			local st = input.UserInputState
 			if st == Enum.UserInputState.End then
 				endDrag(input.Position, false)
@@ -8698,7 +8822,33 @@ function Creator.Drag(handle, options)
 		dragMaid:give(UserInputService.WindowFocusReleased:Connect(function()
 			endDrag(nil, true)
 		end))
+
+		-- Active-only watchdog: cleans up immediately if handle unmounts/hides (e.g. tab switch)
+		-- or if a release event is swallowed on mobile / executor touch pipelines.
+		local stopWatch = Motion.loop(handle, function()
+			if finished then
+				return
+			end
+			if not handle or not handle.Parent or not isGuiVisible(handle) then
+				endDrag(nil, true)
+				return
+			end
+			local st = input.UserInputState
+			if st == Enum.UserInputState.End then
+				endDrag(input.Position, false)
+				return
+			elseif st == Enum.UserInputState.Cancel then
+				endDrag(nil, true)
+				return
+			end
+			if not isTouchInput and not UserInputService:IsMouseButtonPressed(Enum.UserInputType.MouseButton1) then
+				endDrag(nil, false)
+			end
+		end)
+		dragMaid:give(stopWatch)
 	end)
+
+	return cancelActive
 end
 
 -- Backward-compatible SpringMotor backed by unified Motion engine (zero Flipper dependency).
@@ -15174,14 +15324,15 @@ local function readableTint(col, ground, isDark)
 end
 
 -- Crisp 2x3 vector 6-dot drag grip (razor-sharp at any DPI/scale, zero external asset IDs)
-local function createGripDots(parent)
+local function createGripDots(parent, zIndex, dotColor)
+	local z = zIndex or 6
 	local grip = New("Frame", {
 		Name = "Grip",
 		AnchorPoint = Vector2.new(0, 0.5),
 		Position = UDim2.new(0, 10, 0.5, 0),
 		Size = UDim2.fromOffset(10, 14),
 		BackgroundTransparency = 1,
-		ZIndex = 6,
+		ZIndex = z,
 		Parent = parent,
 	})
 	local dots = {}
@@ -15192,9 +15343,10 @@ local function createGripDots(parent)
 				Position = UDim2.fromOffset(c * 5 + 1, r * 5 + 1),
 				Size = UDim2.fromOffset(2, 2),
 				BorderSizePixel = 0,
-				ZIndex = 6,
+				BackgroundColor3 = dotColor or Color3.new(1, 1, 1),
+				ZIndex = z,
 				Parent = grip,
-				ThemeTag = { BackgroundColor3 = "Faint" },
+				ThemeTag = not dotColor and { BackgroundColor3 = "Faint" } or nil,
 			}, { Creator.Round() })
 			table.insert(dots, dot)
 		end
@@ -15296,11 +15448,18 @@ function Element:New(Idx, Config)
 		})
 	end
 
+	local PAD = 5
+	local Stride = RowHeight + RowGap
+
+	local function slotY(index)
+		return PAD + (index - 1) * Stride
+	end
+
 	local ListScroll = New("ScrollingFrame", {
 		Name = "OrderScroll",
 		Size = UDim2.new(1, 0, 0, 44),
-		CanvasSize = UDim2.new(0, 0, 0, 0),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		CanvasSize = UDim2.fromOffset(0, 36),
+		AutomaticCanvasSize = Enum.AutomaticSize.None,
 		ScrollBarThickness = 3,
 		ScrollBarImageTransparency = 0.35,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -15310,9 +15469,6 @@ function Element:New(Idx, Config)
 		ScrollingEnabled = false,
 		ZIndex = 4,
 		ThemeTag = { ScrollBarImageColor3 = "Strong" },
-	}, {
-		Creator.Pad(5, 5, 5, 5),
-		Creator.List("y", RowGap),
 	})
 
 	local ShellStroke = Creator.Stroke("Line", 0, 1, "inner")
@@ -15395,6 +15551,7 @@ function Element:New(Idx, Config)
 
 	local rowNodes = {}
 	local activeMenuClose = nil
+	local activeDrag = nil
 
 	local function closeMenu()
 		if activeMenuClose then
@@ -15404,6 +15561,97 @@ function Element:New(Idx, Config)
 		end
 	end
 
+	local function restoreScrollLock(st)
+		if not st or st.scrollRestored then
+			return
+		end
+		st.scrollRestored = true
+		if ListScroll and ListScroll.Parent and st.prevInnerScroll ~= nil then
+			ListScroll.ScrollingEnabled = st.prevInnerScroll
+		end
+		if st.outerScroll and st.outerScroll.Parent and st.prevOuterScroll ~= nil then
+			st.outerScroll.ScrollingEnabled = st.prevOuterScroll
+		end
+	end
+
+	local function cleanupDragVisuals(st)
+		if not st then
+			return
+		end
+		if st.autoScrollStop then
+			local stopFn = st.autoScrollStop
+			st.autoScrollStop = nil
+			pcall(stopFn)
+		end
+		if st.ghost and st.ghost.Parent then
+			st.ghost:Destroy()
+		end
+		st.ghost = nil
+		if st.indicator and st.indicator.Parent then
+			st.indicator:Destroy()
+		end
+		st.indicator = nil
+		restoreScrollLock(st)
+		if st.nodeInfo then
+			st.nodeInfo._Dragging = false
+			if st.nodeInfo.Frame and st.nodeInfo.Frame.Parent and st.nodeInfo.Paint then
+				st.nodeInfo.Paint(nil, true)
+			end
+		end
+	end
+
+	local syncRowSlots -- forward declaration
+
+	local function restoreNodesToItemsOrder()
+		local byItem = {}
+		for _, node in ipairs(rowNodes) do
+			if node and node.Item then
+				byItem[node.Item] = node
+			end
+		end
+		local restored = {}
+		for _, item in ipairs(Items) do
+			local node = byItem[item]
+			if node then
+				table.insert(restored, node)
+			end
+		end
+		if #restored == #rowNodes then
+			rowNodes = restored
+		end
+	end
+
+	local function cancelActiveDrag()
+		local st = activeDrag
+		if not st then
+			return
+		end
+		activeDrag = nil
+		local shouldRestoreOrder = st.liveMoved == true
+		if st.cancelHandle then
+			local fn = st.cancelHandle
+			st.cancelHandle = nil
+			pcall(fn)
+		end
+		cleanupDragVisuals(st)
+		if shouldRestoreOrder then
+			restoreNodesToItemsOrder()
+			if syncRowSlots then
+				syncRowSlots(false)
+			end
+		end
+	end
+
+	local unhookOverlayDismiss = Overlay.OnDismissAll(cancelActiveDrag)
+	RootFrame.Destroying:Once(function()
+		cancelActiveDrag()
+		closeMenu()
+		if unhookOverlayDismiss then
+			unhookOverlayDismiss()
+			unhookOverlayDismiss = nil
+		end
+	end)
+
 	local function fireChanged()
 		OrderList.Value = buildValueCopy()
 		Library:SafeCallback(OrderList.Callback, OrderList.Value)
@@ -15412,6 +15660,30 @@ function Element:New(Idx, Config)
 
 	local rebuildRows -- forward declaration
 
+	syncRowSlots = function(animate)
+		local total = #rowNodes
+		for i, node in ipairs(rowNodes) do
+			if node and node.Frame and node.Frame.Parent then
+				node.Index = i
+				if node.RankLabel then
+					node.RankLabel.Text = tostring(i)
+				end
+				if node.SetUpEnabled then
+					node.SetUpEnabled(i > 1)
+				end
+				if node.SetDownEnabled then
+					node.SetDownEnabled(i < total)
+				end
+				local targetPos = UDim2.new(0, PAD, 0, slotY(i))
+				if animate and not Creator.IsReducedMotion() then
+					Motion.spring(node.Frame, { Position = targetPos }, 9.5, 0.88)
+				else
+					Motion.set(node.Frame, { Position = targetPos })
+				end
+			end
+		end
+	end
+
 	local function moveItem(fromIdx, toIdx, silent)
 		local n = #Items
 		if fromIdx < 1 or fromIdx > n or toIdx < 1 or toIdx > n or fromIdx == toIdx then
@@ -15419,7 +15691,13 @@ function Element:New(Idx, Config)
 		end
 		local moved = table.remove(Items, fromIdx)
 		table.insert(Items, toIdx, moved)
-		rebuildRows()
+		if #rowNodes == n then
+			local movedNode = table.remove(rowNodes, fromIdx)
+			table.insert(rowNodes, toIdx, movedNode)
+			syncRowSlots(true)
+		else
+			rebuildRows()
+		end
 		if not silent then
 			fireChanged()
 		else
@@ -15545,7 +15823,10 @@ function Element:New(Idx, Config)
 		end)
 	end
 
-	local function makeIconBtn(parent, iconName, posXOffset, enabled, onActivate)
+	local function makeIconBtn(parent, iconName, posXOffset, initialEnabled, onActivate)
+		local isEnabled = initialEnabled == true
+		local isHovering = false
+
 		local ico = Icons.Image({
 			Icon = iconName,
 			Size = UDim2.fromOffset(13, 13),
@@ -15573,7 +15854,7 @@ function Element:New(Idx, Config)
 
 		local function paintIcon(t, hov)
 			t = t or Creator.GetTheme()
-			if not enabled then
+			if not isEnabled then
 				ico.ImageColor3 = t.Faint
 				ico.ImageTransparency = 0.45
 			elseif hov then
@@ -15586,26 +15867,44 @@ function Element:New(Idx, Config)
 		end
 		paintIcon(nil, false)
 
-		if enabled then
-			btn.MouseEnter:Connect(function()
-				if Creator.CanHover() then
-					Motion.spring(btn, { BackgroundTransparency = 0 }, 9, 1)
-					paintIcon(nil, true)
-				end
-			end)
-			btn.MouseLeave:Connect(function()
-				Motion.spring(btn, { BackgroundTransparency = 1 }, 7, 1)
-				paintIcon(nil, false)
-			end)
-			btn.Activated:Connect(function()
-				onActivate(btn)
-			end)
+		local function setEnabled(nextEnabled)
+			nextEnabled = nextEnabled == true
+			if isEnabled == nextEnabled then
+				return
+			end
+			isEnabled = nextEnabled
+			if not isEnabled then
+				isHovering = false
+				Motion.set(btn, { BackgroundTransparency = 1 })
+			end
+			paintIcon(nil, isHovering)
 		end
 
-		return btn, paintIcon
+		btn.MouseEnter:Connect(function()
+			if not isEnabled or not Creator.CanHover() then
+				return
+			end
+			isHovering = true
+			Motion.spring(btn, { BackgroundTransparency = 0 }, 9, 1)
+			paintIcon(nil, true)
+		end)
+		btn.MouseLeave:Connect(function()
+			isHovering = false
+			Motion.spring(btn, { BackgroundTransparency = 1 }, 7, 1)
+			paintIcon(nil, false)
+		end)
+		btn.Activated:Connect(function()
+			if not isEnabled then
+				return
+			end
+			onActivate(btn)
+		end)
+
+		return btn, paintIcon, setEnabled
 	end
 
 	rebuildRows = function()
+		cancelActiveDrag()
 		closeMenu()
 		for _, node in ipairs(rowNodes) do
 			if node and node.Frame then
@@ -15618,14 +15917,24 @@ function Element:New(Idx, Config)
 		local count = #Items
 		local accentCol = SectionAccent or t.Accent
 
+		local naturalH = (count == 0) and 36 or (count * RowHeight + math.max(0, count - 1) * RowGap + PAD * 2)
+		local needScroll = (MaxHeight > 0 and naturalH > MaxHeight)
+		local viewH = needScroll and MaxHeight or naturalH
+		local widthTrim = needScroll and (PAD * 2 + 4) or (PAD * 2)
+
+		ListScroll.Size = UDim2.new(1, 0, 0, viewH)
+		ListScroll.CanvasSize = UDim2.fromOffset(0, naturalH)
+		ListScroll.ScrollingEnabled = needScroll
+		ListScroll.ScrollBarThickness = needScroll and 3 or 0
+
 		for idx, item in ipairs(Items) do
 			local rowStroke = Creator.Stroke("Line", 0, 1, "inner")
 			local rowFrame = New("Frame", {
 				Name = "Item_" .. idx,
-				Size = UDim2.new(1, 0, 0, RowHeight),
+				Position = UDim2.new(0, PAD, 0, slotY(idx)),
+				Size = UDim2.new(1, -widthTrim, 0, RowHeight),
 				BackgroundColor3 = t.Panel,
 				BorderSizePixel = 0,
-				LayoutOrder = idx,
 				ZIndex = 5,
 				Parent = ListScroll,
 			}, {
@@ -15633,7 +15942,7 @@ function Element:New(Idx, Config)
 				rowStroke,
 			})
 
-			local _, gripDots = createGripDots(rowFrame)
+			local gripFrame, gripDots = createGripDots(rowFrame)
 
 			local rankLbl = New("TextLabel", {
 				Name = "Rank",
@@ -15654,6 +15963,8 @@ function Element:New(Idx, Config)
 			local itemIconImg = nil
 			if item.Icon and item.Icon ~= "" then
 				local isRaw = string.sub(item.Icon, 1, 13) == "rbxassetid://"
+					or string.sub(item.Icon, 1, 11) == "rbxthumb://"
+					or string.sub(item.Icon, 1, 11) == "rbxasset://"
 				if isRaw then
 					itemIconImg = New("ImageLabel", {
 						Name = "ItemIcon",
@@ -15684,26 +15995,42 @@ function Element:New(Idx, Config)
 				end
 			end
 
+			local nodeInfo -- forward reference for dynamic Index lookups
+
 			local rightInset = 8
 			local actionPainters = {}
+			local actionButtons = {}
+			local setUpEnabled, setDownEnabled = nil, nil
+
 			if ShowArrows then
-				local _, pDown = makeIconBtn(rowFrame, "chevron-down", -rightInset, idx < count, function()
-					moveItem(idx, idx + 1)
+				local btnDown, pDown, setDown = makeIconBtn(rowFrame, "chevron-down", -rightInset, idx < count, function()
+					if nodeInfo then
+						moveItem(nodeInfo.Index, nodeInfo.Index + 1)
+					end
 				end)
+				setDownEnabled = setDown
 				table.insert(actionPainters, pDown)
+				table.insert(actionButtons, btnDown)
 				rightInset += 24
 
-				local _, pUp = makeIconBtn(rowFrame, "chevron-up", -rightInset, idx > 1, function()
-					moveItem(idx, idx - 1)
+				local btnUp, pUp, setUp = makeIconBtn(rowFrame, "chevron-up", -rightInset, idx > 1, function()
+					if nodeInfo then
+						moveItem(nodeInfo.Index, nodeInfo.Index - 1)
+					end
 				end)
+				setUpEnabled = setUp
 				table.insert(actionPainters, pUp)
+				table.insert(actionButtons, btnUp)
 				rightInset += 24
 			end
 			if ShowMenu and count > 2 then
-				local _, pMore = makeIconBtn(rowFrame, "more-horizontal", -rightInset, true, function(btn)
-					openRowMenu(btn, idx)
+				local btnMore, pMore = makeIconBtn(rowFrame, "more-horizontal", -rightInset, true, function(btn)
+					if nodeInfo then
+						openRowMenu(btn, nodeInfo.Index)
+					end
 				end)
 				table.insert(actionPainters, pMore)
+				table.insert(actionButtons, btnMore)
 				rightInset += 24
 			end
 
@@ -15724,13 +16051,26 @@ function Element:New(Idx, Config)
 				ZIndex = 6,
 				Parent = rowFrame,
 			})
-			Creator.OverflowHint(rowFrame, labelLbl)
+			Creator.OverflowHint(rowFrame, labelLbl, { LongPress = false })
 
-			-- Drag hitbox covers left + label area (leaving right arrow/menu buttons cleanly clickable!)
+			-- Left grip handle (0..46px): instant drag on BOTH PC Mouse and Mobile Touch.
+			-- Row body handle (46px..right): instant drag on PC Mouse; 200ms press-and-hold on Mobile
+			-- so quick swipes scroll the list natively while press-and-hold lifts smoothly into live drag!
+			local gripHandle = New("TextButton", {
+				Name = "GripHit",
+				Position = UDim2.fromOffset(0, 0),
+				Size = UDim2.new(0, 46, 1, 0),
+				BackgroundTransparency = 1,
+				Text = "",
+				AutoButtonColor = false,
+				ZIndex = 7,
+				Parent = rowFrame,
+			})
+
 			local dragHandle = New("TextButton", {
 				Name = "DragHit",
-				Position = UDim2.fromOffset(0, 0),
-				Size = UDim2.new(1, -(rightInset + 4), 1, 0),
+				Position = UDim2.fromOffset(46, 0),
+				Size = UDim2.new(1, -(46 + rightInset + 4), 1, 0),
 				BackgroundTransparency = 1,
 				Text = "",
 				AutoButtonColor = false,
@@ -15738,22 +16078,30 @@ function Element:New(Idx, Config)
 				Parent = rowFrame,
 			})
 
-			local nodeInfo = {
+			nodeInfo = {
 				Index = idx,
 				Item = item,
 				Frame = rowFrame,
 				Stroke = rowStroke,
+				RankLabel = rankLbl,
 				Label = labelLbl,
+				Icon = itemIconImg,
+				GripFrame = gripFrame,
 				GripDots = gripDots,
 				ActionPainters = actionPainters,
+				ActionButtons = actionButtons,
+				SetUpEnabled = setUpEnabled,
+				SetDownEnabled = setDownEnabled,
 				_Hovering = false,
 				_Dragging = false,
 			}
 
 			local function paintRow(theme, animate)
 				theme = theme or Creator.GetTheme()
-				local bg = nodeInfo._Dragging and theme.Recessed or (nodeInfo._Hovering and theme.Hover or theme.Panel)
-				local rim = nodeInfo._Dragging and (SectionAccent or theme.Accent) or (nodeInfo._Hovering and theme.Strong or theme.Line)
+				local dragging = nodeInfo._Dragging
+				local bg = dragging and theme.Recessed or (nodeInfo._Hovering and theme.Hover or theme.Panel)
+				local rim = dragging and theme.Line:Lerp(SectionAccent or theme.Accent, theme.Dark and 0.48 or 0.38)
+					or (nodeInfo._Hovering and theme.Strong or theme.Line)
 				if animate and not Creator.IsReducedMotion() then
 					Motion.spring(rowFrame, { BackgroundColor3 = bg }, 9, 1)
 					Motion.spring(rowStroke, { Color = rim }, 9, 1)
@@ -15761,74 +16109,148 @@ function Element:New(Idx, Config)
 					Motion.set(rowFrame, { BackgroundColor3 = bg })
 					Motion.set(rowStroke, { Color = rim })
 				end
-				labelLbl.TextColor3 = item.Color and readableTint(item.Color, bg, theme.Dark) or theme.Text
-				labelLbl.TextTransparency = nodeInfo._Dragging and 0.45 or 0
-				rankLbl.TextTransparency = nodeInfo._Dragging and 0.45 or 0
-				for _, d in ipairs(gripDots) do
-					d.BackgroundColor3 = (nodeInfo._Hovering or nodeInfo._Dragging) and theme.SubText or theme.Faint
+				-- While dragged, the real row turns into a clean empty pocket gliding to the live target slot!
+				local showContent = not dragging
+				labelLbl.Visible = showContent
+				rankLbl.Visible = showContent
+				gripFrame.Visible = showContent
+				if itemIconImg then
+					itemIconImg.Visible = showContent
 				end
-				for _, pfn in ipairs(actionPainters) do
-					pfn(theme, false)
+				for _, ab in ipairs(actionButtons) do
+					ab.Visible = showContent
+				end
+				if showContent then
+					labelLbl.TextColor3 = item.Color and readableTint(item.Color, bg, theme.Dark) or theme.Text
+					for _, d in ipairs(gripDots) do
+						d.BackgroundColor3 = nodeInfo._Hovering and theme.SubText or theme.Faint
+					end
+					for _, pfn in ipairs(actionPainters) do
+						pfn(theme, false)
+					end
 				end
 			end
 			nodeInfo.Paint = paintRow
 
-			dragHandle.MouseEnter:Connect(function()
+			local hoverCount = 0
+			local function onHoverEnter()
 				if not Creator.CanHover() or nodeInfo._Dragging then
 					return
 				end
-				nodeInfo._Hovering = true
-				paintRow(nil, true)
-			end)
-			dragHandle.MouseLeave:Connect(function()
-				if nodeInfo._Dragging then
+				hoverCount += 1
+				if not nodeInfo._Hovering then
+					nodeInfo._Hovering = true
+					paintRow(nil, true)
+				end
+			end
+			local function onHoverLeave()
+				hoverCount = math.max(0, hoverCount - 1)
+				if nodeInfo._Dragging or hoverCount > 0 then
 					return
 				end
-				nodeInfo._Hovering = false
-				paintRow(nil, true)
-			end)
+				if nodeInfo._Hovering then
+					nodeInfo._Hovering = false
+					paintRow(nil, true)
+				end
+			end
+			gripHandle.MouseEnter:Connect(onHoverEnter)
+			gripHandle.MouseLeave:Connect(onHoverLeave)
+			dragHandle.MouseEnter:Connect(onHoverEnter)
+			dragHandle.MouseLeave:Connect(onHoverLeave)
 
-			-- Press-and-hold drag reordering (PC Mouse + Mobile Touch)
-			local dragState = nil
-			Creator.Drag(dragHandle, {
-				threshold = 4,
-				begin = function(startPos)
-					closeMenu()
-					if count <= 1 or not Overlay.Root then
-						return nil
+			local function updateLiveSlot(st)
+				if not st or not st.ghost or not st.ghost.Parent or not ListScroll or not ListScroll.Parent then
+					return
+				end
+				local listTop = Overlay.LocalPoint(ListScroll.AbsolutePosition).Y
+				local relCenterY = (st.lastGhostY + RowHeight * 0.5) - listTop + ListScroll.CanvasPosition.Y
+				local total = #rowNodes
+				local newSlot = math.clamp(math.floor((relCenterY - PAD) / Stride) + 1, 1, math.max(1, total))
+				if newSlot ~= st.currentSlot then
+					local curPos = table.find(rowNodes, nodeInfo)
+					if curPos then
+						table.remove(rowNodes, curPos)
+						table.insert(rowNodes, newSlot, nodeInfo)
 					end
-					local theme = Creator.GetTheme()
-					accentCol = SectionAccent or theme.Accent
-					nodeInfo._Dragging = true
-					paintRow(theme, true)
-
-					-- Lock both inner scroll and outer tab scroll during drag
-					local outerScroll = RootFrame:FindFirstAncestorOfClass("ScrollingFrame")
-					local prevInnerScroll = ListScroll.ScrollingEnabled
-					local prevOuterScroll = outerScroll and outerScroll.ScrollingEnabled or nil
-					ListScroll.ScrollingEnabled = false
-					if outerScroll then
-						outerScroll.ScrollingEnabled = false
+					st.currentSlot = newSlot
+					st.liveMoved = true
+					if st.ghostRankLbl and st.ghostRankLbl.Parent then
+						st.ghostRankLbl.Text = tostring(newSlot)
 					end
+					syncRowSlots(true)
+				end
+			end
 
-					local rowPos = Overlay.LocalPoint(rowFrame.AbsolutePosition)
-					local rowSz = Overlay.Extent(rowFrame)
+			-- Live spring-animated drag reordering (PC: whole row; Mobile: grip instant + row body 200ms hold)
+			local function bindRowDrag(targetHandle, holdSec, lockOnTouchPress)
+				local localState = nil
+				local cancelFn = nil
 
-					local ghostStroke = Creator.Stroke(nil, 0, 1.5, "inner")
-					ghostStroke.Color = accentCol
+				cancelFn = Creator.Drag(targetHandle, {
+					threshold = 4,
+					touchHoldDelay = holdSec,
+					holdSlop = 9,
+					press = function(_, inputObj)
+						if lockOnTouchPress and #rowNodes > 1 and inputObj and inputObj.UserInputType == Enum.UserInputType.Touch then
+							cancelActiveDrag()
+							local outerScroll = RootFrame:FindFirstAncestorOfClass("ScrollingFrame")
+							localState = {
+								nodeInfo = nodeInfo,
+								cancelHandle = cancelFn,
+								outerScroll = outerScroll,
+								prevInnerScroll = ListScroll.ScrollingEnabled,
+								prevOuterScroll = outerScroll and outerScroll.ScrollingEnabled or nil,
+								scrollRestored = false,
+							}
+							ListScroll.ScrollingEnabled = false
+							if outerScroll then
+								outerScroll.ScrollingEnabled = false
+							end
+							activeDrag = localState
+						end
+					end,
+					begin = function()
+						closeMenu()
+						if #rowNodes <= 1 or not Overlay.Root or not rowFrame.Parent then
+							return nil
+						end
+						if activeDrag and activeDrag ~= localState then
+							cancelActiveDrag()
+						end
 
-					local ghost = New("Frame", {
-						Name = "OrderDragGhost",
-						Position = UDim2.fromOffset(rowPos.X, rowPos.Y),
-						Size = UDim2.fromOffset(rowSz.X, rowSz.Y),
-						BackgroundColor3 = theme.Raised,
-						ZIndex = 235,
-						Parent = Overlay.Root,
-					}, {
-						Creator.Corner(7),
-						ghostStroke,
-						New("TextLabel", {
-							Text = tostring(idx),
+						local startIdx = nodeInfo.Index
+						local theme = Creator.GetTheme()
+						accentCol = SectionAccent or theme.Accent
+						nodeInfo._Dragging = true
+						paintRow(theme, false)
+
+						local st = localState
+						if not st then
+							local outerScroll = RootFrame:FindFirstAncestorOfClass("ScrollingFrame")
+							st = {
+								nodeInfo = nodeInfo,
+								cancelHandle = cancelFn,
+								outerScroll = outerScroll,
+								prevInnerScroll = ListScroll.ScrollingEnabled,
+								prevOuterScroll = outerScroll and outerScroll.ScrollingEnabled or nil,
+								scrollRestored = false,
+							}
+							ListScroll.ScrollingEnabled = false
+							if outerScroll then
+								outerScroll.ScrollingEnabled = false
+							end
+							localState = st
+						end
+						activeDrag = st
+
+						local rowPos = Overlay.LocalPoint(rowFrame.AbsolutePosition)
+						local rowSz = Overlay.Extent(rowFrame)
+
+						local ghostStroke = Creator.Stroke(nil, 0, 1.5, "inner")
+						ghostStroke.Color = accentCol
+
+						local ghostRankLbl = New("TextLabel", {
+							Text = tostring(startIdx),
 							FontFace = Creator.Mono(Enum.FontWeight.SemiBold),
 							TextSize = 13,
 							TextXAlignment = Enum.TextXAlignment.Center,
@@ -15838,115 +16260,155 @@ function Element:New(Idx, Config)
 							BackgroundTransparency = 1,
 							TextColor3 = accentCol,
 							ZIndex = 236,
-						}),
-						New("TextLabel", {
-							Text = item.Label,
-							RichText = true,
-							FontFace = Creator.Font(Enum.FontWeight.SemiBold),
-							TextSize = 14,
-							TextXAlignment = Enum.TextXAlignment.Left,
-							TextTruncate = Creator.TruncateMode,
-							Position = UDim2.fromOffset(48, 0),
-							Size = UDim2.new(1, -56, 1, 0),
-							BackgroundTransparency = 1,
-							TextColor3 = theme.Text,
-							ZIndex = 236,
-						}),
-					})
-					createGripDots(ghost)
+						})
 
-					local indicator = New("Frame", {
-						Name = "OrderDropIndicator",
-						Position = UDim2.fromOffset(rowPos.X + 4, rowPos.Y - 2),
-						Size = UDim2.fromOffset(math.max(20, rowSz.X - 8), 2),
-						BackgroundColor3 = accentCol,
-						BorderSizePixel = 0,
-						ZIndex = 234,
-						Parent = Overlay.Root,
-					}, { Creator.Round() })
+						local ghostChildren = {
+							Creator.Corner(7),
+							ghostStroke,
+							ghostRankLbl,
+							New("TextLabel", {
+								Text = item.Label,
+								RichText = true,
+								FontFace = Creator.Font(Enum.FontWeight.SemiBold),
+								TextSize = 14,
+								TextXAlignment = Enum.TextXAlignment.Left,
+								TextTruncate = Creator.TruncateMode,
+								Position = UDim2.fromOffset(leftX, 0),
+								Size = UDim2.new(1, -(leftX + 12), 1, 0),
+								BackgroundTransparency = 1,
+								TextColor3 = item.Color and readableTint(item.Color, theme.Raised, theme.Dark) or theme.Text,
+								ZIndex = 236,
+							}),
+						}
+						if itemIconImg and itemIconImg.Image ~= "" then
+							table.insert(ghostChildren, New("ImageLabel", {
+								Image = itemIconImg.Image,
+								ImageColor3 = itemIconImg.ImageColor3,
+								ImageRectOffset = itemIconImg.ImageRectOffset,
+								ImageRectSize = itemIconImg.ImageRectSize,
+								ScaleType = Enum.ScaleType.Fit,
+								AnchorPoint = Vector2.new(0, 0.5),
+								Position = UDim2.new(0, 48, 0.5, 0),
+								Size = itemIconImg.Size,
+								BackgroundTransparency = 1,
+								ZIndex = 236,
+							}))
+						end
 
-					dragState = {
-						originX = rowPos.X,
-						originY = rowPos.Y,
-						rowW = rowSz.X,
-						targetIdx = idx,
-						ghost = ghost,
-						indicator = indicator,
-						outerScroll = outerScroll,
-						prevInnerScroll = prevInnerScroll,
-						prevOuterScroll = prevOuterScroll,
-					}
-					return dragState
-				end,
-				move = function(st, delta)
-					if not st or not st.ghost then
-						return
-					end
-					local newY = st.originY + delta.Y
-					st.ghost.Position = UDim2.fromOffset(st.originX, newY)
+						local ghost = New("Frame", {
+							Name = "OrderDragGhost",
+							Position = UDim2.fromOffset(rowPos.X, rowPos.Y),
+							Size = UDim2.fromOffset(rowSz.X, rowSz.Y),
+							BackgroundColor3 = theme.Raised,
+							ZIndex = 235,
+							Parent = Overlay.Root,
+						}, ghostChildren)
+						createGripDots(ghost, 236, accentCol)
 
-					local centerY = newY + RowHeight * 0.5
-					local insertSlot = count + 1
-					local indY = st.originY
-					for i, n in ipairs(rowNodes) do
-						local np = Overlay.LocalPoint(n.Frame.AbsolutePosition)
-						local ns = Overlay.Extent(n.Frame)
-						if centerY < (np.Y + ns.Y * 0.5) then
-							insertSlot = i
-							indY = np.Y - 2
-							break
+						st.originX = rowPos.X
+						st.originY = rowPos.Y
+						st.lastGhostY = rowPos.Y
+						st.rowW = rowSz.X
+						st.startIdx = startIdx
+						st.currentSlot = startIdx
+						st.liveMoved = false
+						st.ghost = ghost
+						st.ghostRankLbl = ghostRankLbl
+
+						-- Edge auto-scroll while dragging inside a scrollable OrderList
+						if st.prevInnerScroll then
+							st.autoScrollStop = Motion.loop(ListScroll, function(dt)
+								if activeDrag ~= st or not st.ghost or not st.ghost.Parent or not ListScroll.Parent then
+									return
+								end
+								local lTop = Overlay.LocalPoint(ListScroll.AbsolutePosition).Y
+								local lH = Overlay.Extent(ListScroll).Y
+								local maxScrollY = math.max(0, ListScroll.CanvasSize.Y.Offset - lH)
+								if maxScrollY <= 0 then
+									return
+								end
+								local edgeZone = 24
+								local vel = 0
+								if st.lastGhostY < lTop + edgeZone then
+									local ratio = math.clamp((lTop + edgeZone - st.lastGhostY) / edgeZone, 0.2, 1.5)
+									vel = -220 * ratio
+								elseif (st.lastGhostY + RowHeight) > (lTop + lH - edgeZone) then
+									local ratio = math.clamp(((st.lastGhostY + RowHeight) - (lTop + lH - edgeZone)) / edgeZone, 0.2, 1.5)
+									vel = 220 * ratio
+								end
+								if vel ~= 0 then
+									local curY = ListScroll.CanvasPosition.Y
+									local nextY = math.clamp(curY + vel * dt, 0, maxScrollY)
+									if math.abs(nextY - curY) > 0.1 then
+										ListScroll.CanvasPosition = Vector2.new(0, nextY)
+										updateLiveSlot(st)
+									end
+								end
+							end)
 						end
-					end
-					if insertSlot > count then
-						local lastNode = rowNodes[count]
-						if lastNode and lastNode.Frame then
-							local lp = Overlay.LocalPoint(lastNode.Frame.AbsolutePosition)
-							local ls = Overlay.Extent(lastNode.Frame)
-							indY = lp.Y + ls.Y + 1
-						end
-					end
-					local target = (insertSlot > idx) and (insertSlot - 1) or insertSlot
-					st.targetIdx = math.clamp(target, 1, count)
-					if st.indicator then
-						Motion.spring(st.indicator, { Position = UDim2.fromOffset(st.originX + 4, indY) }, 16, 1)
-					end
-				end,
-				finish = function(_, started, cancelled)
-					local st = dragState
-					dragState = nil
-					nodeInfo._Dragging = false
-					if st then
-						if st.ghost and st.ghost.Parent then
-							st.ghost:Destroy()
-						end
-						if st.indicator and st.indicator.Parent then
-							st.indicator:Destroy()
-						end
-						if ListScroll and ListScroll.Parent then
-							ListScroll.ScrollingEnabled = st.prevInnerScroll
-						end
-						if st.outerScroll and st.outerScroll.Parent and st.prevOuterScroll ~= nil then
-							st.outerScroll.ScrollingEnabled = st.prevOuterScroll
-						end
-						if started and not cancelled and st.targetIdx and st.targetIdx ~= idx then
-							moveItem(idx, st.targetIdx)
+
+						return st
+					end,
+					move = function(st, delta)
+						if not st or not st.ghost or not st.ghost.Parent then
 							return
 						end
-					end
-					if rowFrame and rowFrame.Parent then
-						paintRow(nil, true)
-					end
-				end,
-			})
+						local newY = st.originY + delta.Y
+						if ListScroll and ListScroll.Parent then
+							local lTop = Overlay.LocalPoint(ListScroll.AbsolutePosition).Y
+							local lH = Overlay.Extent(ListScroll).Y
+							newY = math.clamp(newY, lTop - 12, lTop + lH - RowHeight + 12)
+						end
+						st.lastGhostY = newY
+						st.ghost.Position = UDim2.fromOffset(st.originX, newY)
+						updateLiveSlot(st)
+					end,
+					finish = function(_, started, cancelled)
+						local st = localState
+						localState = nil
+						if activeDrag == st then
+							activeDrag = nil
+						end
+						local finalGhostY = st and st.lastGhostY or nil
+						local startIdx = st and st.startIdx or nil
+						local finalSlot = st and st.currentSlot or nil
+						local liveMoved = st and st.liveMoved == true
+						local didCommit = started and not cancelled and startIdx and finalSlot and finalSlot ~= startIdx
+
+						if cancelled and liveMoved then
+							restoreNodesToItemsOrder()
+						elseif didCommit then
+							local nextItems = {}
+							for i, n in ipairs(rowNodes) do
+								nextItems[i] = n.Item
+							end
+							Items = nextItems
+						end
+
+						cleanupDragVisuals(st)
+
+						-- Seamless zero-leak spring landing: real row starts at the ghost's exact pixel
+						-- and glides smoothly into its final slot while the Overlay ghost is already gone!
+						if started and not cancelled and finalGhostY and ListScroll and ListScroll.Parent and rowFrame and rowFrame.Parent then
+							local dropCanvasY = finalGhostY - Overlay.LocalPoint(ListScroll.AbsolutePosition).Y + ListScroll.CanvasPosition.Y
+							Motion.set(rowFrame, { Position = UDim2.new(0, PAD, 0, math.round(dropCanvasY)) })
+							syncRowSlots(true)
+						elseif started or liveMoved then
+							syncRowSlots(not cancelled)
+						end
+
+						if didCommit then
+							fireChanged()
+						end
+					end,
+				})
+			end
+
+			bindRowDrag(gripHandle, 0, true)
+			bindRowDrag(dragHandle, 0.20, false)
 
 			rowNodes[idx] = nodeInfo
 		end
-
-		local naturalH = (count == 0) and 36 or (count * RowHeight + math.max(0, count - 1) * RowGap + 10)
-		local needScroll = (MaxHeight > 0 and naturalH > MaxHeight)
-		ListScroll.Size = UDim2.new(1, 0, 0, needScroll and MaxHeight or naturalH)
-		ListScroll.ScrollingEnabled = needScroll
-		ListScroll.ScrollBarThickness = needScroll and 3 or 0
 	end
 
 	Creator.Watch(Shell, function(t)
@@ -16033,7 +16495,12 @@ function Element:New(Idx, Config)
 	end
 
 	function OrderList:Destroy()
+		cancelActiveDrag()
 		closeMenu()
+		if unhookOverlayDismiss then
+			unhookOverlayDismiss()
+			unhookOverlayDismiss = nil
+		end
 		if RootFrame then
 			RootFrame:Destroy()
 		end
