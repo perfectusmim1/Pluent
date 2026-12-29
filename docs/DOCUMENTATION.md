@@ -670,20 +670,28 @@ Methods: `SetCode(newCode)`, `Destroy()`, order methods.
 
 ### Table (`AddTable`)
 
-Native matte data table with an integrated optional header bar & row-count pill, quiet column labels, soft inset hairlines, rounded hover highlight plates, optional soft tinted `Badge` pills, status `Dot` indicators, `Mono` tabular numeric columns, pooled row reuse, and dirty-fingerprint skipping for zero-GC 1 Hz live updates.
+Native matte data table with an integrated optional header bar & row-count pill, tactile click-to-sort column headers (custom tier `SortOrder` / `SortRank`, `SortKey`, `SortValue`, `SortCompare`, and smart numeric/suffix/natural auto-sorting with a rotating Lucide chevron), soft inset hairlines, rounded hover highlight plates, optional soft tinted `Badge` pills, status `Dot` indicators, `Mono` tabular numeric columns, pooled row reuse, and dirty-fingerprint skipping for zero-GC 1 Hz live updates.
 
 ```lua
 local tbl = Section:AddTable("GachaInfo", {
     Title = "Gacha Info",
     Columns = {
         { Key = "item", Title = "Item", Width = 0.34 },
-        { Key = "rarity", Title = "Rarity", Width = 0.25, Badge = true },
+        {
+            Key = "rarity",
+            Title = "Rarity",
+            Width = 0.25,
+            Badge = true,
+            -- Lowest -> Highest (first click sorts Desc: Secret -> Common; or pass { Common = 1, Secret = 6 })
+            SortOrder = { "Common", "Rare", "Epic", "Legendary", "Mythic", "Secret" },
+        },
         { Key = "chance", Title = "Chance", Width = 0.23, Align = "Right", Mono = true },
         { Key = "owned", Title = "Owned", Width = 0.18, Align = "Right", Dot = true },
     },
     Rows = {
         { item = "Six Paths Eye", rarity = { Text = "Secret", Color = "#ec4899" }, chance = "0.005%", owned = { Text = "No", Color = "#94a3b8" } },
     },
+    DefaultSort = { Key = "rarity", Direction = "desc" },
     MaxHeight = 270,
     EmptyText = "No data yet",
 })
@@ -694,8 +702,12 @@ local tbl = Section:AddTable("GachaInfo", {
 | `Title` | `string` | `nil` | Optional integrated header bar title (`RichText = true`). |
 | `TitleColor` | `Color` | Theme `Text` | Custom header title color. |
 | `Description` | `string` | `nil` | Optional caption displayed above the table shell. |
-| `Columns` | `table[]` | `{ "Value" }` | Column specs: `{ Key, Title, Width (or Weight), Align ("Left" \| "Center" \| "Right"), Mono, Badge, Dot, Color }`. |
-| `Rows` | `table[]` | `{}` | Row tables keyed by column `Key` (or index). Cell values can be primitives or `{ Text (or Value), Color, Bold, Mono, Badge, Dot }`. |
+| `Columns` | `table[]` | `{ "Value" }` | Column specs: `{ Key, Title, Width (or Weight), Align ("Left" \| "Center" \| "Right"), Mono, Badge, Dot, Color, Sortable, SortOrder (array low->high or `{ Name = rank }` map), SortOrderHighFirst, SortKey, SortValue (fn), SortCompare (fn), SortType ("auto" \| "number" \| "string"), SortDir ("asc" \| "desc") }`. |
+| `Rows` | `table[]` | `{}` | Row tables keyed by column `Key` (or index). Cell values can be primitives or `{ Text (or Value), Color, Bold, Mono, Badge, Dot, SortValue (or Sort / Rank) }`. |
+| `Sortable` | `boolean` | `true` | Enables click-to-sort column headers (`desc`/`asc` toggle + clear on 3rd click; live `SetRows` preserves active sort). |
+| `DefaultSort` | `table \| string` | `nil` | Initial sort state: `{ Key = "rarity", Direction = "desc" }` or `"rarity"`. |
+| `AllowClearSort` | `boolean` | `true` | When `true`, clicking an active column a 3rd time restores original row order. |
+| `OnSort` | `function` | `nil` | Callback `(colKey, direction)` fired whenever sort changes (`nil, nil` when cleared). |
 | `RowHeight` | `number` | `32` | Height per row in pixels (min `28`). |
 | `MaxHeight` | `number` | `224` | Max scrollable body height (`0` = unlimited). |
 | `MaxRows` | `number` | `0` | Maximum retained rows (`0` = unlimited). |
@@ -704,7 +716,7 @@ local tbl = Section:AddTable("GachaInfo", {
 | `ShowCount` | `boolean` | `true` | Shows/hides the row count pill inside the integrated `Title` bar. |
 | `EmptyText` | `string` | `"No data yet"` | Centered empty-state label. |
 
-Methods: `SetRows(rows)`, `SetColumns(cols)`, `AddRow(row, prepend?)`, `Clear()`, `SetEmptyText(text)`, `SetTitle(text)`, `Destroy()`.
+Methods: `SetRows(rows)`, `SetColumns(cols)`, `AddRow(row, prepend?)`, `Sort(colKey, direction?)`, `ClearSort()`, `GetSort()`, `Clear()`, `SetEmptyText(text)`, `SetTitle(text)`, `Destroy()`.
 
 ---
 

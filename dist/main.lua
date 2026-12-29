@@ -18147,13 +18147,15 @@ end,[34]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(34)
 -- Native Matte Data Table element (`AddTable`, Pluent v2.1):
 --   - Seamless Pluent surface harmony (single unified tonal ground, zero harsh zebra stripes).
 --   - Integrated optional title header bar with subtle item-count pill.
---   - Quiet column labels, soft inset hairline dividers, and rounded hover row highlights.
+--   - Quiet column labels with tactile click-to-sort headers (custom `SortOrder`, `SortKey`, `SortValue`,
+--     `SortCompare`, and smart numeric/suffix/natural auto-sorting with rotating Lucide chevron).
 --   - Optional cell `Badge = true` (soft tinted pill) and `Dot = true` (status indicator dot).
 --   - Optional `Mono = true` columns for crisp tabular numeric alignment (`Creator.Mono`).
 --   - Pooled row reuse + dirty-fingerprint skip so 1 Hz live updates allocate zero GC churn.
 
 local Root = script.Parent.Parent
 local Creator = require(Root.Creator)
+local Icons = require(Root.Icons)
 local Motion = require(Root.Motion)
 local Themes = require(Root.Themes)
 
@@ -18169,11 +18171,142 @@ local ALIGN_MAP = {
 	Right = Enum.TextXAlignment.Right,
 }
 
+local H_ALIGN_MAP = {
+	[Enum.TextXAlignment.Left] = Enum.HorizontalAlignment.Left,
+	[Enum.TextXAlignment.Center] = Enum.HorizontalAlignment.Center,
+	[Enum.TextXAlignment.Right] = Enum.HorizontalAlignment.Right,
+}
+
 local ANCHOR_X_MAP = {
 	[Enum.TextXAlignment.Left] = 0,
 	[Enum.TextXAlignment.Center] = 0.5,
 	[Enum.TextXAlignment.Right] = 1,
 }
+
+local SUFFIX_MULT = {
+	[""] = 1,
+	k = 1e3,
+	m = 1e6,
+	b = 1e9,
+	t = 1e12,
+	qa = 1e15,
+	qi = 1e18,
+	sx = 1e21,
+	sp = 1e24,
+	oc = 1e27,
+	no = 1e30,
+	dc = 1e33,
+	ud = 1e36,
+	dd = 1e39,
+	td = 1e42,
+}
+
+local function trimStr(s)
+	return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local function stripRichText(s)
+	return trimStr((tostring(s or ""):gsub("<[^>]+>", "")))
+end
+
+local function isEmptySortText(s)
+	if s == "" or s == "-" or s == "—" or s == "–" then
+		return true
+	end
+	local low = string.lower(s)
+	return low == "none" or low == "n/a" or low == "nil"
+end
+
+local function parseSmartNumber(txt)
+	local s = stripRichText(txt)
+	if isEmptySortText(s) then
+		return nil
+	end
+	local clean = s:gsub(",", "")
+	-- Handle "1 in 250K" / "1/250K" odds format
+	local denom = clean:match("^1%s*[iI][nN]%s*(.+)$") or clean:match("^1%s*/%s*(.+)$")
+	if denom then
+		clean = trimStr(denom)
+	end
+	-- Strip leading currency / star / hash / tilde symbols
+	clean = clean:gsub("^[%$€£¥★☆~]+%s*", "")
+	-- Strip trailing "/s", "/m", "/h", "%", "x"
+	clean = clean:gsub("%s*/[sSmMhH]$", "")
+	clean = clean:gsub("[%%xX]$", "")
+	clean = trimStr(clean)
+
+	local numPart, sufPart = clean:match("^([%+%-]?%d+%.?%d*)%s*([A-Za-z]*)$")
+	if not numPart then
+		numPart, sufPart = clean:match("^([%+%-]?%.%d+)%s*([A-Za-z]*)$")
+	end
+	if not numPart then
+		return nil
+	end
+	local n = tonumber(numPart)
+	if not n then
+		return nil
+	end
+	local mult = SUFFIX_MULT[string.lower(sufPart or "")]
+	if not mult then
+		return nil
+	end
+	return n * mult
+end
+
+local function naturalLower(txt)
+	local s = string.lower(stripRichText(txt))
+	return (s:gsub("%d+", function(d)
+		if #d <= 12 then
+			return string.format("%012d", tonumber(d) or 0)
+		end
+		return d
+	end))
+end
+
+local function buildSortRankMap(rawOrder, highFirst)
+	if type(rawOrder) ~= "table" then
+		return nil
+	end
+	local map = {}
+	local count = 0
+	local n = #rawOrder
+	if n > 0 and rawOrder[1] ~= nil then
+		for i = 1, n do
+			local item = rawOrder[i]
+			if item ~= nil then
+				local key = trimStr(item)
+				local rank = highFirst and (n - i + 1) or i
+				map[key] = rank
+				map[string.lower(key)] = rank
+				count += 1
+			end
+		end
+	else
+		for k, v in pairs(rawOrder) do
+			local num = tonumber(v)
+			if num ~= nil then
+				local key = trimStr(k)
+				map[key] = num
+				map[string.lower(key)] = num
+				count += 1
+			end
+		end
+	end
+	return count > 0 and map or nil
+end
+
+local function normalizeSortDir(dir)
+	if type(dir) ~= "string" then
+		return nil
+	end
+	local d = string.lower(dir)
+	if d == "asc" or d == "ascending" or d == "up" then
+		return "asc"
+	elseif d == "desc" or d == "descending" or d == "down" then
+		return "desc"
+	end
+	return nil
+end
 
 local function readableColor(col, ground, isDark, minRatio)
 	if not col then
@@ -18193,10 +18326,23 @@ local function readableColor(col, ground, isDark, minRatio)
 	return col:Lerp(target, 0.58)
 end
 
-local function normalizeColumns(rawCols)
+local function normalizeColumns(rawCols, defaultSortable)
 	local cols = {}
+	local canSortDefault = (defaultSortable ~= false)
 	if type(rawCols) ~= "table" or #rawCols == 0 then
-		return { { Key = 1, Title = "Value", Weight = 1, Scale = 1, Align = Enum.TextXAlignment.Left, Mono = false, Badge = false, Dot = false } }
+		return { {
+			Key = 1,
+			Index = 1,
+			Title = "Value",
+			Weight = 1,
+			Scale = 1,
+			Align = Enum.TextXAlignment.Left,
+			Mono = false,
+			Badge = false,
+			Dot = false,
+			Sortable = canSortDefault,
+			SortType = "auto",
+		} }
 	end
 	local totalW = 0
 	for i, c in ipairs(rawCols) do
@@ -18206,6 +18352,22 @@ local function normalizeColumns(rawCols)
 				w = 1
 			end
 			totalW += w
+			local rankMap = buildSortRankMap(c.SortOrder or c.SortRank, c.SortOrderHighFirst == true or c.HighestFirst == true)
+			local sortValueFn = type(c.SortValue) == "function" and c.SortValue or (type(c.SortBy) == "function" and c.SortBy or nil)
+			local sortKey = c.SortKey
+			if sortKey == nil and type(c.SortBy) == "string" then
+				sortKey = c.SortBy
+			end
+			local sortCompare = type(c.SortCompare) == "function" and c.SortCompare or nil
+			local hasExplicitSortCfg = (rankMap ~= nil) or (sortValueFn ~= nil) or (sortKey ~= nil) or (sortCompare ~= nil) or (c.SortDir ~= nil) or (c.DefaultDir ~= nil)
+			local colSortable
+			if c.Sortable ~= nil then
+				colSortable = c.Sortable == true
+			elseif hasExplicitSortCfg then
+				colSortable = true
+			else
+				colSortable = canSortDefault
+			end
 			table.insert(cols, {
 				Key = c.Key ~= nil and c.Key or i,
 				Index = i,
@@ -18216,6 +18378,13 @@ local function normalizeColumns(rawCols)
 				Badge = c.Badge == true,
 				Dot = c.Dot == true,
 				Color = Creator.ResolveColor(c.Color),
+				Sortable = colSortable,
+				SortRankMap = rankMap,
+				SortKey = sortKey,
+				SortValue = sortValueFn,
+				SortCompare = sortCompare,
+				SortType = type(c.SortType) == "string" and string.lower(c.SortType) or "auto",
+				DefaultDir = normalizeSortDir(c.SortDir or c.DefaultDir),
 			})
 		else
 			totalW += 1
@@ -18228,6 +18397,8 @@ local function normalizeColumns(rawCols)
 				Mono = false,
 				Badge = false,
 				Dot = false,
+				Sortable = canSortDefault,
+				SortType = "auto",
 			})
 		end
 	end
@@ -18256,12 +18427,132 @@ local function extractCell(row, col)
 			raw.Bold == true,
 			raw.Mono == true or col.Mono,
 			isBadge,
-			isDot
+			isDot,
+			raw
 	end
 	if raw == nil then
-		return "—", col.Color, false, col.Mono, col.Badge == true, col.Dot == true
+		return "—", col.Color, false, col.Mono, col.Badge == true, col.Dot == true, nil
 	end
-	return tostring(raw), col.Color, false, col.Mono, col.Badge == true, col.Dot == true
+	return tostring(raw), col.Color, false, col.Mono, col.Badge == true, col.Dot == true, raw
+end
+
+local function resolveSortValue(row, col)
+	local txt, _, _, _, _, _, raw = extractCell(row, col)
+	local plain = stripRichText(txt)
+
+	-- 1. Custom SortValue / SortBy extractor function
+	if col.SortValue then
+		local ok, v = pcall(col.SortValue, row, raw, plain)
+		if ok then
+			if type(v) == "number" then
+				return v, true
+			elseif type(v) == "string" and not isEmptySortText(v) then
+				return naturalLower(v), false
+			end
+			return nil, false
+		end
+	end
+
+	-- 2. Row-level SortKey field
+	if col.SortKey ~= nil and type(row) == "table" and row[col.SortKey] ~= nil then
+		local v = row[col.SortKey]
+		if type(v) == "number" then
+			return v, true
+		elseif type(v) == "boolean" then
+			return v and 1 or 0, true
+		elseif type(v) == "string" and not isEmptySortText(v) then
+			return naturalLower(v), false
+		end
+		return nil, false
+	end
+
+	-- 3. Cell-level explicit SortValue / Sort / Rank
+	if type(raw) == "table" then
+		local sv = raw.SortValue
+		if sv == nil then sv = raw.Sort end
+		if sv == nil then sv = raw.Rank end
+		if sv ~= nil then
+			if type(sv) == "number" then
+				return sv, true
+			elseif type(sv) == "boolean" then
+				return sv and 1 or 0, true
+			elseif type(sv) == "string" and not isEmptySortText(sv) then
+				return naturalLower(sv), false
+			end
+			return nil, false
+		end
+	end
+
+	-- 4. Column custom SortOrder / SortRank lookup
+	if col.SortRankMap then
+		if isEmptySortText(plain) then
+			return nil, false
+		end
+		local rank = col.SortRankMap[plain]
+		if rank == nil then
+			rank = col.SortRankMap[string.lower(plain)]
+		end
+		if rank ~= nil then
+			return rank, true
+		end
+		return nil, false
+	end
+
+	-- 5. Type-specific / Auto smart parsing
+	if col.SortType == "number" then
+		if type(raw) == "number" then
+			return raw, true
+		end
+		local n = parseSmartNumber(plain)
+		if n ~= nil then
+			return n, true
+		end
+		return nil, false
+	elseif col.SortType == "string" then
+		if isEmptySortText(plain) then
+			return nil, false
+		end
+		return naturalLower(plain), false
+	end
+
+	if type(raw) == "number" then
+		return raw, true
+	end
+	if isEmptySortText(plain) then
+		return nil, false
+	end
+	local smartNum = parseSmartNumber(plain)
+	if smartNum ~= nil then
+		return smartNum, true
+	end
+	return naturalLower(plain), false
+end
+
+local function inferDefaultDir(col, rows)
+	if col.DefaultDir then
+		return col.DefaultDir
+	end
+	if col.SortRankMap or col.Mono or col.SortType == "number" then
+		return "desc"
+	end
+	if type(rows) == "table" and #rows > 0 then
+		local numCount, strCount = 0, 0
+		local lim = math.min(#rows, 24)
+		for i = 1, lim do
+			local v, isNum = resolveSortValue(rows[i], col)
+			if v ~= nil then
+				if isNum then
+					numCount += 1
+				else
+					strCount += 1
+				end
+			end
+		end
+		if numCount > 0 and numCount >= strCount then
+			return "desc"
+		end
+	end
+	return "asc"
 end
 
 local function buildFingerprint(cols, rows)
@@ -18283,6 +18574,66 @@ local function buildFingerprint(cols, rows)
 		end
 	end
 	return table.concat(parts)
+end
+
+local function sortRows(rawRows, col, dir)
+	local n = #rawRows
+	if n <= 1 or not col or not dir then
+		local copy = table.create(n)
+		for i = 1, n do
+			copy[i] = rawRows[i]
+		end
+		return copy
+	end
+	local isDesc = (dir == "desc")
+	local items = table.create(n)
+	if col.SortCompare then
+		for i = 1, n do
+			items[i] = { row = rawRows[i], idx = i }
+		end
+		table.sort(items, function(a, b)
+			local okAB, ab = pcall(col.SortCompare, a.row, b.row)
+			local okBA, ba = pcall(col.SortCompare, b.row, a.row)
+			if not okAB or not okBA then
+				return a.idx < b.idx
+			end
+			if ab == ba then
+				return a.idx < b.idx
+			end
+			return isDesc and ba or ab
+		end)
+	else
+		for i = 1, n do
+			local r = rawRows[i]
+			local val, isNum = resolveSortValue(r, col)
+			items[i] = { row = r, val = val, isNum = isNum, idx = i }
+		end
+		table.sort(items, function(a, b)
+			local va, vb = a.val, b.val
+			if va == nil and vb == nil then
+				return a.idx < b.idx
+			elseif va == nil then
+				return false
+			elseif vb == nil then
+				return true
+			end
+			if a.isNum ~= b.isNum then
+				return a.isNum
+			end
+			if va == vb then
+				return a.idx < b.idx
+			end
+			if isDesc then
+				return va > vb
+			end
+			return va < vb
+		end)
+	end
+	local out = table.create(n)
+	for i = 1, n do
+		out[i] = items[i].row
+	end
+	return out
 end
 
 local function computePalette(t, inSection)
@@ -18312,10 +18663,23 @@ function Element:New(Idx, Config)
 	local ShowHeader = Config.ShowHeader ~= false
 	local ShowCount = Config.ShowCount ~= false
 	local MaxRows = tonumber(Config.MaxRows) or 0
+	local DefaultSortable = Config.Sortable ~= false
+	local AllowClearSort = Config.AllowClearSort ~= false
+	local OnSortCallback = type(Config.OnSort) == "function" and Config.OnSort or nil
 
-	local Columns = normalizeColumns(Config.Columns)
+	local Columns = normalizeColumns(Config.Columns, DefaultSortable)
+	local RawRows = {}
 	local Rows = {}
+	local sortColKey = nil
+	local sortDir = nil
 	local lastFingerprint = nil
+
+	if type(Config.DefaultSort) == "table" then
+		sortColKey = Config.DefaultSort.Key or Config.DefaultSort.Column or Config.DefaultSort[1]
+		sortDir = normalizeSortDir(Config.DefaultSort.Direction or Config.DefaultSort.Dir or Config.DefaultSort[2])
+	elseif type(Config.DefaultSort) == "string" and Config.DefaultSort ~= "" then
+		sortColKey = Config.DefaultSort
+	end
 
 	local HeaderTitleLbl = nil
 	local CountPill = nil
@@ -18405,7 +18769,7 @@ function Element:New(Idx, Config)
 	-- Concentric inner corner radius: Shell(10px) - Pad(4px) = 6px
 	local HeaderRow = New("Frame", {
 		Name = "HeaderRow",
-		Size = UDim2.new(1, 0, 0, 26),
+		Size = UDim2.new(1, 0, 0, 28),
 		BorderSizePixel = 0,
 		Visible = ShowHeader,
 		LayoutOrder = 2,
@@ -18543,7 +18907,20 @@ function Element:New(Idx, Config)
 	Creator.ApplyOrder(self.Container, RootFrame, Config)
 
 	local rowPool = {}
+	local headerEntries = {}
 	local cellStyleMeta = {} -- [rowIdx][colIdx] = { color, bold, badge, dot }
+
+	local function findColumn(keyOrIdx)
+		if keyOrIdx == nil then
+			return nil
+		end
+		for _, col in ipairs(Columns) do
+			if col.Key == keyOrIdx or col.Index == keyOrIdx then
+				return col
+			end
+		end
+		return nil
+	end
 
 	local function paintShell(t)
 		t = t or Creator.GetTheme()
@@ -18553,31 +18930,228 @@ function Element:New(Idx, Config)
 		HeaderRow.BackgroundTransparency = 0
 	end
 
+	local function paintHeaderEntry(entry, t, animate)
+		t = t or Creator.GetTheme()
+		local col = entry.Col
+		local isActive = (sortColKey ~= nil and col.Key == sortColKey and sortDir ~= nil)
+		local isHover = entry._Hovering == true
+
+		if entry.Label then
+			local targetColor
+			if isActive then
+				entry.Label.FontFace = Creator.Font(Enum.FontWeight.SemiBold)
+				targetColor = isHover and t.AccentText:Lerp(t.Text, 0.28) or t.AccentText
+			elseif isHover then
+				entry.Label.FontFace = Creator.Font(Enum.FontWeight.Medium)
+				targetColor = t.Text
+			else
+				entry.Label.FontFace = Creator.Font(Enum.FontWeight.Medium)
+				targetColor = t.Faint
+			end
+			if animate then
+				Motion.spring(entry.Label, { TextColor3 = targetColor }, 10, 1)
+			else
+				entry.Label.TextColor3 = targetColor
+			end
+		end
+
+		if entry.IconSocket and entry.Chevron then
+			if isActive then
+				entry.IconSocket.Visible = true
+				local iconColor = isHover and t.AccentText:Lerp(t.Text, 0.28) or t.AccentText
+				local targetRot = (sortDir == "asc") and 180 or 0
+				if animate then
+					Motion.spring(entry.Chevron, { ImageColor3 = iconColor, Rotation = targetRot, ImageTransparency = 0 }, 7, 0.86)
+				else
+					entry.Chevron.ImageColor3 = iconColor
+					entry.Chevron.Rotation = targetRot
+					entry.Chevron.ImageTransparency = 0
+				end
+			elseif isHover then
+				entry.IconSocket.Visible = true
+				local previewDir = inferDefaultDir(col, RawRows)
+				local targetRot = (previewDir == "asc") and 180 or 0
+				if animate then
+					Motion.spring(entry.Chevron, { ImageColor3 = t.SubText, Rotation = targetRot, ImageTransparency = 0.32 }, 9, 1)
+				else
+					entry.Chevron.ImageColor3 = t.SubText
+					entry.Chevron.Rotation = targetRot
+					entry.Chevron.ImageTransparency = 0.32
+				end
+			else
+				entry.IconSocket.Visible = false
+				entry.Chevron.ImageTransparency = 1
+			end
+		end
+	end
+
+	local function paintAllHeaders(t, animate)
+		t = t or Creator.GetTheme()
+		for _, entry in ipairs(headerEntries) do
+			paintHeaderEntry(entry, t, animate)
+		end
+	end
+
+	local renderRows
+	local rebuildDisplayRows
+
+	local function cycleSortColumn(col)
+		if not col or not col.Sortable then
+			return
+		end
+		local defDir = inferDefaultDir(col, RawRows)
+		local oppDir = (defDir == "desc") and "asc" or "desc"
+		if sortColKey ~= col.Key or sortDir == nil then
+			sortColKey = col.Key
+			sortDir = defDir
+		elseif sortDir == defDir then
+			sortDir = oppDir
+		elseif AllowClearSort then
+			sortColKey = nil
+			sortDir = nil
+		else
+			sortDir = defDir
+		end
+		paintAllHeaders(Creator.GetTheme(), true)
+		rebuildDisplayRows()
+		renderRows(true)
+		BodyScroll.CanvasPosition = Vector2.new(0, 0)
+		if OnSortCallback then
+			pcall(OnSortCallback, sortColKey, sortDir)
+		end
+	end
+
 	local function buildHeaderCells()
 		for _, ch in ipairs(HeaderRow:GetChildren()) do
-			if ch:IsA("TextLabel") then
+			if ch:IsA("TextLabel") or ch:IsA("TextButton") then
 				ch:Destroy()
 			end
 		end
+		table.clear(headerEntries)
 		local xScale = 0
+		local t = Creator.GetTheme()
 		for i, col in ipairs(Columns) do
 			local padRight = (i < #Columns) and 6 or 0
-			local hLbl = New("TextLabel", {
-				Name = "ColH_" .. i,
-				Text = col.Title,
-				FontFace = Creator.Font(Enum.FontWeight.Medium),
-				TextSize = 11,
-				TextXAlignment = col.Align,
-				TextYAlignment = Enum.TextYAlignment.Center,
-				TextTruncate = Creator.TruncateMode,
-				Position = UDim2.fromScale(xScale, 0),
-				Size = UDim2.new(col.Scale, -padRight, 1, 0),
-				BackgroundTransparency = 1,
-				ZIndex = 5,
-				Parent = HeaderRow,
-				ThemeTag = { TextColor3 = "Faint" },
-			})
-			Creator.OverflowHint(hLbl, hLbl)
+			if col.Sortable then
+				local hBtn = New("TextButton", {
+					Name = "ColH_" .. i,
+					Text = "",
+					AutoButtonColor = false,
+					BackgroundTransparency = 1,
+					BorderSizePixel = 0,
+					ClipsDescendants = true,
+					Position = UDim2.fromScale(xScale, 0),
+					Size = UDim2.new(col.Scale, -padRight, 1, 0),
+					ZIndex = 5,
+					Parent = HeaderRow,
+				})
+
+				local hLbl = New("TextLabel", {
+					Name = "Title",
+					Text = col.Title,
+					FontFace = Creator.Font(Enum.FontWeight.Medium),
+					TextSize = 11,
+					TextXAlignment = col.Align,
+					TextYAlignment = Enum.TextYAlignment.Center,
+					TextTruncate = Creator.TruncateMode,
+					AutomaticSize = Enum.AutomaticSize.X,
+					Size = UDim2.new(0, 0, 1, 0),
+					BackgroundTransparency = 1,
+					LayoutOrder = 1,
+					ZIndex = 7,
+				})
+				pcall(function()
+					local fx = Instance.new("UIFlexItem")
+					fx.FlexMode = Enum.UIFlexMode.Shrink
+					fx.Parent = hLbl
+				end)
+				Creator.OverflowHint(hLbl, hBtn)
+
+				local chevron = Icons.Image({
+					Icon = "chevron-down",
+					Size = UDim2.fromOffset(11, 11),
+				}).IconFrame
+				chevron.AnchorPoint = Vector2.new(0.5, 0.5)
+				chevron.Position = UDim2.fromScale(0.5, 0.5)
+				chevron.ImageTransparency = 1
+				chevron.ZIndex = 8
+
+				local iconSocket = New("Frame", {
+					Name = "SortIconSocket",
+					Size = UDim2.fromOffset(11, 11),
+					BackgroundTransparency = 1,
+					Visible = false,
+					LayoutOrder = (col.Align == Enum.TextXAlignment.Right) and 0 or 2,
+					ZIndex = 7,
+				}, {
+					chevron,
+				})
+
+				local innerLayout = New("UIListLayout", {
+					FillDirection = Enum.FillDirection.Horizontal,
+					HorizontalAlignment = H_ALIGN_MAP[col.Align] or Enum.HorizontalAlignment.Left,
+					VerticalAlignment = Enum.VerticalAlignment.Center,
+					SortOrder = Enum.SortOrder.LayoutOrder,
+					Padding = UDim.new(0, 3),
+				})
+
+				New("Frame", {
+					Name = "Content",
+					Size = UDim2.fromScale(1, 1),
+					BackgroundTransparency = 1,
+					ZIndex = 6,
+					Parent = hBtn,
+				}, {
+					innerLayout,
+					hLbl,
+					iconSocket,
+				})
+
+				local entry = {
+					Col = col,
+					Button = hBtn,
+					Label = hLbl,
+					IconSocket = iconSocket,
+					Chevron = chevron,
+					_Hovering = false,
+				}
+
+				hBtn.MouseEnter:Connect(function()
+					if not Creator.CanHover() then
+						return
+					end
+					entry._Hovering = true
+					paintHeaderEntry(entry, Creator.GetTheme(), true)
+				end)
+				hBtn.MouseLeave:Connect(function()
+					entry._Hovering = false
+					paintHeaderEntry(entry, Creator.GetTheme(), true)
+				end)
+				hBtn.MouseButton1Click:Connect(function()
+					cycleSortColumn(col)
+				end)
+
+				table.insert(headerEntries, entry)
+				paintHeaderEntry(entry, t, false)
+			else
+				local hLbl = New("TextLabel", {
+					Name = "ColH_" .. i,
+					Text = col.Title,
+					FontFace = Creator.Font(Enum.FontWeight.Medium),
+					TextSize = 11,
+					TextXAlignment = col.Align,
+					TextYAlignment = Enum.TextYAlignment.Center,
+					TextTruncate = Creator.TruncateMode,
+					Position = UDim2.fromScale(xScale, 0),
+					Size = UDim2.new(col.Scale, -padRight, 1, 0),
+					BackgroundTransparency = 1,
+					ZIndex = 5,
+					Parent = HeaderRow,
+					ThemeTag = { TextColor3 = "Faint" },
+				})
+				Creator.OverflowHint(hLbl, hLbl)
+				table.insert(headerEntries, { Col = col, Label = hLbl })
+			end
 			xScale += col.Scale
 		end
 	end
@@ -18819,7 +19393,7 @@ function Element:New(Idx, Config)
 		return entry
 	end
 
-	local function renderRows(force)
+	renderRows = function(force)
 		local fp = buildFingerprint(Columns, Rows)
 		if not force and fp == lastFingerprint then
 			return
@@ -18890,6 +19464,7 @@ function Element:New(Idx, Config)
 
 	Creator.Watch(TableShell, function(t)
 		paintShell(t)
+		paintAllHeaders(t, false)
 		for idx = 1, #Rows do
 			local entry = rowPool[idx]
 			if entry and entry.Frame and entry.Frame.Visible then
@@ -18905,9 +19480,60 @@ function Element:New(Idx, Config)
 		Rows = Rows,
 	}
 
+	rebuildDisplayRows = function()
+		local col = findColumn(sortColKey)
+		if col and col.Sortable then
+			if sortDir == nil then
+				sortDir = inferDefaultDir(col, RawRows)
+			end
+			Rows = sortRows(RawRows, col, sortDir)
+		else
+			sortColKey = nil
+			sortDir = nil
+			Rows = sortRows(RawRows, nil, nil)
+		end
+		TableObj.Rows = Rows
+	end
+
+	function TableObj:Sort(colKey, direction)
+		if colKey == nil then
+			sortColKey = nil
+			sortDir = nil
+		else
+			local col = findColumn(colKey)
+			if not col or not col.Sortable then
+				return
+			end
+			sortColKey = col.Key
+			sortDir = normalizeSortDir(direction) or inferDefaultDir(col, RawRows)
+		end
+		paintAllHeaders(Creator.GetTheme(), true)
+		rebuildDisplayRows()
+		renderRows(true)
+		BodyScroll.CanvasPosition = Vector2.new(0, 0)
+		if OnSortCallback then
+			pcall(OnSortCallback, sortColKey, sortDir)
+		end
+	end
+
+	function TableObj:ClearSort()
+		TableObj:Sort(nil, nil)
+	end
+
+	function TableObj:GetSort()
+		return sortColKey, sortDir
+	end
+
 	function TableObj:SetColumns(newCols)
-		Columns = normalizeColumns(newCols)
+		Columns = normalizeColumns(newCols, DefaultSortable)
 		TableObj.Columns = Columns
+		if sortColKey ~= nil then
+			local col = findColumn(sortColKey)
+			if not col or not col.Sortable then
+				sortColKey = nil
+				sortDir = nil
+			end
+		end
 		for _, entry in ipairs(rowPool) do
 			if entry and entry.Frame then
 				entry.Frame:Destroy()
@@ -18915,18 +19541,20 @@ function Element:New(Idx, Config)
 		end
 		table.clear(rowPool)
 		buildHeaderCells()
+		rebuildDisplayRows()
 		renderRows(true)
 	end
 
 	function TableObj:SetRows(newRows)
-		Rows = {}
+		RawRows = {}
 		if type(newRows) == "table" then
 			local limit = (MaxRows > 0) and math.min(#newRows, MaxRows) or #newRows
 			for i = 1, limit do
-				Rows[i] = newRows[i]
+				RawRows[i] = newRows[i]
 			end
 		end
-		TableObj.Rows = Rows
+		rebuildDisplayRows()
+		paintAllHeaders(Creator.GetTheme(), false)
 		renderRows(false)
 	end
 
@@ -18935,22 +19563,24 @@ function Element:New(Idx, Config)
 			return
 		end
 		if prepend then
-			table.insert(Rows, 1, row)
-			if MaxRows > 0 and #Rows > MaxRows then
-				table.remove(Rows)
+			table.insert(RawRows, 1, row)
+			if MaxRows > 0 and #RawRows > MaxRows then
+				table.remove(RawRows)
 			end
 		else
-			table.insert(Rows, row)
-			if MaxRows > 0 and #Rows > MaxRows then
-				table.remove(Rows, 1)
+			table.insert(RawRows, row)
+			if MaxRows > 0 and #RawRows > MaxRows then
+				table.remove(RawRows, 1)
 			end
 		end
-		TableObj.Rows = Rows
+		rebuildDisplayRows()
 		renderRows(true)
 	end
 
 	function TableObj:Clear()
+		table.clear(RawRows)
 		table.clear(Rows)
+		TableObj.Rows = Rows
 		renderRows(true)
 	end
 
