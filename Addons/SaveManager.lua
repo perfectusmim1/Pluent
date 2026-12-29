@@ -156,9 +156,16 @@ local SaveManager = {} do
 		end
 
 		local okLoad = pcall(function()
+			local sliceStart = os.clock()
 			for _, option in next, decoded.objects do
 				if type(option) == "table" and self.Parser[option.type] and not self.Ignore[option.idx] then
 					pcall(self.Parser[option.type].Load, option.idx, option)
+					-- Yield periodically so large configs inside VM-obfuscated scripts never
+					-- hit Roblox's 15-second single-frame timeout on mobile/Codex executors.
+					if (os.clock() - sliceStart) >= 0.035 then
+						task.wait()
+						sliceStart = os.clock()
+					end
 				end
 			end
 		end)

@@ -3,6 +3,24 @@
 
 local UserInputService = game:GetService("UserInputService")
 
+local _getThreadId = typeof(getthreadidentity) == "function" and getthreadidentity or nil
+local _setThreadId = typeof(setthreadidentity) == "function" and setthreadidentity or nil
+local _execIdentity = (function()
+	if _getThreadId then
+		local ok, id = pcall(_getThreadId)
+		if ok and type(id) == "number" and id >= 2 then
+			return id
+		end
+	end
+	return 8
+end)()
+
+local function restoreIdentity()
+	if _setThreadId then
+		pcall(_setThreadId, _execIdentity)
+	end
+end
+
 local Root = script.Parent
 local Themes = require(Root.Themes)
 local Motion = require(Root.Motion)
@@ -1238,9 +1256,10 @@ function Creator.TactilePill(parent, options)
 	end
 
 	function pill:Press(down)
+		restoreIdentity()
 		if Creator.IsReducedMotion() then
-			face.Position = UDim2.new()
-			face.Size = UDim2.fromScale(1, 1)
+			pcall(setObjectProp, face, "Position", UDim2.new())
+			pcall(setObjectProp, face, "Size", UDim2.fromScale(1, 1))
 			return
 		end
 		if down then

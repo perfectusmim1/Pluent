@@ -6548,6 +6548,24 @@ end,[18]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(18)
 
 local UserInputService = game:GetService("UserInputService")
 
+local _getThreadId = typeof(getthreadidentity) == "function" and getthreadidentity or nil
+local _setThreadId = typeof(setthreadidentity) == "function" and setthreadidentity or nil
+local _execIdentity = (function()
+	if _getThreadId then
+		local ok, id = pcall(_getThreadId)
+		if ok and type(id) == "number" and id >= 2 then
+			return id
+		end
+	end
+	return 8
+end)()
+
+local function restoreIdentity()
+	if _setThreadId then
+		pcall(_setThreadId, _execIdentity)
+	end
+end
+
 local Root = script.Parent
 local Themes = require(Root.Themes)
 local Motion = require(Root.Motion)
@@ -7783,9 +7801,10 @@ function Creator.TactilePill(parent, options)
 	end
 
 	function pill:Press(down)
+		restoreIdentity()
 		if Creator.IsReducedMotion() then
-			face.Position = UDim2.new()
-			face.Size = UDim2.fromScale(1, 1)
+			pcall(setObjectProp, face, "Position", UDim2.new())
+			pcall(setObjectProp, face, "Size", UDim2.fromScale(1, 1))
 			return
 		end
 		if down then
@@ -19694,6 +19713,24 @@ end,[37]=function()local maui,script,require,getfenv,setfenv=ImportGlobals(37)
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
 
+local _getThreadId = typeof(getthreadidentity) == "function" and getthreadidentity or nil
+local _setThreadId = typeof(setthreadidentity) == "function" and setthreadidentity or nil
+local _execIdentity = (function()
+	if _getThreadId then
+		local ok, id = pcall(_getThreadId)
+		if ok and type(id) == "number" and id >= 2 then
+			return id
+		end
+	end
+	return 8
+end)()
+
+local function restoreIdentity()
+	if _setThreadId then
+		pcall(_setThreadId, _execIdentity)
+	end
+end
+
 local MAX_DT = 1 / 15
 
 local Motion = {
@@ -19894,12 +19931,20 @@ local function step(dt)
 		instBuf[instCount] = inst
 	end
 
+	if instCount > 0 then
+		restoreIdentity()
+	end
+
 	for i = 1, instCount do
 		local instance = instBuf[i]
 		instBuf[i] = nil
 		local props = springs[instance]
 		if props then
-			local deadInstance = typeof(instance) == "Instance" and instance.Parent == nil
+			local deadInstance = false
+			if typeof(instance) == "Instance" then
+				local okP, par = pcall(getProp, instance, "Parent")
+				deadInstance = (not okP) or (par == nil)
+			end
 			if deadInstance and not props._allowOrphan then
 				springs[instance] = nil
 			else
@@ -20001,6 +20046,7 @@ function Motion.set(instance, goals)
 	if not instance then
 		return
 	end
+	restoreIdentity()
 	for property, value in next, goals do
 		replace(instance, property)
 		pcall(setProp, instance, property, value)
@@ -20031,6 +20077,7 @@ function Motion.spring(instance, goals, speedOrPreset, dampingOrDone, maybeDone)
 	if not instance or not goals then
 		return
 	end
+	restoreIdentity()
 
 	local speed, damping, done
 	if type(speedOrPreset) == "table" then
